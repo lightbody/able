@@ -49,12 +49,16 @@ Features and tests are built from them.
   one sentence per line, or wrapped at about 72 characters.
   GitHub mobile shows the raw Markdown,
   and a comment anchors to a whole line.
-- Able has no Specs of its own, only Plans:
-  it's a template, with no features of its own to specify.
-  (Answered on the PR.)
+- Able's own work, like #33, gets Plans but no Specs:
+  the template itself has no features to specify.
   Able's Plans live under `able/docs/plans/`,
   which the `template` Module already owns,
   so they never ship to an app.
+  The one Spec in Able's repo is the example below,
+  `docs/specs/greetings.md`,
+  which describes the app's greetings feed, not Able,
+  and ships to apps that have `postgres`.
+  (Answered on the PR.)
 - Apps with `postgres` get an example Spec,
   `docs/specs/greetings.md`, for the shared greetings feed.
   The `postgres` Module owns it,
