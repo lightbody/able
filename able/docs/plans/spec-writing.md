@@ -39,6 +39,12 @@ Features and tests are built from them.
   the PR description keeps the final summary of the approach
   and the deviations from the Plan.
   The comment threads stay on the PR as the record.
+- CI fails a PR that's ready for review
+  while it still holds a Plan
+  under `docs/plans/` or `able/docs/plans/`,
+  so a forgotten Plan can't merge.
+  It's a small core check, and draft PRs are unaffected.
+  (Answered on the PR.)
 - Plan and Spec files keep lines short:
   one sentence per line, or wrapped at about 72 characters.
   GitHub mobile shows the raw Markdown,
@@ -125,11 +131,7 @@ because the greetings feature exists only with `postgres`.
    would cite its criteria, e.g. `[GREET-1]`,
    so an app sees the whole pattern working.
    An app without `postgres` gets only the templates.
-2. Should CI fail a PR that's ready for review
-   while it still holds a Plan under `docs/plans/` or `able/docs/plans/`?
-   Recommended: yes, a small core check,
-   so a forgotten Plan can't merge.
-3. Should a PR that changes only Specs and Plans
+2. Should a PR that changes only Specs and Plans
    skip the builds and the Preview?
    Today a Plan-only PR runs everything:
    in Able, all eight Module combinations;
