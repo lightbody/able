@@ -1,6 +1,6 @@
 # Plan: Spec-writing (core)
 
-Status: approved, being implemented.
+Status: approved, implemented in 0604092.
 Issue: #32 (roadmap #31).
 
 This Plan is the first commit of its PR.
@@ -196,6 +196,21 @@ because the greetings feature exists only with `postgres`.
 - This PR itself runs the flow end to end:
   the Plan commented on from GitHub mobile,
   then implemented, then deleted before ready for review.
+
+## Deviations
+
+- `backend.yml` is unchanged.
+  It already runs only for changes under `backend/` and `shared/`,
+  so a docs-only PR never starts it.
+- The docs-only check is a reusable workflow, `docs-only.yml`,
+  used by `able.yml`, `frontend.yml` and `preview.yml`.
+  The Plan check is its own workflow, `plans.yml`.
+- The example Spec has seven criteria, `GREET-1` to `GREET-7`.
+  `GREET-7` (the feed updates live) is checked by hand only.
+- `site/index.html` also qualifies "every pull request"
+  as one that changes code, for the tests and the Preview.
+- `able/modules/observability/CHANGES.md` gets an entry
+  for the skill's new line, because CI asks for one.
 
 ## Open questions
 
