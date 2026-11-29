@@ -60,6 +60,9 @@ one question per line comment, with a recommended answer and the options;
 batch comments into one review;
 mirror open questions in the file's "Open questions" section;
 reply to every human comment with the change and its commit sha, or why not;
+(if the reply can't go in the thread,
+because the agent posts as the user and they have a review pending,
+post it as a PR comment linking to the thread;)
 write answers given in chat into the file and note them in the thread;
 resolve only your own threads;
 tell the user where to answer, with a link,
