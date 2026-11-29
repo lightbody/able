@@ -141,4 +141,5 @@ because the greetings feature exists only with `postgres`.
    would leave the code untested until review.)
    If `main` has required status checks,
    a skipped one would block the merge.
-   Able has none today, but the skill should note it.
+   I can't see Able's branch protection from here,
+   so this needs checking, and the skill should mention it.
