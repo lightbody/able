@@ -140,6 +140,16 @@ Learned on this PR:
   which is where line comments go.
   Link a single thread as `/pull/<n>/changes#r<comment id>`.
 - Watch the PR when the session can be woken by PR activity.
+- **Stay quiet when nothing needs the user.**
+  Say nothing in chat for an event the agent caused itself,
+  such as its own comment or reply coming back;
+  for CI passing when nothing is waiting on it;
+  or for a scheduled check-in that found no change.
+  Speak up only for something to act on or decide:
+  new comments, an approval, red CI, a merge conflict,
+  or the check-ins stopping.
+- **Give times in the user's time zone,** never UTC.
+  If the agent doesn't know the zone, it asks once.
 - Tell the user that on mobile,
   new line comments wait in a pending review until they submit it.
 
