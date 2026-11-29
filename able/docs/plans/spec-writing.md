@@ -43,7 +43,10 @@ Features and tests are built from them.
   one sentence per line, or wrapped at about 72 characters.
   GitHub mobile shows the raw Markdown,
   and a comment anchors to a whole line.
-- Able's own Specs and Plans live under `able/docs/`,
+- Able has no Specs of its own, only Plans:
+  it's a template, with no features of its own to specify.
+  (Answered on the PR.)
+  Able's Plans live under `able/docs/plans/`,
   which the `template` Module already owns,
   so they never ship to an app.
 - Small changes need neither:
@@ -100,10 +103,16 @@ because the greetings feature exists only with `postgres`.
 
 ## Open questions
 
-1. Does Able itself get Specs under `able/docs/specs/`, or only Plans?
-   Recommended: only Plans.
-   The issue, `able/CHANGES.md` and the guidance files
-   already record what Able does and why.
+1. Should apps get an example Spec, `docs/specs/greetings.md`,
+   for the shared greetings feed?
+   Recommended: yes, owned by the `postgres` Module,
+   because the feed needs `postgres` (and so `backend` and `auth`).
+   Its first line says it's an example,
+   to delete along with the greetings code.
+   The feed's tests in `backend/test/postgres.test.ts`
+   would cite its criteria, e.g. `[GREET-1]`,
+   so an app sees the whole pattern working.
+   An app without `postgres` gets only the templates.
 2. Should CI fail a PR that's ready for review
    while it still holds a Plan under `docs/plans/` or `able/docs/plans/`?
    Recommended: yes, a small core check,
