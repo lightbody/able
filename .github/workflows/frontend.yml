@@ -8,7 +8,8 @@ on:
       - shared/** # able:only backend
       - .github/deploy.env
       - .github/workflows/frontend.yml
-  # No paths filter on PRs: every PR gets a Preview.
+  # No paths filter on PRs: every PR gets a Preview, except one that
+  # changes only docs/ (see the docs job).
   # able:begin backend
   # The frontend must always be rebuilt against the PR's own backend app.
   # able:end
@@ -22,8 +23,14 @@ jobs:
   config:
     uses: ./.github/workflows/deploy-config.yml
 
+  docs:
+    uses: ./.github/workflows/docs-only.yml
+
   build:
     name: Type-check & build
+    needs: docs
+    # A PR that changes only Specs and Plans skips the build and the Preview.
+    if: needs.docs.outputs.docs-only != 'true'
     runs-on: ubuntu-latest
 
     steps:

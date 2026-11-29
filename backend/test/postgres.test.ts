@@ -56,12 +56,12 @@ beforeEach(async () => {
 });
 
 describe("POST /greetings", () => {
-  it("rejects an unauthenticated request", async () => {
+  it("[GREET-1] rejects an unauthenticated request", async () => {
     const res = await app.inject({ method: "POST", url: "/greetings", payload: { message: "hi" } });
     expect(res.statusCode).toBe(401);
   });
 
-  it("normalizes the message via the shared formatGreeting helper and attributes it to the caller", async () => {
+  it("[GREET-3] [GREET-4] normalizes the message via the shared formatGreeting helper and attributes it to the caller", async () => {
     const jwt = await token("user_123");
     const res = await app.inject({
       method: "POST",
@@ -75,7 +75,7 @@ describe("POST /greetings", () => {
     expect(res.json().txid).toMatch(/^\d+$/);
   });
 
-  it("rejects an empty message", async () => {
+  it("[GREET-2] rejects an empty message", async () => {
     const jwt = await token("user_123");
     const res = await app.inject({
       method: "POST",
@@ -88,7 +88,7 @@ describe("POST /greetings", () => {
 });
 
 describe("GET /live/config", () => {
-  it("rejects an unauthenticated request", async () => {
+  it("[GREET-5] rejects an unauthenticated request", async () => {
     const res = await app.inject({ method: "GET", url: "/live/config" });
     expect(res.statusCode).toBe(401);
   });
@@ -102,12 +102,12 @@ describe("GET /live/config", () => {
 });
 
 describe("POST /live/:view", () => {
-  it("rejects an unauthenticated request", async () => {
+  it("[GREET-5] rejects an unauthenticated request", async () => {
     const res = await app.inject({ method: "POST", url: "/live/greetings" });
     expect(res.statusCode).toBe(401);
   });
 
-  it("seals the view's server-defined query", async () => {
+  it("[GREET-6] seals the view's server-defined query", async () => {
     const jwt = await token("user_123");
     const res = await app.inject({
       method: "POST",

@@ -130,6 +130,7 @@ end to end. Replace it with real features as they land.
 | `observability/` | Grafana Frontend Observability app spec | <!-- able:only observability -->
 | `scripts/` | `gcx` -- Grafana's CLI, installed on first use, for querying telemetry | <!-- able:only observability -->
 | `docker-compose.yml` | Postgres for backend tests | <!-- able:only postgres -->
+| `docs/` | Specs (what each feature does) and, while a PR is a draft, its Plan: see `docs/README.md` |
 | `.github/` | CI workflows and the scripts they use |
 
 ## Local development

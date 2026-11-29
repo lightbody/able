@@ -1,0 +1,26 @@
+name: Plans
+
+# A Plan (docs/plans/) exists only while its pull request is a draft: the
+# last commit before the PR is marked ready for review deletes it. This
+# fails a ready PR that still has one, so a Plan can't reach main.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+jobs:
+  check:
+    name: No Plan left in a ready PR
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for Plans
+        run: |
+          plans="$(git ls-files -- docs/plans)"
+          plans="$(git ls-files -- docs/plans able/docs/plans)" # able:only template
+          if [ -n "$plans" ]; then
+            echo "::error::Delete the Plan before marking the PR ready for review (keep the summary in the PR description):"
+            echo "$plans"
+            exit 1
+          fi

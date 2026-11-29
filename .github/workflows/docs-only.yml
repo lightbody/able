@@ -1,0 +1,45 @@
+name: Docs only
+
+# Reusable check: is this a pull request whose diff touches only docs/
+# (Specs and Plans)? Such a PR skips the builds and the Preview. The jobs
+# skip themselves with `if:` rather than the workflow not running at all,
+# because a skipped job counts as passing for a required status check,
+# while a workflow that never ran leaves one waiting forever.
+on:
+  workflow_call:
+    outputs:
+      docs-only:
+        description: "'true' when this is a pull request that changes only files under docs/"
+        value: ${{ jobs.check.outputs.docs-only }}
+
+jobs:
+  check:
+    name: Check for a docs-only change
+    runs-on: ubuntu-latest
+    outputs:
+      docs-only: ${{ steps.check.outputs.docs-only }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+
+      - id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "docs-only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          docs='^docs/'
+          docs='^(docs|able/docs)/' # able:only template
+          other="$(git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -Ev "$docs" || true)"
+          if [ -z "$other" ]; then
+            echo "::notice::Only docs/ changed: skipping the builds and the Preview."
+            echo "docs-only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs-only=false" >> "$GITHUB_OUTPUT"
+          fi

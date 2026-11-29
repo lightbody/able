@@ -3,6 +3,19 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-11-29: An example Spec for the greetings feed
+
+`docs/specs/greetings.md` describes the greetings feed as a Spec, with
+criteria `GREET-1` to `GREET-7`, and the tests in
+`backend/test/postgres.test.ts` cite them in their titles.
+
+- **Why:** a working example of a Spec and of tests that trace to it (see
+  the core's "Specs and Plans" entry).
+- **Touches:** `docs/specs/greetings.md` (new),
+  `backend/test/postgres.test.ts` (test titles only).
+- **Needs from you:** nothing. Delete the Spec along with the greetings
+  code when you replace it with your own features.
+
 ## 2026-11-12: Database setup in one place, and its own deploy steps
 
 `backend/src/db.ts` (`initDb`) creates the pool, runs migrations and sets

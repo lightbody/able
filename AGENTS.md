@@ -67,6 +67,14 @@ those terms, capitalized as proper nouns, in the playbook, `README.md`,
 table and every file that uses it in the same change. The "Terms" section
 below is the subset that stays in new apps, so keep it in step too.
 
+## Able's own Plans (template repo only)
+
+`docs/` is core, so it ships to every app: don't put Able's own Specs or
+Plans there. Able's own work gets a Plan, but no Spec, in
+`able/docs/plans/` (the `template` Module), following the `spec-writing`
+skill. The one Spec in this repo, `docs/specs/greetings.md`, is the
+example apps get with `postgres`.
+
 <!-- able:end -->
 
 ## Terms
@@ -76,6 +84,10 @@ below is the subset that stays in new apps, so keep it in step too.
   **Preview** (one per open PR, deleted when it closes) and **Production**
   (deployed from `main`). There's no shared staging environment: Previews
   take its place.
+- **Spec** -- what a feature does and why, with numbered criteria
+  (`docs/specs/`). **Plan** -- how one pull request will build it
+  (`docs/plans/`), deleted before the PR is ready for review. See
+  "Specs and Plans".
 <!-- able:begin auth -->
 - **WorkOS Production environment** -- Production and every Preview sign
   in against it. WorkOS's own Staging and Development environments aren't
@@ -322,6 +334,25 @@ empty, say so rather than guessing at Production behavior.
 
 <!-- able:end -->
 <!-- able:end -->
+## Specs and Plans
+
+A new feature, or a change to how one behaves, starts from a Spec and a
+Plan, Markdown files reviewed in pull request line comments. Use the
+**`spec-writing` skill** (`.claude/skills/spec-writing/SKILL.md`) for the
+procedure. The rules that always apply:
+
+- No code until the user approves the Plan, which is the first commit of
+  a draft PR. Delete the Plan in the last commit before marking the PR
+  ready for review (CI checks), and keep the final summary in the PR
+  description.
+- A PR that changes how a feature behaves updates its Spec. If the code
+  and a Spec disagree, the Spec wins unless the user decides otherwise.
+- Test titles cite the criteria they cover, e.g. `[NOTES-2]`.
+- Bug fixes that restore specced behavior, copy tweaks, refactors and
+  dependency bumps need neither.
+- Never merge. Act only on a review the user has submitted, never on a
+  pending one.
+
 ## Learning from Able
 
 This app was made from the Able template and doesn't depend on it.
