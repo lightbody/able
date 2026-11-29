@@ -29,8 +29,9 @@ approves it, and it's deleted before the PR is ready for review.
   meant to do, and tests point back to it.
 - **Touches:** `.claude/skills/spec-writing/` (new: the procedure and
   templates), `docs/README.md` (new), `.github/pull_request_template.md`
-  (new), `.github/workflows/plans.yml` (new: fails a ready PR that still
-  has a Plan), `.github/workflows/docs-only.yml` (new: a PR that changes
+  (new), `.github/workflows/specs.yml` (new: fails a ready PR that still
+  has a Plan, and any PR where a criterion has no test, using
+  `.github/scripts/criteria-check.mjs`), `.github/workflows/docs-only.yml` (new: a PR that changes
   only `docs/` skips the builds and the Preview, used by `frontend.yml`
   and `preview.yml`), a "Specs and Plans" section and two Terms in
   `AGENTS.md`, a `docs/` row in `README.md`'s Layout, and a line each in

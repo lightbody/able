@@ -11,7 +11,8 @@ One sentence per line.>
 ## Criteria
 
 Each is a behavior someone could check.
-Test titles cite them, e.g. `[<PREFIX>-1]`.
+Each gets an automated test whose title cites it, e.g. `[<PREFIX>-1]`.
+One no test can reach says `_(Checked by hand: <why>.)_`.
 Never renumber; strike a removed one through and mark it removed.
 
 - **<PREFIX>-1** <A behavior, stated so a test or a person can check it.>

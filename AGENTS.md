@@ -347,7 +347,9 @@ procedure. The rules that always apply:
   description.
 - A PR that changes how a feature behaves updates its Spec. If the code
   and a Spec disagree, the Spec wins unless the user decides otherwise.
-- Test titles cite the criteria they cover, e.g. `[NOTES-2]`.
+- Every criterion gets an automated test whose title cites it, e.g.
+  `[NOTES-2]`, unless the Spec marks it "checked by hand" with the reason.
+  CI checks (`.github/scripts/criteria-check.mjs`).
 - Bug fixes that restore specced behavior, copy tweaks, refactors and
   dependency bumps need neither.
 - Never merge. Act only on a review the user has submitted, never on a

@@ -7,7 +7,9 @@ says how to write an entry.
 
 `docs/specs/greetings.md` describes the greetings feed as a Spec, with
 criteria `GREET-1` to `GREET-7`, and the tests in
-`backend/test/postgres.test.ts` cite them in their titles.
+`backend/test/postgres.test.ts` cite them in their titles. `GREET-7` (live
+updates) is marked "checked by hand", since only a real Neon branch shows
+it.
 
 - **Why:** a working example of a Spec and of tests that trace to it (see
   the core's "Specs and Plans" entry).

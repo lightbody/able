@@ -25,6 +25,8 @@ and a list that updates live from Postgres.
 - **GREET-6** Every signed-in user sees the same feed, oldest first.
 - **GREET-7** A new greeting appears in every open copy of the page
   without a reload.
+  _(Checked by hand: live updates need a real Neon branch,
+  so only a Preview can show them.)_
 
 ## Out of scope
 

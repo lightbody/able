@@ -138,8 +138,15 @@ show the same name, and you can see their pending (unsubmitted) review.
 
 ## Tests trace to criteria
 
-- Test titles start with the criteria they cover:
-  `it("[NOTES-2] shows the author's name", …)`.
+- **Every criterion gets an automated test**, and the test's title starts
+  with the criteria it covers: `it("[NOTES-2] shows the author's name", …)`.
+  Search for `[NOTES-2]` to find them.
+- **A criterion no test can reach** says so in the Spec, with the reason,
+  on its own bullet: `_(Checked by hand: needs a real payment provider.)_`.
+  Then it's reviewed with the Spec, not slipped into a PR.
+- **`node .github/scripts/criteria-check.mjs`** fails if a criterion has
+  no test and isn't marked, or a test cites a criterion no Spec defines.
+  CI runs it on every PR; run it before marking one ready.
 - The PR description's "Criteria covered" maps each criterion the PR
   touches to its test or Preview check, and says which are checked by
   hand only.
