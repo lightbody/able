@@ -63,6 +63,9 @@ reply to every human comment with the change and its commit sha, or why not;
 (if the reply can't go in the thread,
 because the agent posts as the user and they have a review pending,
 post it as a PR comment linking to the thread;)
+act only on submitted comments:
+the agent posts as the user, so it can see their pending review,
+but a draft isn't sent until they submit it;
 write answers given in chat into the file and note them in the thread;
 resolve only your own threads;
 tell the user where to answer, with a link,
@@ -120,3 +123,22 @@ because the greetings feature exists only with `postgres`.
    while it still holds a Plan under `docs/plans/` or `able/docs/plans/`?
    Recommended: yes, a small core check,
    so a forgotten Plan can't merge.
+3. Should a PR that changes only Specs and Plans
+   skip the builds and the Preview?
+   Today a Plan-only PR runs everything:
+   in Able, all eight Module combinations;
+   in an app, the frontend build, a Pages preview,
+   and a Fly app and Neon branch for the Preview.
+   Recommended: yes.
+   Skip them while the PR's diff is only under
+   `docs/` or `able/docs/`,
+   with `paths-ignore` on the PR triggers.
+   Lint, change notes and the Plan check still run.
+   As soon as code lands in the PR, everything runs again,
+   so the agent can verify on the Preview
+   before marking the PR ready for review.
+   (The alternative, skipping all drafts,
+   would leave the code untested until review.)
+   If `main` has required status checks,
+   a skipped one would block the merge.
+   Able has none today, but the skill should note it.
