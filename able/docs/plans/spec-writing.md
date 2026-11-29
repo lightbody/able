@@ -1,6 +1,6 @@
 # Plan: Spec-writing (core)
 
-Status: draft, no open questions, awaiting approval.
+Status: approved, being implemented.
 Issue: #32 (roadmap #31).
 
 This Plan is the first commit of its PR.
@@ -150,8 +150,6 @@ Learned on this PR:
   or the check-ins stopping.
 - **Give times in the user's time zone,** never UTC.
   If the agent doesn't know the zone, it asks once.
-- Tell the user that on mobile,
-  new line comments wait in a pending review until they submit it.
 
 ## Files
 
