@@ -1,0 +1,236 @@
+# Plan: Functional testing (core)
+
+Status: draft, awaiting approval
+Spec: none.
+This is Able's own work, which gets a Plan but no Spec
+(AGENTS.md, "Able's own Plans").
+It adds `[GREET-n]` citations to tests of the existing
+`docs/specs/greetings.md` example.
+
+This Plan is the first commit of its PR, which stays a draft.
+No code is written until the Plan is approved,
+by an approving review or a comment saying so.
+The Plan is deleted in the last commit
+before the PR is marked ready for review.
+
+## Goal
+
+Every app gets Playwright browser tests.
+They run in CI against each Preview once it serves the PR's commit,
+and a read-only smoke set runs against Production after each deploy.
+Tests sign in through the real AuthKit page as a dedicated test user.
+When a test fails, the agent decides from the Spec
+whether the app regressed or the test is out of date,
+and fixes whichever is wrong.
+A test is never skipped, quarantined or marked `fixme` to get green.
+
+## Approach
+
+### Where tests run
+
+- **Preview:** the full suite, in CI, on every push to a PR.
+  Tests may write data: the Preview's Neon branch is thrown away.
+- **Production:** only tests tagged `@smoke`, all read-only,
+  after the Production deploy on `main`.
+  A failure is reported to the user, never healed automatically.
+- **Development and agent sessions:** harness pages,
+  and pages that need no sign-in, against `vite`
+  (Playwright's `webServer`).
+  Signing in can't work there:
+  WorkOS Production won't redirect to `localhost`.
+- In cloud sessions, Playwright uses the preinstalled Chromium
+  (`/opt/pw-browsers/chromium` when the pinned version differs)
+  and runs with `--trace off` unless debugging one failure.
+- Chromium only, at a desktop viewport.
+
+### Waiting for the Preview
+
+- The two halves of a Preview deploy in separate workflows
+  (Pages in `frontend.yml`, Fly and Neon in `preview.yml`).
+- The frontend build writes `version.json` with the commit SHA.
+  The backend's `/health` adds `version` (marked `able:only backend`).
+- `e2e.yml` polls both until they report the PR's head SHA,
+  with a timeout.
+  It never waits a fixed time, and never tests a previous commit.
+- PRs that change only docs skip it, as the other jobs do.
+  It skips itself rather than using `paths-ignore`,
+  so it can be a required check.
+
+### Signing in (`auth`)
+
+- A **test user** in the WorkOS Production environment,
+  with a password.
+  `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` are GitHub secrets
+  and nowhere else: not in the Agent Environment, not in the repo.
+- These are the first GitHub secrets that aren't API tokens.
+  AGENTS.md's "only API tokens" line and `SECRETS.md` say so,
+  including how to rotate the password.
+- `e2e/auth.setup.ts` opens the app, clicks **Sign in**,
+  fills in the hosted AuthKit form and waits for the signed-in page.
+  It then saves Playwright's `storageState`.
+  AuthKit runs in `devMode`, which keeps the refresh token in
+  `localStorage`, so the saved state carries the session.
+- There's no auth bypass in any App Environment.
+- WorkOS rotates refresh tokens, so workers sharing one saved state
+  may sign each other out.
+  Start with one sign-in per worker (a worker-scoped fixture),
+  and measure it in the dry run.
+- The AuthKit page's markup belongs to WorkOS.
+  Its locators live only in the setup file.
+  A failure there is classed as Environment, not Regression.
+- Previews branch their database from Production.
+  So whatever the test user owns in Production
+  is already in every Preview.
+- PRs from forks get no secrets and no Preview.
+  The report says "not run", never "passed".
+
+### Preventing brittleness
+
+- **Locators:** `getByRole`, `getByLabel` and `getByText` first.
+  `data-testid` only where an element has no stable accessible name,
+  such as a list row whose text changes.
+  No CSS-class or XPath selectors.
+- **The UI earns its locators.**
+  AGENTS.md gains a rule:
+  every control has an accessible name
+  (a `<label>`, `aria-label` or visible text).
+- **Waiting** only through web-first assertions
+  (`expect(locator).toBeVisible()`).
+  Never `waitForTimeout` or `networkidle`.
+- **Time and data:** `page.clock` for anything that depends on the time,
+  and a per-run suffix on data a test creates.
+- **Harness pages** (AGENTS.md, "Verifying UI changes") for screen-level
+  checks, which run anywhere with no sign-in.
+- **A lint,** `.github/scripts/e2e-check.mjs`.
+  It fails on `.skip`, `.fixme`, `.only`, `test.fail`,
+  `waitForTimeout`, `networkidle`, and CSS-class or XPath selectors
+  under `e2e/`.
+  The config also sets `forbidOnly`.
+- **Retries:** 2 in CI.
+  A test that passes on retry is reported as flaky, by name,
+  in the job summary and the PR comment.
+
+### Healing: the `e2e` skill
+
+- The session that opened the PR is subscribed to it,
+  so a failing `e2e` check wakes it.
+- The skill's procedure:
+  1. Download the run's report and each failure's `trace.zip`,
+     and read them with `npx playwright trace`.
+  2. Read the criterion the test cites (`[GREET-2]`),
+     on the PR's branch and on `main`,
+     and the PR's diff of the code that step touches.
+  3. Classify the failure, with that evidence:
+     - **Regression:** the criterion is unchanged,
+       and the app no longer meets it.
+     - **Drift:** the PR changed the criterion,
+       or changed copy or structure the Spec doesn't pin down.
+     - **Test bug:** the trace shows the test racing the app,
+       or targeting the wrong element.
+     - **Environment:** the Preview, AuthKit or Neon wasn't ready.
+  4. Act in the same PR.
+     For a regression, fix the app.
+     For drift or a test bug, fix the test.
+     For an environment failure, re-run once, then report.
+     Then send the user one message with the class and the evidence.
+- Never: skip, `fixme`, quarantine, loosen an assertion
+  to match a regression, or change a Spec to make a test pass.
+- Playwright's healer agent (`init-agents`) isn't shipped:
+  it marks a test `test.fixme()` when it can't fix it,
+  and is told to "do the most reasonable thing possible
+  to pass the test".
+- Playwright's `playwright-trace` skill is vendored.
+  Its test MCP server (`run-test-mcp-server`) is offered
+  for live debugging of tests that need no sign-in,
+  and its planner and generator for writing tests from a Spec.
+
+### Traceability
+
+- Test titles cite criteria.
+  `criteria-check.mjs` already reads `*.spec.ts`.
+- Each Module's example feature gets one test.
+
+## Files
+
+- `e2e/` (core): a new npm workspace with `@playwright/test`
+  pinned to an exact version, and `playwright.config.ts`
+  with `setup`, `preview` and `smoke` projects.
+  `BASE_URL` picks the target; when it's unset, the config starts `vite`.
+- `e2e/tests/home.spec.ts` (core): the page loads with its App Name
+  heading. Tagged `@smoke`.
+- `e2e/auth.setup.ts`, `e2e/tests/auth.spec.ts` (`auth`):
+  sign in, and **Sign out** returns to the Landing page.
+- `e2e/tests/hello.spec.ts` (`backend`):
+  "Hello from the API!" appears.
+- `e2e/tests/greetings.spec.ts` (`postgres`):
+  a greeting that's added appears in the live list. Cites `[GREET-n]`.
+- `.github/workflows/e2e.yml` (core, with marked lines):
+  the Preview run (wait, run, report) and the `@smoke` run
+  after the Production deploy.
+- `frontend/vite.config.ts` or a build step (core):
+  writes `version.json`.
+- `backend/src/routes/health.ts` (`backend`): returns `version`.
+- `.github/actions/deploy-backend` (`backend`):
+  passes the commit SHA to the backend.
+- `.github/scripts/e2e-check.mjs` (core): the lint.
+- `.claude/skills/e2e/SKILL.md` (core):
+  writing tests, running them, and triage.
+- `.claude/skills/playwright-trace/` (core): vendored from Playwright.
+- `.claude/hooks/session-start.sh`: nothing to install
+  (Chromium is preinstalled in cloud sessions).
+- `able/check.sh` (`template`): every combination also runs
+  the tests that need no sign-in, against `vite preview`.
+- `able/modules/*/MODULE.md`: list the Module-owned `e2e/` files.
+- Docs:
+  - AGENTS.md: a "Browser tests" section,
+    and an updated "Verifying UI changes".
+  - README: "Tests".
+  - `SECRETS.md`: the test user.
+  - `auth`'s `SETUP.md`, step 7: create the test user
+    and store its secrets.
+  - PLAYBOOK.md Terms: add **Test User**.
+  - `site/`: the FAQ's "There's no browser test suite yet",
+    and the "Tests on every change" bullet.
+  - Change notes: `able/CHANGES.md`
+    and each affected Module's `CHANGES.md`.
+
+## Verification
+
+- In this repo: `node able/lint.mjs`,
+  `able/check.sh` for `none` and for the full app,
+  and the e2e lint.
+  The suite passes against `vite preview`.
+  Able has no `deploy.env` values,
+  so it can't run against a Preview here.
+- **Dry run in family-hub**, brought in through the `able` skill,
+  in one PR:
+  1. Sign-in from GitHub runners isn't challenged by WorkOS,
+     over at least 5 runs in a row.
+  2. Two or more workers stay signed in, despite refresh-token rotation.
+  3. No test runs against the previous commit's Preview.
+  4. Two staged failures, each in a throwaway commit:
+     - a button renamed, with its Spec updated:
+       the skill must say Drift and fix the test.
+     - chores behaviour the Spec describes, broken:
+       the skill must say Regression and fix the app.
+  5. The `@smoke` run against Production after merge.
+
+## Open questions
+
+1. Test users: which email domain,
+   and does Able ship one test user or two?
+   Recommended: one, with a documented pattern for adding more.
+   family-hub's admin and kid roles will need a second.
+2. Is WorkOS bot protection (Radar,
+   or new-device email verification) on in your Production environments?
+   Recommended: check before the dry run.
+   If it's on, add an allow rule for the test user.
+3. Should `e2e` be a required check on `main`?
+   Recommended: yes for the Preview run.
+   The `@smoke` run happens after merge, so it can't be required.
+4. When the Production smoke run fails, what should happen?
+   Recommended: GitHub's failed-run email, and the agent offers to file
+   an issue (with the user's yes, per the issues skill).
+   Alternative: file an issue automatically.
+5. Browsers: Chromium only for now?
+   Recommended: yes, and add a mobile-viewport project later.
