@@ -99,17 +99,17 @@ They start as soon as code lands in it.
 You post as the user's own GitHub account. So their comments and yours
 show the same name, and you can see their pending (unsubmitted) review.
 
-- **Act only on a finished review.** On every PR event, first check
-  whether the user has a pending review. While they do, don't push,
-  reply, resolve or post anything.
-- **Wait for a quiet spell.** On mobile, a reply in an existing thread
-  posts at once, as a one-comment review of its own. So after an event,
-  wait about 5 minutes, check again, and act only once no review is
-  pending and nothing new has arrived. An approving review, a request for
-  changes, or a top-level comment such as "done" means act at once.
+- **Check for a pending review, then act straight away.** On every
+  comment or review event, first check whether the user has a pending
+  (unsubmitted) review. If they don't, act now: there's nothing to wait
+  for. If they do, they're still reviewing: don't push, reply, resolve or
+  post anything, and don't schedule a wait. Submitting the review wakes
+  you. Never act on the comments in a pending review.
+  This matters because on mobile, a reply in an existing thread posts at
+  once, even while the user has a review in progress. Pushing then would
+  move lines under their draft comments and mark them outdated.
 - **Answer the whole review in one pass:** one commit, a reply on each
-  thread, then the two links in chat. Pushing mid-review moves lines
-  under the reviewer's draft comments and marks them outdated.
+  thread, then the two links in chat.
 - **Reply to every comment:** the change and its commit sha, or why not.
   Never resolve a thread silently.
 - **Resolve your own question threads** once the answer is applied.
