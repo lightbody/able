@@ -16,13 +16,20 @@ Both are Markdown, discussed in PR line comments, which work in the
 GitHub mobile app.
 The user reviews them there, often from a phone.
 
-## When you need one
+## Which one a PR needs
 
-- **A new feature, or a change to how one behaves:**
-  a Spec (new or edited) and a Plan.
-- **Neither:** a bug fix that restores what a Spec already says,
-  copy tweaks, refactors, dependency bumps.
-- If you're not sure, ask the user.
+Any of these is a normal PR. Pick the lightest one that fits, and if
+you're not sure, ask the user.
+
+| The PR | When |
+|---|---|
+| **Spec only** | Pinning down what a feature should do, without building it yet. Or recording what existing code already does. |
+| **Spec, then Plan, then code** | A new feature, or a change to how one behaves, worked out with the user and built in one PR. |
+| **Plan and code** | A change big enough to agree on first that doesn't change what a Spec says: building on a Spec that's already merged, a larger refactor, new infrastructure. |
+| **Neither** | A bug fix that restores what a Spec already says, copy tweaks, small refactors, dependency bumps. |
+
+A change to how a feature behaves always updates its Spec, so a Plan for
+one comes with a Spec change in the same PR or follows a merged Spec PR.
 
 ## Writing them
 
@@ -43,31 +50,28 @@ Start from `templates/spec.md` and `templates/plan.md` next to this file.
 
 ## The flow
 
-### A Spec PR
+Every PR with a Spec or a Plan opens as a **draft**. Each step below is
+skipped when the PR doesn't have that part.
 
-For a new Spec, or a change to one, on its own:
-
-1. Write or edit the Spec on a new branch, and open it as a **draft** PR.
-2. Ask your questions (see "Asking"), and work through the review.
-3. When it has no open questions (or the user has deferred them
-   explicitly), mark it ready for review. The user merges it.
-   You never merge.
-
-### A Feature PR
-
-1. **The first commit is the Plan**, opened as a **draft** PR.
-   A small feature can carry its Spec change in the same PR.
-2. **No code until the user approves the Plan**, by an approving review
-   or a comment saying so.
-3. Build it in the same PR. If you deviate from the Plan, update the Plan
-   and say so in a comment.
-4. Verify it: the tests, and the Preview once code is in the PR.
-5. Write the final summary into the PR description: what was built, and
-   how it differs from the Plan.
-   The Plan file is about to go, so the description is the record.
+1. **Spec.** Write or edit it first, ask your questions (see "Asking"),
+   and work through the review until it has no open questions, or the
+   user has deferred them explicitly.
+   - A Spec-only PR stops here: mark it ready for review.
+2. **Plan.** Add it as the next commit (the first, if there's no Spec).
+   **No code until the user approves it**, by an approving review or a
+   comment saying so. When the PR has both, the user can approve the Spec
+   and the Plan together.
+3. **Code.** Build it in the same PR. If you deviate from the Plan,
+   update the Plan and say so in a comment.
+4. **Verify:** the tests, and the Preview once code is in the PR.
+5. **Summarize** in the PR description what was built and how it differs
+   from the Plan: the Plan file is about to go, so the description is the
+   record.
 6. **Delete the Plan in the last commit**, then mark the PR ready for
    review. CI fails a PR that's ready for review while it still has a
-   Plan, so a forgotten one can't merge.
+   Plan, so a forgotten one can't merge. The Spec stays.
+
+The user merges. You never merge.
 
 A PR whose diff touches only `docs/` skips the builds and the Preview.
 They start as soon as code lands in it.

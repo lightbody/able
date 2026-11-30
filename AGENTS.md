@@ -85,9 +85,9 @@ example apps get with `postgres`.
   (deployed from `main`). There's no shared staging environment: Previews
   take its place.
 - **Spec** -- what a feature does and why, with numbered criteria
-  (`docs/specs/`). **Plan** -- how one pull request will build it
-  (`docs/plans/`), deleted before the PR is ready for review. See
-  "Specs and Plans".
+  (`docs/specs/`). See "Specs and Plans".
+- **Plan** -- how one pull request will change the code (`docs/plans/`),
+  deleted before the PR is ready for review. See "Specs and Plans".
 <!-- able:begin auth -->
 - **WorkOS Production environment** -- Production and every Preview sign
   in against it. WorkOS's own Staging and Development environments aren't
@@ -336,15 +336,17 @@ empty, say so rather than guessing at Production behavior.
 <!-- able:end -->
 ## Specs and Plans
 
-A new feature, or a change to how one behaves, starts from a Spec and a
-Plan, Markdown files reviewed in pull request line comments. Use the
-**`spec-writing` skill** (`.claude/skills/spec-writing/SKILL.md`) for the
-procedure. The rules that always apply:
+Specs and Plans are Markdown files reviewed in pull request line
+comments. A PR can carry a Spec, a Plan with its code, both, or neither:
+a Spec records what a feature should do, a Plan agrees how a change will
+be made before any code, and small changes need neither. Use the
+**`spec-writing` skill** (`.claude/skills/spec-writing/SKILL.md`) to
+choose and for the procedure. The rules that always apply:
 
-- No code until the user approves the Plan, which is the first commit of
-  a draft PR. Delete the Plan in the last commit before marking the PR
-  ready for review (CI checks), and keep the final summary in the PR
-  description.
+- When a PR has a Plan, no code until the user approves it. The Plan is
+  the first commit of a draft PR (after its Spec, if the PR has one too).
+  Delete it in the last commit before marking the PR ready for review
+  (CI checks), and keep the final summary in the PR description.
 - A PR that changes how a feature behaves updates its Spec. If the code
   and a Spec disagree, the Spec wins unless the user decides otherwise.
 - Every criterion gets an automated test whose title cites it, e.g.
