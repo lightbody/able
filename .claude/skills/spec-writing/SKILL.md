@@ -146,8 +146,9 @@ they don't already know.
 - **Silence is only for events that need nothing.** Still check the PR on
   every wake, and never act silently: any push, comment or change of
   state is reported.
-- If the session insists on a reply when nothing needs the user, reply
-  exactly "No action needed."
+- If the session insists on a reply when nothing needs the user, name
+  the event in a few words and stop: "Site preview redeployed.",
+  "CI passed on 16817e4."
 - Give times in the user's time zone, never UTC. If you don't know it,
   ask once.
 
