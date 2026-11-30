@@ -474,6 +474,14 @@ new repo. If the session refuses, push a branch and open a PR instead.
 Creating the repo triggered CI on its first commit. The deploy jobs skip
 themselves while `.github/deploy.env` is empty, so the run was harmless.
 
+Create the issue labels: follow "Make sure they exist" in
+`.claude/skills/issues/SKILL.md`, using the label table for the app's
+Modules (the `from-telemetry` row is for `observability` only). Labels
+live on GitHub rather than in the files, so this is the one time they're
+made. The issue forms apply them, so they need to exist first. If the
+session can't reach GitHub's REST API, say so and
+go on: the skill creates them later, the first time it needs one.
+
 ## Step 4: Claude Code Tokens
 
 First call `get_environment`. Its `network_secrets` lists the hosts that
@@ -772,6 +780,9 @@ Tell the user, briefly:
 - the Production Origin, the repo, and how Previews work
 - which Modules the app has, in plain words, and that others can be added
   later by asking, e.g. "add sign-in from Able"
+- that bugs and ideas go in as GitHub issues, through the bug report
+  and feature request forms (from the GitHub app too). Claude works on
+  them only when asked: "triage the new issues", "take on #12".
 - that Able keeps improving, and the app can learn from it whenever they
   like: "what's new in Able?" or "pull latest Able" makes Claude walk
   them through what changed and open a pull request with what they take.

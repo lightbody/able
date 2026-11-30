@@ -121,6 +121,9 @@ Work on a new branch.
 - Where a change needs something from the user, do it the way Able's
   change notes and the Module's `SETUP.md` describe, at the point they
   say, with the user's agreement. Never ask for a token in chat.
+- If the change adds or changes the `issues` skill's labels, run its
+  "Make sure they exist" step, with the user's agreement: labels live on
+  GitHub, not in the files, so the pull request can't bring them.
 
 ## 6. Check, record, open the pull request
 

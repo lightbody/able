@@ -1,0 +1,27 @@
+name: Feature request
+description: An idea for something the app should do.
+labels: [enhancement, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem more than the solution. If this goes ahead, the
+        details are worked out in a Spec, reviewed in a pull request, so a
+        rough idea is fine here.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: What you're trying to do, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: Who has this problem?
+      description: You, a kind of user, everyone?
+  - type: textarea
+    id: idea
+    attributes:
+      label: What might solve it?
+      description: Optional. Any idea of what it could look like.

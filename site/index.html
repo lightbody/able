@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Able — a software factory that fits in your pocket</title>
-  <meta name="description" content="Able sets up your cloud, your pipeline and your agent's playbook from a phone or a browser. Describe what you want, preview it live, ship it. Built on Cloudflare, Neon, Fly.io, WorkOS and Grafana Cloud.">
+  <meta name="description" content="Able sets up your cloud, your pipeline and your agent's playbook from a phone or a browser. Describe what you want, preview it live, ship it. Built on GitHub, Cloudflare, Neon, Fly.io, WorkOS and Grafana Cloud.">
   <meta property="og:title" content="Able — a software factory that fits in your pocket">
   <meta property="og:description" content="Able sets up your cloud, your pipeline and your agent's playbook from a phone or a browser. Describe it, preview it live, ship it. You review the running app, not the code.">
   <meta property="og:url" content="https://able.lightbody.net/">
@@ -225,11 +225,17 @@
       <div class="wrap">
         <p class="eyebrow">Under the hood</p>
         <h2>Best-in-class platforms, already wired together.</h2>
-        <p class="section-lede">Take only what your app needs. Every app gets the
-          frontend. During setup Claude asks which of the rest you want, sets up
+        <p class="section-lede">Take only what your app needs. Every app gets GitHub
+          and the frontend. During setup Claude asks which of the rest you want, sets up
           only those, and leaves the others out of your repo. You can add one
           later by asking.</p>
         <ul class="platforms">
+          <li>
+            <span class="role">Code &amp; CI/CD</span>
+            <strong>GitHub</strong>
+            <p>Source control, simple issue tracking, and Actions that build, test and deploy every change.</p>
+            <span class="tier">Free tier</span>
+          </li>
           <li>
             <span class="role">Frontend</span>
             <strong>Cloudflare Pages</strong>
@@ -291,7 +297,7 @@
           <details>
             <summary>What does Able leave in my repo?</summary>
             <p>Able is a template, not a framework. Setup copies it into your own repo, and from then on the code is yours: there's no Able library to depend on, and nothing in your app changes unless you ask.</p>
-            <p>What it does leave is the agent's workshop: an <code>AGENTS.md</code> of guidelines, <code>SECRETS.md</code>, skills, and workflows. Every later session starts from them. They're yours to edit as your app grows.</p>
+            <p>What it does leave is the agent's workshop: an <code>AGENTS.md</code> of guidelines, <code>SECRETS.md</code>, skills, workflows, and forms for filing bugs and ideas as GitHub issues. Every later session starts from them. They're yours to edit as your app grows.</p>
             <p>Your app can still learn from Able. Ask your agent what's new in Able, and it compares your app with Able's latest, explains each change, and opens a pull request with the ones you take.</p>
           </details>
           <details>
