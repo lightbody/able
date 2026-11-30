@@ -31,8 +31,17 @@ A test is never skipped, quarantined or marked `fixme` to get green.
 - **Preview:** the full suite, in CI, on every push to a PR.
   Tests may write data: the Preview's Neon branch is thrown away.
 - **Production:** only tests tagged `@smoke`, all read-only,
-  after the Production deploy on `main`.
-  A failure is reported to the user, never healed automatically.
+  after each merge to `main`.
+  `e2e.yml` also runs on `push` to `main`:
+  the same commit gate waits until Production serves the merged commit,
+  then runs `--grep @smoke` against the Production Origin.
+  That run belongs to the commit on `main`, not to the PR.
+- A smoke failure gets GitHub's failed-run notification, nothing more,
+  for now.
+  The PR's agent has usually stopped watching by then,
+  and the run isn't tied to the PR anyway.
+  Noticing and acting on it is left to the software factory (#37),
+  like other Production signals.
 - **Development and agent sessions:** harness pages,
   and pages that need no sign-in, against `vite`
   (Playwright's `webServer`).
@@ -41,7 +50,14 @@ A test is never skipped, quarantined or marked `fixme` to get green.
 - In cloud sessions, Playwright uses the preinstalled Chromium
   (`/opt/pw-browsers/chromium` when the pinned version differs)
   and runs with `--trace off` unless debugging one failure.
-- Chromium only, at a desktop viewport.
+- Chromium only.
+  A desktop project runs everything.
+  A `mobile` project (Chromium at a phone's viewport,
+  such as Playwright's `Pixel 7`) runs the tests tagged `@mobile`.
+  Able ships one, as the example of testing a phone layout.
+- When writing new tests, the `e2e` skill offers the user
+  a phone or tablet viewport, or another browser,
+  where the feature calls for it.
 
 ### Waiting for the Preview
 
@@ -55,11 +71,27 @@ A test is never skipped, quarantined or marked `fixme` to get green.
 - PRs that change only docs skip it, as the other jobs do.
   It skips itself rather than using `paths-ignore`,
   so it can be a required check.
+- **Required before merge.**
+  The Preview run is a required status check on `main`.
+  A new playbook step adds a ruleset requiring it,
+  with `gh api`, and checks it took.
+  A skipped job counts as passing,
+  so docs-only PRs and fork PRs aren't blocked.
 
 ### Signing in (`auth`)
 
 - A **test user** in the WorkOS Production environment,
   with a password.
+  Its email should be a real inbox the user controls,
+  such as a plus address on their own domain.
+  WorkOS may send it a verification code,
+  at sign-up or when Radar challenges a new device.
+  An `example.com` address can never receive one,
+  which would leave the flow stuck.
+  The dry run shows whether a code is ever sent.
+- Able sets up one test user.
+  An app that needs more roles (family-hub's admin and kid)
+  adds more, following the same pattern.
   `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` are GitHub secrets
   and nowhere else: not in the Agent Environment, not in the repo.
 - These are the first GitHub secrets that aren't API tokens.
@@ -71,6 +103,12 @@ A test is never skipped, quarantined or marked `fixme` to get green.
   AuthKit runs in `devMode`, which keeps the refresh token in
   `localStorage`, so the saved state carries the session.
 - There's no auth bypass in any App Environment.
+- WorkOS bot protection is handled as it comes up.
+  If the dry run needs WorkOS's API instead,
+  for example to create sessions without the sign-in page,
+  that's a new path.
+  Then a separate issue streamlines the playbook to capture
+  a WorkOS API key, as a CI Token and a Claude Code Token.
 - WorkOS rotates refresh tokens, so workers sharing one saved state
   may sign each other out.
   Start with one sign-in per worker (a worker-scoped fixture),
@@ -157,7 +195,7 @@ A test is never skipped, quarantined or marked `fixme` to get green.
   with `setup`, `preview` and `smoke` projects.
   `BASE_URL` picks the target; when it's unset, the config starts `vite`.
 - `e2e/tests/home.spec.ts` (core): the page loads with its App Name
-  heading. Tagged `@smoke`.
+  heading. Tagged `@smoke` and `@mobile`.
 - `e2e/auth.setup.ts`, `e2e/tests/auth.spec.ts` (`auth`):
   sign in, and **Sign out** returns to the Landing page.
 - `e2e/tests/hello.spec.ts` (`backend`):
@@ -189,6 +227,7 @@ A test is never skipped, quarantined or marked `fixme` to get green.
   - `auth`'s `SETUP.md`, step 7: create the test user
     and store its secrets.
   - PLAYBOOK.md Terms: add **Test User**.
+  - PLAYBOOK.md: a step that makes `e2e` a required check on `main`.
   - `site/`: the FAQ's "There's no browser test suite yet",
     and the "Tests on every change" bullet.
   - Change notes: `able/CHANGES.md`
@@ -217,20 +256,4 @@ A test is never skipped, quarantined or marked `fixme` to get green.
 
 ## Open questions
 
-1. Test users: which email domain,
-   and does Able ship one test user or two?
-   Recommended: one, with a documented pattern for adding more.
-   family-hub's admin and kid roles will need a second.
-2. Is WorkOS bot protection (Radar,
-   or new-device email verification) on in your Production environments?
-   Recommended: check before the dry run.
-   If it's on, add an allow rule for the test user.
-3. Should `e2e` be a required check on `main`?
-   Recommended: yes for the Preview run.
-   The `@smoke` run happens after merge, so it can't be required.
-4. When the Production smoke run fails, what should happen?
-   Recommended: GitHub's failed-run email, and the agent offers to file
-   an issue (with the user's yes, per the issues skill).
-   Alternative: file an issue automatically.
-5. Browsers: Chromium only for now?
-   Recommended: yes, and add a mobile-viewport project later.
+None. The first round's answers are in the body above.
