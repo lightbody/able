@@ -160,7 +160,8 @@ and `_total` suffixes are added. Confirm a name with
   what it created, and a data-source update replaces the whole config, so
   never "test" a write with a real one.
 - **Mind privacy.** Don't paste user ids or user content from telemetry
-  into commits, PRs or issues. Describe the pattern instead.
+  into commits, PRs or issues. Describe the pattern instead. To file
+  what you found, propose it to the user and follow the `issues` skill.
 - **Verify your own PRs.** After pushing, exercise the PR preview and check
   its `myapp-pr<n>` traces and logs, as well as the tests. Write what you
   checked into the PR description's "Verified on the Preview", without

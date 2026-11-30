@@ -3,6 +3,22 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-11-30: Issues from telemetry
+
+With the core's GitHub issues: the `issues` skill's "From telemetry"
+section and a `from-telemetry` label, for issues Claude files from what
+it found in the app's telemetry. Claude proposes such an issue in chat
+and files it only when the user says yes. It describes the pattern, never
+user ids or user content.
+
+- **Why:** a problem found in telemetry can be tracked like any other
+  bug, without leaking user data into a (possibly public) issue.
+- **Touches:** `.claude/skills/issues/SKILL.md` (marked lines),
+  `.claude/skills/observability/SKILL.md` ("Mind privacy"), and a line in
+  `README.md`'s "Issues".
+- **Needs from you:** nothing. Claude creates the `from-telemetry` label
+  with the core's labels.
+
 ## 2026-11-29: Record Preview checks in the PR
 
 The `observability` skill's "Verify your own PRs" now says to write what

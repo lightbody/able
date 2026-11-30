@@ -131,7 +131,7 @@ end to end. Replace it with real features as they land.
 | `scripts/` | `gcx` -- Grafana's CLI, installed on first use, for querying telemetry | <!-- able:only observability -->
 | `docker-compose.yml` | Postgres for backend tests | <!-- able:only postgres -->
 | `docs/` | Specs (what each feature does) and, while a PR is a draft, its Plan: see `docs/README.md` |
-| `.github/` | CI workflows and the scripts they use |
+| `.github/` | CI workflows and the scripts they use, the pull request template, and the issue forms |
 
 ## Local development
 
@@ -217,6 +217,29 @@ cd frontend && npm test            # currently no frontend tests; add as compone
 The backend's tests need Postgres: `docker compose up`.
 
 <!-- able:end -->
+## Issues
+
+Bugs and ideas are GitHub issues. **New issue** offers two forms: a bug
+report and a feature request. Each labels the issue with its type
+(`bug` or `enhancement`) and `triage`. Blank issues are only for people
+with write access, so reports from anyone else always arrive through a
+form.
+
+- **`triage`**: new, not decided on yet.
+- **`ready`**: you want it built. Only people with write or triage
+  access can set it.
+- **`duplicate`**, **`wontfix`**, **`question`**: the usual ways to
+  close or bounce one.
+- **`from-telemetry`**: Claude filed it, with your yes, from something it <!-- able:only observability -->
+  found in the app's telemetry. <!-- able:only observability -->
+
+Claude works on issues only when you ask: "file a bug that …", "triage
+the new issues", "take on #12". A feature request becomes a Spec, worked
+out in a pull request; a bug becomes a fix. The PR that finishes it says
+`Fixes #n`, so merging it closes the issue. The `issues` skill
+(`.claude/skills/issues/`) has the details, and creates the labels if
+they're missing.
+
 ## Deploy setup
 
 All non-secret deploy config lives in `.github/deploy.env`: the Cloudflare

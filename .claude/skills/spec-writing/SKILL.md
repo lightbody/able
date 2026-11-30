@@ -31,6 +31,11 @@ you're not sure, ask the user.
 A change to how a feature behaves always updates its Spec, so a Plan for
 one comes with a Spec change in the same PR or follows a merged Spec PR.
 
+Work that starts from a GitHub issue links it in the PR's "Issue"
+section: `Refs #n` for a Spec-only PR, so merging it doesn't close the
+issue, and `Fixes #n` for the PR that finishes the work. Requirements are
+settled here, in the PR, not in the issue thread (the `issues` skill).
+
 ## Writing them
 
 Start from `templates/spec.md` and `templates/plan.md` next to this file.

@@ -17,15 +17,30 @@ the app's owner:
 
 ## 2026-11-30: Issues on GitHub, with forms and labels
 
-Bugs and ideas are filed as GitHub issues, through two forms: a bug
-report and a feature request. Each form labels the issue with its type
-and `triage`. Blank issues are off for people without write access.
+Bugs and ideas are GitHub issues in the app's repo. People file them
+through two forms, a bug report and a feature request, and each form
+labels the issue with its type and `triage`. Blank issues are off for
+anyone without write access. A new `issues` skill shows Claude how to
+file, triage, label, work from and close them. Claude does none of this
+on its own: only when the user asks.
 
 - **Why:** reports arrive with the details needed to act on them, and
-  labelled, so nothing new slips past triage.
+  labelled, so nothing new slips past triage. Issue text from strangers is
+  a prompt-injection channel, so the skill checks who wrote an issue or a
+  comment before acting on it. An issue is the request: a feature request
+  becomes a Spec PR, and the PR that finishes it says `Fixes #n`. The
+  labels (`triage`, `ready`, and GitHub's `bug`, `enhancement`,
+  `duplicate`, `wontfix` and `question`) are the ones later automation
+  will start from.
 - **Touches:** `.github/ISSUE_TEMPLATE/` (new: `bug.yml`, `feature.yml`,
-  `config.yml`).
-- **Needs from you:** nothing.
+  `config.yml`), `.claude/skills/issues/` (new), an "Issue" section in
+  `.github/pull_request_template.md`, an "Issues" section in `AGENTS.md`
+  and in `README.md` (plus the `.github/` row of its Layout), and a line
+  each in the `spec-writing` and `able` skills.
+- **Needs from you:** nothing. Labels live on GitHub, not in the repo, so
+  when you take this, Claude creates any that are missing (with your
+  agreement), using the skill's "Make sure they exist" step. It never
+  deletes or changes a label you already have.
 
 ## 2026-11-29: Specs and Plans
 
