@@ -54,7 +54,8 @@ That waits for the software factory.
 - `.github/ISSUE_TEMPLATE/config.yml`: turns blank issues off,
   so every issue arrives with a type and `triage`.
   The agent files through the API, so this doesn't limit it.
-- Issue forms work in GitHub's mobile app.
+- GitHub's docs don't say whether forms work in its mobile app:
+  check on `main` after merge.
 
 ### Labels
 
@@ -73,17 +74,20 @@ That waits for the software factory.
   - `from-telemetry`: filed by the agent from what it found
     through the `observability` skill.
     Marked for `observability`, so apps without it don't get it.
-- `.github/scripts/labels.mjs` lists the labels Able adds,
-  with colors and descriptions, and creates or updates them
-  through GitHub's REST API with `fetch`, so there's no new dependency.
-  It's a script rather than JSON so the `from-telemetry` line can carry
-  its `able:only observability` marker.
-  It never deletes or renames a label.
-- `.github/workflows/labels.yml` runs it on a push to `main`
-  that changes the script, and on demand (`workflow_dispatch`),
-  with `GITHUB_TOKEN` and only `issues: write`.
-  The setup commit's push creates the labels in a new app;
-  an existing app gets them when its "pull latest Able" PR merges.
+- Labels belong to the repo on GitHub, not to its files,
+  so the agent creates them, once per repo,
+  with GitHub's REST API (`gh api` in cloud sessions).
+  It creates only the missing ones, and never deletes, renames or
+  recolors a label.
+  - The `issues` skill holds the list, with colors and descriptions,
+    and a step that creates any that are missing.
+    The `from-telemetry` row is marked `able:only observability`.
+  - `PLAYBOOK.md` step 3 runs that step for a new app.
+  - The `able` skill runs it when an existing app pulls this in.
+  - The skill also runs it before applying a label,
+    in case one was deleted since.
+  - Able's own repo already has them
+    (created during this PR's review, to try the experience).
 
 ### The `issues` skill (core)
 
@@ -145,8 +149,9 @@ It does nothing with issues unless the developer asks.
   issue says `Refs #n`, and the issue's thread isn't where requirements
   are settled.
 - `README.md`: a short "Issues" section (forms, labels, what `ready`
-  means), and the labels script in the Layout's `.github/` row.
-- `PLAYBOOK.md` "Done": tell the user they can file bugs and ideas as
+  means).
+- `PLAYBOOK.md` step 3: create the labels (the skill's step).
+  `PLAYBOOK.md` "Done": tell the user they can file bugs and ideas as
   issues from the GitHub app, and ask the agent to triage them.
 - `site/index.html`: one sentence in "Review the app, not the code"
   (file a bug or an idea from your phone; your agent triages it and
@@ -159,11 +164,11 @@ It does nothing with issues unless the developer asks.
 ## Files
 
 - `.github/ISSUE_TEMPLATE/bug.yml`, `feature.yml`, `config.yml`: new.
-- `.github/scripts/labels.mjs`: new.
-- `.github/workflows/labels.yml`: new.
 - `.claude/skills/issues/SKILL.md`: new.
 - `.github/pull_request_template.md`, `AGENTS.md`, `README.md`,
   `PLAYBOOK.md`, `site/index.html`: edited.
+- `.claude/skills/able/SKILL.md`: create the labels when this is
+  pulled in.
 - `.claude/skills/observability/SKILL.md`,
   `.claude/skills/spec-writing/SKILL.md`: a line each.
 - `able/CHANGES.md`, `able/modules/observability/CHANGES.md`: entries.
@@ -171,11 +176,8 @@ It does nothing with issues unless the developer asks.
 ## Verification
 
 - `node able/lint.mjs`, and `able/check.sh none` and the full app
-  (actionlint covers the new workflow).
-- Run `labels.mjs --dry-run` locally, with and without
-  `observability` configured.
-  After merge, check the labels exist on `lightbody/able`
-  (`get_label`), since the workflow only runs on `main`.
+- Labels on `lightbody/able`: created during review, checked with
+  `gh api repos/lightbody/able/labels`.
 - GitHub reads issue forms only from the default branch,
   so they can't be tried from this PR.
   Check the YAML against GitHub's issue-form syntax,
@@ -185,10 +187,9 @@ It does nothing with issues unless the developer asks.
 
 ## Open questions
 
-- Q2. Should the labels be created by a workflow,
-  or once by the agent (in setup, and when an app pulls this in)?
-- Q3. Blank issues: off, or on?
-
-Answered: Q1, the label set is right.
+None. Answered in review:
+Q1, the label set is right.
+Q2, the agent creates the labels, rather than a workflow.
+Q3, blank issues off (people with write access still have them).
 Q4 and Q5, no unsupervised automation until the software factory:
 the agent works on an issue, or files one, only when the developer asks.

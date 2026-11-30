@@ -15,6 +15,18 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-11-30: Issues on GitHub, with forms and labels
+
+Bugs and ideas are filed as GitHub issues, through two forms: a bug
+report and a feature request. Each form labels the issue with its type
+and `triage`. Blank issues are off for people without write access.
+
+- **Why:** reports arrive with the details needed to act on them, and
+  labelled, so nothing new slips past triage.
+- **Touches:** `.github/ISSUE_TEMPLATE/` (new: `bug.yml`, `feature.yml`,
+  `config.yml`).
+- **Needs from you:** nothing.
+
 ## 2026-11-29: Specs and Plans
 
 Features start from Markdown files in the repo, reviewed in pull request

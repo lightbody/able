@@ -1,0 +1,4 @@
+# Everyone files through a form, so each issue arrives with a type label and
+# `triage`. People with write access still see "Blank issue (Maintainers
+# only)" in the chooser.
+blank_issues_enabled: false
