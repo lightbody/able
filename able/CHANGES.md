@@ -15,6 +15,31 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-11-29: Specs and Plans
+
+Features start from Markdown files in the repo, reviewed in pull request
+line comments (which work in GitHub's mobile app). A **Spec**
+(`docs/specs/`) says what a feature does and why, with numbered criteria
+that test titles cite. A **Plan** (`docs/plans/`) says how one PR will
+build it: it's the PR's first commit, no code is written until the user
+approves it, and it's deleted before the PR is ready for review.
+
+- **Why:** the user decides what gets built before any code exists, and
+  can do it from a phone. Specs keep a record of what each feature is
+  meant to do, and tests point back to it.
+- **Touches:** `.claude/skills/spec-writing/` (new: the procedure and
+  templates), `docs/README.md` (new), `.github/pull_request_template.md`
+  (new), `.github/workflows/specs.yml` (new: fails a ready PR that still
+  has a Plan, and any PR where a criterion has no test, using
+  `.github/scripts/criteria-check.mjs`), `.github/workflows/docs-only.yml` (new: a PR that changes
+  only `docs/` skips the builds and the Preview, used by `frontend.yml`
+  and `preview.yml`), a "Specs and Plans" section, a "Messages to the user"
+  section (when an agent watching a PR should stay quiet) and two Terms
+  in `AGENTS.md`, a `docs/` row in `README.md`'s Layout, and a line each in
+  the `able` and `observability` skills.
+- **Needs from you:** nothing. If `main` requires status checks, they
+  keep working: a docs-only PR's skipped jobs count as passing.
+
 ## 2026-11-12: Modules, and learning from Able
 
 Able is now built from Modules, and an app can pull in what's new.

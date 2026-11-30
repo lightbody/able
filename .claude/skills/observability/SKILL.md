@@ -162,4 +162,6 @@ and `_total` suffixes are added. Confirm a name with
 - **Mind privacy.** Don't paste user ids or user content from telemetry
   into commits, PRs or issues. Describe the pattern instead.
 - **Verify your own PRs.** After pushing, exercise the PR preview and check
-  its `myapp-pr<n>` traces and logs, as well as the tests.
+  its `myapp-pr<n>` traces and logs, as well as the tests. Write what you
+  checked into the PR description's "Verified on the Preview", without
+  user ids.

@@ -1,0 +1,43 @@
+name: Specs and Plans
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+jobs:
+  criteria:
+    # Every Spec criterion has a test citing it ([NOTES-2] in the title),
+    # or is marked "checked by hand"; every test cites a real criterion.
+    name: Every criterion has a test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check criteria against tests
+        run: node .github/scripts/criteria-check.mjs
+
+  plans:
+    # A Plan (docs/plans/) exists only while its pull request is a draft:
+    # the last commit before the PR is marked ready for review deletes it.
+    # This fails a ready PR that still has one, so a Plan can't reach main.
+    name: No Plan left in a ready PR
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for Plans
+        run: |
+          plans="$(git ls-files -- docs/plans)"
+          plans="$(git ls-files -- docs/plans able/docs/plans)" # able:only template
+          if [ -n "$plans" ]; then
+            echo "::error::Delete the Plan before marking the PR ready for review (keep the summary in the PR description):"
+            echo "$plans"
+            exit 1
+          fi

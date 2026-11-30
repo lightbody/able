@@ -20,11 +20,15 @@ jobs:
   config:
     uses: ./.github/workflows/deploy-config.yml
 
+  docs: # able:only backend
+    uses: ./.github/workflows/docs-only.yml # able:only backend
+
   # able:begin backend
   deploy:
     name: Deploy preview
-    needs: config
-    if: github.event.action != 'closed' && needs.config.outputs.configured == 'true'
+    needs: [config, docs]
+    # A PR that changes only Specs and Plans gets no Preview.
+    if: github.event.action != 'closed' && needs.config.outputs.configured == 'true' && needs.docs.outputs.docs-only != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

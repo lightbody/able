@@ -131,7 +131,11 @@ Work on a new branch.
    the sensitive places flagged), each one skipped and why, and anything
    the user still has to do.
 4. Check the Preview, then tell the user the PR is ready for them to
-   review and merge. Don't merge it yourself.
+   review and merge. Don't merge it yourself. Review happens in the PR:
+   put any question about a change as a line comment on it, as the
+   `spec-writing` skill describes. If a change alters how one of the
+   app's features behaves, update its Spec (`docs/specs/`) in the same
+   PR.
 
 ## Adding a Module
 

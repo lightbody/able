@@ -67,6 +67,14 @@ those terms, capitalized as proper nouns, in the playbook, `README.md`,
 table and every file that uses it in the same change. The "Terms" section
 below is the subset that stays in new apps, so keep it in step too.
 
+## Able's own Plans (template repo only)
+
+`docs/` is core, so it ships to every app: don't put Able's own Specs or
+Plans there. Able's own work gets a Plan, but no Spec, in
+`able/docs/plans/` (the `template` Module), following the `spec-writing`
+skill. The one Spec in this repo, `docs/specs/greetings.md`, is the
+example apps get with `postgres`.
+
 <!-- able:end -->
 
 ## Terms
@@ -76,6 +84,10 @@ below is the subset that stays in new apps, so keep it in step too.
   **Preview** (one per open PR, deleted when it closes) and **Production**
   (deployed from `main`). There's no shared staging environment: Previews
   take its place.
+- **Spec** -- what a feature does and why, with numbered criteria
+  (`docs/specs/`). See "Specs and Plans".
+- **Plan** -- how one pull request will change the code (`docs/plans/`),
+  deleted before the PR is ready for review. See "Specs and Plans".
 <!-- able:begin auth -->
 - **WorkOS Production environment** -- Production and every Preview sign
   in against it. WorkOS's own Staging and Development environments aren't
@@ -322,6 +334,62 @@ empty, say so rather than guessing at Production behavior.
 
 <!-- able:end -->
 <!-- able:end -->
+## Specs and Plans
+
+Specs and Plans are Markdown files reviewed in pull request line
+comments. A PR can carry a Spec, a Plan with its code, both, or neither:
+a Spec records what a feature should do, a Plan agrees how a change will
+be made before any code, and small changes need neither. Use the
+**`spec-writing` skill** (`.claude/skills/spec-writing/SKILL.md`) to
+choose and for the procedure. The rules that always apply:
+
+- When a PR has a Plan, no code until the user approves it. The Plan is
+  the first commit of a draft PR (after its Spec, if the PR has one too).
+  Delete it in the last commit before marking the PR ready for review
+  (CI checks), and keep the final summary in the PR description.
+- A PR that changes how a feature behaves updates its Spec. If the code
+  and a Spec disagree, the Spec wins unless the user decides otherwise.
+- Every criterion gets an automated test whose title cites it, e.g.
+  `[NOTES-2]`, unless the Spec marks it "checked by hand" with the reason.
+  CI checks (`.github/scripts/criteria-check.mjs`).
+- Bug fixes that restore specced behavior, copy tweaks, refactors and
+  dependency bumps need neither.
+- Never merge. Act only on a review the user has submitted, never on a
+  pending one.
+
+## Messages to the user
+
+While you watch a pull request, or anything else that wakes you with
+events, every message you post in chat interrupts the user, often on
+their phone. Post one only when it gives them something to do, decide or
+know that they don't already know.
+
+- **Silent (end the turn without a message):**
+  - an event you caused yourself: your own comment, reply, push or
+    "ready for review" coming back
+  - a bot updating a comment it already posted, such as a preview link
+    redeployed to the same URL
+  - CI still running, or passing when nothing waits on it
+  - a scheduled check-in that found no change
+- **One short message:**
+  - a new comment or review from a person
+  - failing CI or a merge conflict, with what you're doing about it
+  - CI passing when you told the user you were waiting for it to take a
+    next step, and only together with that step ("CI passed, so I've
+    marked it ready")
+  - check-ins stopping
+- **Never restate a status the user already has.** If the last message
+  said the PR is waiting for review, don't say it again.
+- **Several events at once get one message.**
+- **Silence is only for events that need nothing.** Still check the PR on
+  every wake, and never act silently: any push, comment or change of
+  state is reported.
+- If the session insists on a reply when nothing needs the user, name
+  the event in a few words and stop: "Preview redeployed.",
+  "CI passed on 16817e4."
+- Give times in the user's time zone, never UTC. If you don't know it,
+  ask once.
+
 ## Learning from Able
 
 This app was made from the Able template and doesn't depend on it.

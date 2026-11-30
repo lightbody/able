@@ -78,5 +78,6 @@ if command -v actionlint > /dev/null; then
   actionlint
 fi
 bash -n .claude/hooks/session-start.sh
+node .github/scripts/criteria-check.mjs
 
 echo "able/check.sh: ok (${modules:-full app})"
