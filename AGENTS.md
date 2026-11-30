@@ -355,6 +355,39 @@ procedure. The rules that always apply:
 - Never merge. Act only on a review the user has submitted, never on a
   pending one.
 
+## Messages to the user
+
+While you watch a pull request, or anything else that wakes you with
+events, every message you post in chat interrupts the user, often on
+their phone. Post one only when it gives them something to do, decide or
+know that they don't already know.
+
+- **Silent (end the turn without a message):**
+  - an event you caused yourself: your own comment, reply, push or
+    "ready for review" coming back
+  - a bot updating a comment it already posted, such as a preview link
+    redeployed to the same URL
+  - CI still running, or passing when nothing waits on it
+  - a scheduled check-in that found no change
+- **One short message:**
+  - a new comment or review from a person
+  - failing CI or a merge conflict, with what you're doing about it
+  - CI passing when you told the user you were waiting for it to take a
+    next step, and only together with that step ("CI passed, so I've
+    marked it ready")
+  - check-ins stopping
+- **Never restate a status the user already has.** If the last message
+  said the PR is waiting for review, don't say it again.
+- **Several events at once get one message.**
+- **Silence is only for events that need nothing.** Still check the PR on
+  every wake, and never act silently: any push, comment or change of
+  state is reported.
+- If the session insists on a reply when nothing needs the user, name
+  the event in a few words and stop: "Preview redeployed.",
+  "CI passed on 16817e4."
+- Give times in the user's time zone, never UTC. If you don't know it,
+  ask once.
+
 ## Learning from Able
 
 This app was made from the Able template and doesn't depend on it.

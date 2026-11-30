@@ -33,8 +33,9 @@ approves it, and it's deleted before the PR is ready for review.
   has a Plan, and any PR where a criterion has no test, using
   `.github/scripts/criteria-check.mjs`), `.github/workflows/docs-only.yml` (new: a PR that changes
   only `docs/` skips the builds and the Preview, used by `frontend.yml`
-  and `preview.yml`), a "Specs and Plans" section and two Terms in
-  `AGENTS.md`, a `docs/` row in `README.md`'s Layout, and a line each in
+  and `preview.yml`), a "Specs and Plans" section, a "Messages to the user"
+  section (when an agent watching a PR should stay quiet) and two Terms
+  in `AGENTS.md`, a `docs/` row in `README.md`'s Layout, and a line each in
   the `able` and `observability` skills.
 - **Needs from you:** nothing. If `main` requires status checks, they
   keep working: a docs-only PR's skipped jobs count as passing.
