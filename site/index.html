@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Able — a software factory that fits in your pocket</title>
-  <meta name="description" content="Able sets up your cloud, your pipeline and your agent's playbook from a phone or a browser. Describe what you want, preview it live, ship it. Built on Cloudflare, Neon, Fly.io, WorkOS and Grafana Cloud.">
+  <meta name="description" content="Able sets up your cloud, your pipeline and your agent's playbook from a phone or a browser. Describe what you want, preview it live, ship it. Built on GitHub, Cloudflare, Neon, Fly.io, WorkOS and Grafana Cloud.">
   <meta property="og:title" content="Able — a software factory that fits in your pocket">
   <meta property="og:description" content="Able sets up your cloud, your pipeline and your agent's playbook from a phone or a browser. Describe it, preview it live, ship it. You review the running app, not the code.">
   <meta property="og:url" content="https://able.lightbody.net/">
@@ -81,7 +81,7 @@
         <p class="section-lede">Your agent writes the code and you try out the result, so you
           don't have to read every change.</p>
         <ul class="gets">
-          <li><strong>You approve the plan first</strong>Bugs and ideas go in as GitHub issues, through simple forms, and your agent takes one on when you ask. Before writing code, your agent opens a pull request with a short written plan. You comment on its lines, from GitHub's mobile app if you like, and nothing gets built until you approve it. Each feature's requirements are written down next to the code, and the tests point back to them.</li>
+          <li><strong>You approve the plan first</strong>Before writing code, your agent opens a pull request with a short written plan. You comment on its lines, from GitHub's mobile app if you like, and nothing gets built until you approve it. Each feature's requirements are written down next to the code, and the tests point back to them.</li>
           <li><strong>Tests on every change</strong>CI type-checks and builds the app and runs the backend tests on each pull request that changes code. Production deploys only after they pass.</li>
           <li><strong>A live Preview for every pull request</strong>Each one that changes code gets its own Fly app, its own Neon branch forked from Production, and a URL to try. It's deleted when the pull request closes.</li>
           <li><strong>Telemetry your agent can read</strong>One trace follows a click from the browser through the backend into Postgres. A built-in skill teaches Claude to query it, so bugs get fixed from evidence.</li>
@@ -225,11 +225,17 @@
       <div class="wrap">
         <p class="eyebrow">Under the hood</p>
         <h2>Best-in-class platforms, already wired together.</h2>
-        <p class="section-lede">Take only what your app needs. Every app gets the
-          frontend. During setup Claude asks which of the rest you want, sets up
+        <p class="section-lede">Take only what your app needs. Every app gets GitHub
+          and the frontend. During setup Claude asks which of the rest you want, sets up
           only those, and leaves the others out of your repo. You can add one
           later by asking.</p>
         <ul class="platforms">
+          <li>
+            <span class="role">Code &amp; CI/CD</span>
+            <strong>GitHub</strong>
+            <p>Source control, simple issue tracking, and Actions that build, test and deploy every change.</p>
+            <span class="tier">Free tier</span>
+          </li>
           <li>
             <span class="role">Frontend</span>
             <strong>Cloudflare Pages</strong>
