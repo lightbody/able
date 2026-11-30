@@ -146,7 +146,8 @@ they don't already know.
 - **Silence is only for events that need nothing.** Still check the PR on
   every wake, and never act silently: any push, comment or change of
   state is reported.
-- If the session insists on a reply, keep it to a few words.
+- If the session insists on a reply when nothing needs the user, reply
+  exactly "No action needed."
 - Give times in the user's time zone, never UTC. If you don't know it,
   ask once.
 
