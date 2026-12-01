@@ -3,6 +3,7 @@ import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import type { AppContext } from "./context.js"; // able:only auth
 import { errorHandler } from "./errors.js";
 import { registerRouteNaming } from "./observability.js"; // able:only observability
+import { registerE2eRoutes } from "./routes/e2e.js"; // able:only auth
 import { registerGreetingRoutes } from "./routes/greetings.js"; // able:only postgres
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerHelloRoutes } from "./routes/hello.js";
@@ -12,6 +13,8 @@ import { registerMeRoutes } from "./routes/me.js"; // able:only auth
 export interface BuildAppOptions {
   /** A pino logger for request logs. Omitted (as in tests), Fastify logs nothing. */
   logger?: FastifyBaseLogger;
+  /** POST /e2e/init/:dataset, for browser tests. Previews only (E2E_DATASETS=on). */
+  e2eDatasets?: boolean; // able:only auth
 }
 
 /**
@@ -54,6 +57,7 @@ export function buildApp(
   registerMeRoutes(app, ctx); // able:only auth
   registerLiveRoutes(app, ctx); // able:only postgres
   registerGreetingRoutes(app, ctx); // able:only postgres
+  if (opts.e2eDatasets) registerE2eRoutes(app, ctx); // able:only auth
 
   return app;
 }

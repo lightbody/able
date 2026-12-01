@@ -7,7 +7,7 @@
 // either.
 
 import type { FastifyRequest } from "fastify";
-import { decodeProtectedHeader, importJWK, jwtVerify, type JWK, type KeyLike } from "jose";
+import { decodeProtectedHeader, importJWK, jwtVerify, type JWK, type JWTPayload, type KeyLike } from "jose";
 import type { AppContext } from "./context.js";
 import { requireEnv } from "./env.js";
 import { AppError } from "./errors.js";
@@ -29,7 +29,18 @@ export async function loadJwks(): Promise<Map<string, KeyLike>> {
   return jwks;
 }
 
+/** The verified user id, and every claim of their access token. */
+export interface Identity {
+  userId: string;
+  claims: JWTPayload;
+}
+
 export async function authenticate(ctx: AppContext, req: FastifyRequest): Promise<string> {
+  return (await identify(ctx, req)).userId;
+}
+
+/** Like authenticate(), for the rare route that also needs the token's claims. */
+export async function identify(ctx: AppContext, req: FastifyRequest): Promise<Identity> {
   const header = req.headers.authorization;
   const token = header?.startsWith("Bearer ") ? header.slice("Bearer ".length) : undefined;
   if (!token) throw AppError.unauthorized("missing authorization header");
@@ -51,7 +62,7 @@ export async function authenticate(ctx: AppContext, req: FastifyRequest): Promis
       throw AppError.unauthorized("invalid token");
     }
     setSpanUser(payload.sub); // able:only observability
-    return payload.sub;
+    return { userId: payload.sub, claims: payload };
   } catch (e) {
     if (e instanceof AppError) throw e;
     throw AppError.unauthorized("invalid token");

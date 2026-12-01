@@ -94,5 +94,10 @@ jobs:
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
+      - name: Install Chromium for the browser tests
+        run: |
+          npm ci --workspace=e2e --include-workspace-root=false
+          cd e2e && npx playwright install --with-deps chromium
+
       - name: Configure, build, test and lint
         run: able/check.sh "${{ matrix.modules }}"

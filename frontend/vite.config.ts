@@ -1,12 +1,24 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// version.json: the commit this build is (VITE_APP_VERSION, set by
+// frontend.yml). Browser tests wait until a deploy serves it before testing.
+function versionFile(): Plugin {
+  return {
+    name: "version-file",
+    generateBundle() {
+      const version = process.env.VITE_APP_VERSION ?? "dev";
+      this.emitFile({ type: "asset", fileName: "version.json", source: `${JSON.stringify({ version })}\n` });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), versionFile()],
   resolve: {
     // able:begin backend,observability
     // One copy of the OpenTelemetry API in the bundle. The backend's newer

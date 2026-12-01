@@ -110,19 +110,25 @@ answered for that group. "Later" goes on the Deferred list in `ABLE.md`.
 
 ## 5. Apply what was taken
 
-Work on a new branch.
+Work on a new branch. Check first that no branch of that name is left
+on GitHub from an earlier attempt; if one is, ask the user before reusing
+or replacing it.
 
 - Replace Able's placeholders with this app's names: `My App` is the App
   Name (the title of `AGENTS.md`) and `myapp` is the App Handle
   (`APP_HANDLE` in `.github/deploy.env`).
-- Leave Able's marker comments out.
+- Leave Able's marker comments out. A line or block marked for a Module
+  this app doesn't have, `template` included (Able's own files), is left
+  out entirely: only markers for Modules the app has are stripped and
+  their lines kept.
 - Where this app has changed a file itself, make Able's change against
   the app's version. Keep the app's own edits.
 - Where a change needs something from the user, do it the way Able's
   change notes and the Module's `SETUP.md` describe, at the point they
   say, with the user's agreement. Never ask for a token in chat.
 - If the change adds or changes the `issues` skill's labels, run its
-  "Make sure they exist" step, with the user's agreement: labels live on
+  "Make sure they exist" step, with the user's agreement (it may find
+  them all there already, from an earlier attempt): labels live on
   GitHub, not in the files, so the pull request can't bring them.
 
 ## 6. Check, record, open the pull request

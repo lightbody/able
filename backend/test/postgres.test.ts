@@ -10,6 +10,7 @@ import { compactDecrypt } from "jose";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { AppContext } from "../src/context.js";
+import { DATASETS } from "../src/e2e/datasets.js";
 import { runMigrations } from "../src/migrate.js";
 import { buildApp } from "../src/server.js";
 import { mintKeys } from "./support/auth.js";
@@ -141,5 +142,17 @@ describe("POST /live/:view", () => {
       headers: { authorization: `Bearer ${jwt}` },
     });
     expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("the greetings dataset (browser tests)", () => {
+  it("[GREET-3] [GREET-4] gives the Test User three greetings of their own, stored as the feed stores any", async () => {
+    await DATASETS.greetings.load(ctx, "user_test");
+    const { rows } = await pool.query("SELECT message, created_by FROM greetings ORDER BY message");
+    expect(rows).toEqual([
+      { message: "Good morning!", created_by: "user_test" },
+      { message: "Hello from the dataset!", created_by: "user_test" },
+      { message: "Welcome back!", created_by: "user_test" },
+    ]);
   });
 });

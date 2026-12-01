@@ -15,6 +15,14 @@ inputs:
     required: true
   fly-api-token:
     required: true
+  # able:begin auth
+  e2e-datasets:
+    description: >-
+      'true' for a Preview: serve POST /e2e/init/:dataset, which browser
+      tests use to give a Test User a starting state. Never for Production.
+    required: false
+    default: "false"
+  # able:end
   # able:begin postgres
   neon-branch:
     description: Neon branch the backend reads and writes
@@ -55,11 +63,19 @@ runs:
         fi
         # Start the runtime settings file. The steps below append to it.
         echo "ALLOWED_ORIGIN=$ALLOWED_ORIGIN" > "$RUNNER_TEMP/backend.env"
+        # The commit this deploy runs, reported by /health. Browser tests
+        # wait for it before testing a Preview.
+        echo "APP_VERSION=$GITHUB_SHA" >> "$RUNNER_TEMP/backend.env"
 
     # able:begin auth
     - name: Sign-in settings (WorkOS)
       shell: bash
-      run: echo "WORKOS_JWKS_URL=https://api.workos.com/sso/jwks/$WORKOS_CLIENT_ID" >> "$RUNNER_TEMP/backend.env"
+      env:
+        E2E_DATASETS: ${{ inputs.e2e-datasets }}
+      run: |
+        echo "WORKOS_JWKS_URL=https://api.workos.com/sso/jwks/$WORKOS_CLIENT_ID" >> "$RUNNER_TEMP/backend.env"
+        # Browser tests' datasets (backend/src/routes/e2e.ts): Previews only.
+        if [ "$E2E_DATASETS" = "true" ]; then echo "E2E_DATASETS=on" >> "$RUNNER_TEMP/backend.env"; fi
     # able:end
 
     # able:begin postgres

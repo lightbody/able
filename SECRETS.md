@@ -61,8 +61,60 @@ Manage them at `https://github.com/<owner>/<repo>/settings/secrets/actions`.
 | `NEON_API_KEY` | Neon API key | **project-scoped** to this app's project | creates and deletes Preview branches, enables Realtime on them, reads their credentials | <!-- able:only postgres -->
 | `FLY_API_TOKEN` | Fly **organization** token (starts with `FlyV1 `) | this app's own Fly org (`FLY_ORG`) | creates and destroys a Fly app per Preview. An app-scoped deploy token can't create apps. Because of that, each app gets **its own Fly org**: a linked org billed to your main org if Fly approves it (it reviews these manually), otherwise an org with its own billing. Sharing an org lets this token touch your other apps. | <!-- able:only backend -->
 | `CLOUDFLARE_API_TOKEN` | Cloudflare **account API token** (starts with `cfat_`), since CI acts for the account rather than one person | `Account` → `Cloudflare Pages` → `Edit`, for one account | uploads deployments and deletes Preview deployments. Cloudflare can't narrow this to a single project. |
+| `WORKOS_API_KEY` | WorkOS **API key** (`sk_live_…`) from the WorkOS Production environment, named `<App Handle>-ci` | WorkOS has no narrower key: it can manage every user in that environment | browser tests make a Test User per worker with it, sign it in, and delete it after the run. Nothing else uses it: the app itself never holds it. | <!-- able:only auth -->
 | `GRAFANA_OTLP_TOKEN` | Grafana Cloud access policy token | write-only: `metrics:write`, `logs:write`, `traces:write` (preset; Grafana doesn't let you pick) | `deploy-backend` turns it into the backend's OTLP `Authorization` header (Basic `GRAFANA_OTLP_INSTANCE_ID:token`), stored as the Fly secret `OTEL_EXPORTER_OTLP_HEADERS`, for Production and every Preview. It can't read anything back. Without it, deploys still run, with telemetry off and a warning. | <!-- able:only backend,observability -->
 
+<!-- able:begin auth -->
+## Test Users
+
+Browser tests tagged `@signed-in` need a signed-in user. WorkOS's hosted
+sign-in page asks a browser in CI to prove it's human, so tests never
+use it. Instead, with `WORKOS_API_KEY`, each test worker makes a **Test
+User** for that run in the WorkOS Production environment, already
+marked verified, on an `@example.com` address. It's signed in through
+WorkOS's API, and its session is put where the app keeps one. After the
+run, the session is ended and the user deleted.
+
+- **No password to keep.** Each Test User's password is random, made
+  and used inside the test run, and never typed into a page, so it can't
+  appear in a trace or a report. The key never reaches the browser.
+- **What they can reach:** only what any new user can. They never run
+  against Production, so they only ever touch a Preview's data. <!-- able:only postgres -->
+- **If one is left behind** (a run that was cancelled midway), it's an
+  `e2e+…@example.com` user in the WorkOS dashboard's **Users**: delete it.
+- **Only they can load datasets.** Each is made with private metadata
+  `e2e: "true"`, which only the key can set. The WorkOS JWT template copies
+  it into the access token as `urn:able:e2e`, and `POST /e2e/init/:dataset`
+  refuses any token without it. That route also exists only on Previews.
+  The template (WorkOS dashboard, Production environment, **Authentication
+  → Features → JWT Template**, one per environment) must hold this line:
+  `"urn:able:e2e": "{{ user.metadata.e2e || 'false' }}"`.
+- **The key** can manage every user in the WorkOS Production
+  environment, which is why only CI has it. Rotate it like any CI Token:
+  make a new one in the WorkOS dashboard (**API Keys**), update the
+  GitHub secret, then revoke the old one.
+
+## The smoke user
+
+Optional. Smoke tests run against Production after every deploy. Those
+tagged `@signed-in` sign in as the **smoke user**: a real account the
+owner made and set up by hand, in a state the tests rely on (described at
+the top of the smoke test files).
+
+| Secret | What it is |
+|---|---|
+| `SMOKE_USER_EMAIL` | The smoke user's email: a real inbox the owner controls. A secret so it isn't in the repo. |
+| `SMOKE_USER_PASSWORD` | Its password, from the owner's password manager. |
+
+- CI signs it in through WorkOS's API (with `WORKOS_API_KEY`), never by
+  typing the password into a page, so the password can't appear in a
+  report or a trace.
+- Nothing ever deletes it or resets its password: the owner can still
+  sign in as it to look, or to fix its state.
+- **To rotate the password:** change it while signed in as the smoke user
+  (or with "Forgot password"), then update `SMOKE_USER_PASSWORD`.
+
+<!-- able:end -->
 ## The Claude Code Tokens (the Agent Environment)
 
 Find them in the Claude app or on claude.ai: in a Claude Code session on
@@ -82,6 +134,7 @@ is named `myapp-claude-code`.
 | Fly | `api.fly.io` and `api.machines.dev` (the same token in both, saved without any `FlyV1 ` prefix) | **Org Deploy Token** for this app's own Fly org (`FLY_ORG`) | deploy and manage apps in that org only. Fly personal access tokens no longer work. | inspect and restart Production and every Preview app | <!-- able:only backend -->
 | Cloudflare | `api.cloudflare.com` | User API token | **Account** policy for your account: `Cloudflare Pages` → `Edit`, `Account Settings` → `Read`, `Account Analytics` → `Read` | inspect and retry Pages deployments and build logs, read account analytics. Cloudflare can't narrow a token to one project. |
 | Cloudflare, custom domain only | same token | same token | **Zone** policy for that zone only: `DNS` → `Read`, `Zone` → `Read` | inspect the domain's DNS records and zone |
+| WorkOS | `api.workos.com` | API key from the WorkOS Production environment, named `myapp-claude-code`, with a short expiry (such as 1 hour) unless the user chose otherwise | full access: WorkOS keys have no scopes, only an expiry. When it has expired (a 401), ask for a fresh one with a card. | set the JWT template, check users and sessions, and delete leftover `e2e+…@example.com` Test Users. Nothing else without the user's say-so: it can change every real user. It can't run a password sign-in, which needs the key in the request body, where the proxy can't put it. | <!-- able:only auth -->
 | Grafana | the Grafana Stack's host (from `GRAFANA_STACK_URL`, `<stack slug>.grafana.net`), saved as `Bearer` | token of the Grafana Stack's **service account** `myapp-claude-code` (**Administration → Users and access → Service accounts**) | basic role **Viewer**, nothing added. Viewer also brings `grafana-kowalski-app.sourcemaps:write` from Frontend Observability's own defaults (uploading source maps; harmless) | query logs, traces and metrics with `scripts/gcx` (the `observability` skill) | <!-- able:only observability -->
 
 During setup some of them start wider, and setup narrows each to the

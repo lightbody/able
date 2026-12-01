@@ -18,6 +18,7 @@ It requires `auth` so stored data is never reachable without sign-in.
 - `backend/migrations/`
 - `backend/src/routes/live.ts`
 - `backend/src/routes/greetings.ts`
+- `backend/src/e2e/greetings.ts`
 - `backend/test/postgres.test.ts`
 - `frontend/src/Greetings.tsx`
 - `frontend/src/realtime.tsx`
@@ -25,6 +26,7 @@ It requires `auth` so stored data is never reachable without sign-in.
 - `.github/actions/postgres-stage/`
 - `.github/actions/postgres-preview-up/`
 - `docs/specs/greetings.md`
+- `e2e/tests/greetings.spec.ts`
 
 ## npm dependencies
 

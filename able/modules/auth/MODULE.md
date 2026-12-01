@@ -17,12 +17,18 @@ need to check a token, and later the database.
 - `backend/src/auth.ts`
 - `backend/src/context.ts`
 - `backend/src/routes/me.ts`
+- `backend/src/routes/e2e.ts`
+- `backend/src/e2e/datasets.ts`
+- `backend/test/e2e.test.ts`
 - `backend/test/auth.test.ts`
 - `backend/test/support/auth.ts`
 - `frontend/src/auth.tsx`
 - `frontend/src/authReturn.ts`
 - `frontend/src/pages/`
 - `frontend/.env.local.example`
+- `e2e/support/sign-in.ts`
+- `e2e/support/delete-test-users.ts`
+- `e2e/tests/auth.spec.ts`
 
 ## npm dependencies
 
@@ -32,4 +38,6 @@ need to check a token, and later the database.
 ## Deploy
 
 - `deploy.env`: `WORKOS_CLIENT_ID`.
-- No tokens: WorkOS is set up in its dashboard.
+- CI Token: `WORKOS_API_KEY`, used only by browser tests to make Test
+  Users. Claude Code Token host: `api.workos.com`, for WorkOS setup (the
+  JWT template) and checks.

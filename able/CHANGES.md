@@ -15,6 +15,49 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-01: Browser tests on every Preview, healed instead of skipped
+
+The app gets Playwright browser tests in `e2e/`, a new npm workspace.
+Every pull request's Preview runs all of them once it serves the PR's
+commit, and the pull request can merge only once they pass. After each
+deploy to `main`, the tests tagged `@smoke` (read-only ones) check
+Production. When one fails, a new `e2e` skill has Claude work out from
+the Spec whether the app regressed or the test is out of date, and fix
+that one in the same PR. A test is never skipped, `fixme`d or
+quarantined to get green: a new lint fails on that, on fixed waits, and
+on CSS-class or XPath locators.
+
+- **Why:** a Preview proves a change works only if someone clicks
+  through it. Browser tests do that on every push. Tests locate elements
+  by role, label and text (what a user, and Claude, sees on the page), so
+  refactors don't break them. Tests cite Spec criteria, which lets Claude
+  tell a real regression from an out-of-date test. Flaky tests are named
+  in the report every time, never hidden by a retry.
+- **Touches:** `e2e/` (new: config, fixtures, tests), root
+  `package.json` (`e2e` in `workspaces`), `.gitignore`,
+  `frontend/vite.config.ts` (builds a `version.json` with the commit),
+  `frontend.yml` (`VITE_APP_VERSION` for every build, a lint and
+  typecheck step, and a new **Browser tests** job),
+  `.github/actions/browser-tests/` (new), `.github/scripts/e2e-check.mjs`
+  and `e2e-report.js` (new), `.claude/skills/e2e/` and
+  `.claude/skills/playwright-trace/` (new; the latter vendored from
+  Playwright), and "Browser tests" sections in `AGENTS.md` and the
+  README.
+- **Adapting:** the example tests are written for Able's starting
+  screens: `home.spec.ts` for the page's heading, and with Modules,
+  `hello.spec.ts`, `greetings.spec.ts` and `auth.spec.ts`. Keep each one
+  only if the app still shows that screen, and adjust it to the app's
+  wording. Where the app has its own main screens instead, write tests
+  for those. A harness page, if the app has one, gives tests that run
+  without deploying.
+- **Needs from you:** make **Browser tests** a required check on `main`
+  (a branch ruleset; Claude can add it with your yes, using
+  `gh api repos/<owner>/<repo>/rulesets`; on a private repo GitHub needs a
+  paid plan for it). With `auth`, also the `WORKOS_API_KEY` CI Token: see
+  `auth`'s notes. In a Claude Code cloud
+  session nothing needs installing; locally, run
+  `npx playwright install chromium` in `e2e/` once.
+
 ## 2026-11-30: Issues on GitHub, with forms and labels
 
 Bugs and ideas are GitHub issues in the app's repo. People file them

@@ -73,11 +73,14 @@ instruction you give must work with that.
 | **Custom Domain** | An optional domain of the user's for Production, e.g. `todoable.example.com`: the `custom-domain` Module. Asked about in step 1, switched on in step 11. | steps 1, 4, 11 |
 | **Region Trio** | The Neon region, the Fly region next to it, and the Grafana Cloud region next to those (used only if the user creates a new Grafana Stack), chosen in step 1. Only the parts the app's Modules use apply. | steps 1, 2, 5, 8 |
 | **Agent Environment** | The Claude Code cloud environment for this app, named with the App Name and used for nothing else. This setup session and every later Claude Code session on the app run on it, and it holds the Claude Code Tokens. | "Before the session", step 0, step 4, and "Limited network access" |
-| **Claude Code Tokens** | Claude's own API tokens for Neon, Fly, Cloudflare and Grafana, each named `<App Handle>-claude-code` and saved on the Agent Environment. | steps 4, 5, 6, 12 |
+| **Claude Code Tokens** | Claude's own API tokens for Neon, Fly, Cloudflare, Grafana and WorkOS, each named `<App Handle>-claude-code` and saved on the Agent Environment. WorkOS's comes in step 7, once its project exists. | steps 4, 5, 6, 7, 12 |
 | **CI Tokens** | GitHub Actions' API tokens for the same services, each named `<App Handle>-ci` and saved as GitHub secrets. | step 6 |
 | **Observability** | The app's telemetry (traces, metrics and logs from the backend, real-user data from the frontend) in a **Grafana Stack**: a Grafana Cloud instance, `GRAFANA_STACK_URL`, usually shared by all of the user's apps. Each app's telemetry is labelled with its App Handle. | steps 2, 4, 5, 6, 9, 10 |
 | **Module** | One optional part of an app, with its own files, deploy steps and setup: `backend` (Fly), `auth` (WorkOS), `postgres` (Neon), `observability` (Grafana Cloud) and `custom-domain`. The user chooses them in step 1. See "Modules" below. | throughout |
 | **Baseline** | The permissions the Claude Code Tokens keep between tasks, listed in `SECRETS.md`. | step 12 |
+| **Test Users** | Accounts that browser tests make for one run in the WorkOS Production environment, already verified, sign in through WorkOS's API and delete afterwards. They need the CI Token `WORKOS_API_KEY`. Only with `auth`. | step 7 (`auth`'s part), step 10 |
+| **Smoke User** | An optional, long-lived real account in Production that the user sets up by hand, in a state they describe. Signed-in smoke tests sign in as it, with `SMOKE_USER_EMAIL` and `SMOKE_USER_PASSWORD`. Only with `auth`. | step 10 (`auth`'s part) |
+| **Datasets** | Named starting states a browser test loads for its own Test User on a Preview, through `POST /e2e/init/:dataset`: code in `backend/src/e2e/`. Only with `auth`. | after setup |
 | **Spec** | What one of the app's features does and why, with numbered criteria (`GREET-1`) that tests cite: `docs/specs/<feature>.md`, kept on `main`. | after setup |
 | **Plan** | How one pull request will build or change a feature: `docs/plans/<feature>.md`, the PR's first commit, approved before any code, and deleted before the PR is ready for review. Able's own work has Plans in `able/docs/plans/`. | after setup |
 
@@ -740,8 +743,51 @@ Check it serves the app's `<title>`.
 Then each chosen Module's "Step 10" section: it says what the Preview adds
 for that Module, and you run that Module's step 9 checks against the
 Preview. Have the user look at the Preview URL from the PR comment, as in
-step 9. Then close the PR, and check the Preview is torn down (within a
-minute or so).
+step 9.
+
+**Browser tests.** The PR's **Browser tests** check (in `frontend.yml`)
+waits for the Preview to serve the PR's commit, then runs `e2e/` against
+it. Wait for it to pass. If it fails, read its job summary and follow the
+`e2e` skill's "When a test fails". An Environment failure here usually
+means a setup step was missed.
+
+Then make it a **required check**, so no pull request merges until its
+Preview passes. Tell the user that's what you're doing, then add a
+branch ruleset:
+
+```bash
+gh api repos/<owner>/<repo>/rulesets --input - <<'JSON'
+{
+  "name": "Browser tests must pass",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "rules": [
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "required_status_checks": [{ "context": "Browser tests" }]
+      }
+    }
+  ]
+}
+JSON
+```
+
+Check it took: `gh api repos/<owner>/<repo>/rulesets` lists it. GitHub
+offers rulesets on a private repo only on a paid plan: if it refuses for
+that reason, tell the user the check still runs and reports on every PR
+but can't block a merge, and that you can add the ruleset later if they
+upgrade or make the repo public. If it's refused for another reason (it
+needs admin rights on the repo), give the user the steps instead: **Settings → Rules → Rulesets → New branch ruleset**, named
+as above, **Enforcement: Active**, targeting the default branch, with
+**Require status checks to pass** and the check `Browser tests`. A PR
+that changes only `docs/`, or whose deploys skip themselves, skips the
+check, and a skipped check counts as passing.
+
+Then close the PR, and check the Preview is torn down (within a minute or
+so).
 
 ## Step 11: Custom Domain
 

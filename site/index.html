@@ -82,7 +82,8 @@
           don't have to read every change.</p>
         <ul class="gets">
           <li><strong>You approve the plan first</strong>Before writing code, your agent opens a pull request with a short written plan. You comment on its lines, from GitHub's mobile app if you like, and nothing gets built until you approve it. Each feature's requirements are written down next to the code, and the tests point back to them.</li>
-          <li><strong>Tests on every change</strong>CI type-checks and builds the app and runs the backend tests on each pull request that changes code. Production deploys only after they pass.</li>
+          <li><strong>Tests on every change</strong>CI type-checks and builds the app and runs the backend tests on each pull request that changes code. Then Playwright browser tests click through the pull request's Preview, signed in as fresh test users made for each run, and the pull request can merge only once they pass. A few read-only ones check Production after every deploy.</li>
+          <li><strong>Browser tests that heal, not skip</strong>Tests find elements by name, so redesigns don't break them. When one fails, Claude checks the requirements, fixes the bug or the outdated test, and never skips it.</li>
           <li><strong>A live Preview for every pull request</strong>Each one that changes code gets its own Fly app, its own Neon branch forked from Production, and a URL to try. It's deleted when the pull request closes.</li>
           <li><strong>Telemetry your agent can read</strong>One trace follows a click from the browser through the backend into Postgres. A built-in skill teaches Claude to query it, so bugs get fixed from evidence.</li>
           <li><strong>Keys kept narrow</strong>The Claude Code Tokens and the CI Tokens that deploy are separate, and the Claude Code Tokens are kept to minimal permissions between tasks. An agent working on your app can't reach beyond it.</li>
@@ -113,7 +114,7 @@
         <ul class="files">
           <li><code>AGENTS.md</code><span>The agent's guidelines for your app: how sign-in and deploys work, what to log, how to treat its own tokens, and anything else you teach it.</span></li>
           <li><code>SECRETS.md</code><span>Which tokens exist, what each can do, and how to rotate or revoke them.</span></li>
-          <li><strong>Skills</strong><span>Repeatable jobs your agent knows how to do, like querying your Production and Preview telemetry before it guesses. Able adds more over time, and you can write your own.</span></li>
+          <li><strong>Skills</strong><span>Repeatable jobs your agent knows how to do, like querying your Production and Preview telemetry before it guesses, or working out why a browser test failed. Able adds more over time, and you can write your own.</span></li>
           <li><strong>Workflows</strong><span>Automation for the routine: running the tests, deploying Production, spinning up a Preview for every pull request, and getting each cloud session ready with its dependencies and a test database.</span></li>
           <li><strong>Evolving</strong><span>Able keeps learning new skills and workflows. Ask your agent what's new in Able, and it walks you through each change and brings over what fits your app, as a pull request you can preview like any other. You can add a part you skipped at setup the same way.</span></li>
         </ul>
@@ -288,7 +289,11 @@
           </details>
           <details>
             <summary>Is that safe?</summary>
-            <p>It's as safe as the checks behind it, and those are modest today. CI type-checks and builds the app and runs the backend tests, and Production deploys only after they pass. There's no browser test suite yet, though Claude can add one as your app grows. Previews and telemetry catch much of what tests miss. If your app handles money or sensitive data, have someone who reads code look it over before you launch.</p>
+            <p>It's as safe as the checks behind it. CI type-checks and builds the app and runs the backend tests, and Production deploys only after they pass. Browser tests run against every pull request's Preview, which can't merge until they pass, and a few read-only ones check Production after each deploy. The suite starts small, and Claude adds to it as your app grows. Previews and telemetry catch much of what tests miss. If your app handles money or sensitive data, have someone who reads code look it over before you launch.</p>
+          </details>
+          <details>
+            <summary>Aren't browser tests flaky?</summary>
+            <p>They have a reputation for it, mostly from tests that find elements by fragile CSS selectors, wait fixed amounts of time, and get skipped when they break. Able's tests find elements by what a person sees (a button's name, a field's label), wait for the page instead of the clock, and run against a Preview that's confirmed to be serving the right commit. A test that passes only on a retry is reported as flaky, not quietly let through. When a test breaks, your agent checks it against the feature's requirements: if the app is wrong it fixes the app, and if the test is out of date it fixes the test, in the same pull request. A built-in check fails any attempt to skip a test instead.</p>
           </details>
           <details>
             <summary>Do I need a laptop?</summary>
