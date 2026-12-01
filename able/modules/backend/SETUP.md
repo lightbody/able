@@ -204,6 +204,19 @@ comments its URL on the PR. Run the step 9 checks against
 `https://<FLY_BACKEND_APP>-pr-<n>.fly.dev`. A Preview's backend accepts any
 origin, so its CORS preflight answers `*`. Closing the PR destroys the app.
 
+## Adding it to a live app
+
+Skip this during setup. When the `able` skill adds this Module to an app
+that's already in Production, do these sections: Step 1, 2, 4, 5, 6, 8,
+then Step 10 on the pull request's Preview, and Step 9 once it's merged.
+
+- **Step 1:** the app has no Fly region yet. Without `postgres`, pick
+  one as Step 1 says. (`postgres` needs this Module, so it comes after.)
+- **Step 4:** the Agent Environment may already have a Fly credential
+  from another app: check it as Step 4 says before asking for one.
+- **What users notice:** the page shows "Hello from the API!" under the
+  title, and "Couldn't reach the API" if the backend is down.
+
 ## Limited network access
 
 - Allowlist: `api.fly.io` and `api.machines.dev` (the Claude Code Token's

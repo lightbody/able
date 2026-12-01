@@ -203,6 +203,22 @@ requests) in Grafana as well. If the user wants them, follow README
 role for the task, and a Fly org token that the user pastes into Grafana,
 never into a card.
 
+## Adding it to a live app
+
+Skip this during setup. When the `able` skill adds this Module to an app
+that's already in Production, do these sections: Step 1 (only for a new
+Grafana Stack), 2, 4, 5, 6, then Step 10 on the pull request's Preview,
+and Step 9 once it's merged.
+
+- **Step 5:** `.github/deploy.env` is already filled in, but its
+  Grafana values aren't until this Module's pull request adds them, so
+  pass `GRAFANA_SERVER` to `scripts/gcx` as Step 5 says.
+  `observability/faro-app.yaml` already has the App Handle (the skill
+  renames it on the way over): check, and skip that edit. If the app is
+  already on its Custom Domain, `PROD_FRONTEND_ORIGIN` is the domain, so
+  Step 11 is done with it.
+- **What users notice:** nothing.
+
 ## Limited network access
 
 - Allowlist: the Grafana Stack's host (`<stack slug>.grafana.net`), added

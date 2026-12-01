@@ -260,6 +260,21 @@ and in later sessions, until they set one up or say no. Then:
 
 Without a smoke user, smoke tests stay signed-out. That's fine.
 
+## Adding it to a live app
+
+Skip this during setup. When the `able` skill adds this Module to an app
+that's already in Production, do these sections: Step 2 and Step 7, then
+Step 10 on the pull request's Preview, and Step 9 once it's merged.
+It needs `backend` first.
+
+- **Step 7:** the user may already have a WorkOS project for this app,
+  and the JWT template may have lines of its own: Part 1 and Part 5
+  already allow for both. `PROD_FRONTEND_ORIGIN` is the Production
+  Origin, so if the app is already on its Custom Domain, that's the
+  domain, and Part 2's third item is skipped.
+- **What users notice:** everyone has to sign in to see the app, and
+  nothing is shown until they do. Tell the user before they merge.
+
 ## Limited network access
 
 - Allowlist: `api.workos.com` (step 7's checks) and `workos.com` (docs).

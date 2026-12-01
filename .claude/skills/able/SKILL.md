@@ -86,8 +86,9 @@ Sort each changed file:
   page): never brought over.
 - **A Module this app has**, or the core (files no Module lists): a
   candidate.
-- **A Module this app doesn't have:** skip it. Note any Module that's new
-  or changed a lot, so you can mention in one line that it exists.
+- **A Module this app doesn't have:** don't bring its changes over. List
+  every such Module for "Modules this app could add" in step 4, and note
+  which are new since the learned commit.
 
 For a shared file, look at the diff inside Able's copy: a changed line
 inside a marked region belongs to that region's Module.
@@ -111,6 +112,25 @@ make sense together, one group at a time. For each:
 
 Ask: take it, skip it, or later. Don't apply anything before the user has
 answered for that group. "Later" goes on the Deferred list in `ABLE.md`.
+
+### Modules this app could add
+
+Then turn to the Modules this app doesn't have (Able's own `template`
+aside). If there are none, say so in a line and go on to step 5.
+
+Otherwise, first ask the user, in one question, what they plan to do with
+the app next: the features or changes they have in mind for the near
+term. Then list every one of those Modules, one line each, from its
+`MODULE.md` and the Modules table in Able's `PLAYBOOK.md`: what the app
+would get, the service and account it needs, and what it requires. Mark
+the ones that are new since the learned commit. Then suggest the ones
+that fit their plans, each with a sentence on how it serves a plan they
+named. Suggest none if none fit, and don't press: adding a Module is
+their call, and it can always wait.
+
+A Module they want is added in its own pull request, after this one,
+following "Adding a Module" below. Note it under Deferred in `ABLE.md`
+until then.
 
 ## 5. Apply what was taken
 
@@ -155,15 +175,28 @@ When the user asks for a capability Able offers as a Module:
    in `able/modules/<name>/`. Check what it requires: if it needs another
    Module the app lacks, say so, and offer to add both.
 2. Tell the user what adding it involves before starting: the accounts and
-   tokens it needs, and what it changes in the app.
+   tokens it needs, what it changes in the app, and what the app's users
+   will notice once it's merged (`SETUP.md`'s "Adding it to a live app"
+   says).
 3. Bring the code over on a new branch: the files `MODULE.md` lists, and
    the lines marked for that Module in Able's shared files (code, docs,
    workflows, `.github/deploy.env`), adapted as in step 5. `MODULE.md`
    also lists the npm packages to add and the edits markers can't show.
-4. Do the Module's `SETUP.md` sections in order, with the user. They were
-   written for a new app, so skip what this app already has, and follow
-   the ground rules at the top of Able's `PLAYBOOK.md` for anything
-   involving the user's accounts and tokens.
-5. Add the Module to "Modules" in `ABLE.md`, then check, record and open
-   the pull request as in step 6. Some setup can only finish once the PR
-   is merged (a first Production deploy, for one): say which.
+<!-- able:begin postgres -->
+   A Module's database migrations have no number in Able: give each one
+   the next number after the app's own migrations, keeping their name
+   order among themselves.
+<!-- able:end -->
+4. Do the Module's `SETUP.md` with the user: its "Adding it to a live
+   app" section first, then the sections it says apply, in order. Skip
+   what this app already has, and follow the ground rules at the top of
+   Able's `PLAYBOOK.md` for anything involving the user's accounts and
+   tokens.
+5. Fill in every value the Module adds to `.github/deploy.env`, and have
+   the user add its CI Tokens, in this same pull request. In an app
+   that's live, CI fails a pull request that leaves one empty.
+6. Add the Module to "Modules" in `ABLE.md`, then check, record and open
+   the pull request as in step 6. Check the Module on the PR's Preview,
+   as its `SETUP.md` "Step 10" says, before telling the user it's ready
+   to merge. Some setup can only finish once the PR is merged (the
+   Production checks of "Step 9", for one): say which, and do them after.

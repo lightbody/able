@@ -387,9 +387,15 @@ Step 0 settled the App Name and App Handle. Ask the user, one question at
 a time:
 
 1. **One sentence on what it's for.** This goes into the README and
-   `AGENTS.md`.
+   `AGENTS.md`. It's also what you suggest Modules from, in the next
+   questions. If it doesn't tell you enough to suggest any (will people
+   sign in? will it keep data they enter?), you may ask **one** follow-up
+   for that, in a single question. Don't ask more: when it's still
+   unclear, suggest less, since a Module can be added later.
 2. **What does the app need?** This chooses its Modules. Offer three
-   starting points in plain words, and say which accounts each one means:
+   starting points in plain words, say which accounts each one means, and
+   suggest the one that fits the description, with the reason in a few
+   words ("people will save their own lists, so: Full app"):
    - **Full app** (the default): a page, an API, sign-in, and a database
      whose changes show up live in the browser. Accounts: Cloudflare,
      Fly, WorkOS and Neon. Modules: `backend`, `auth`, `postgres`.
@@ -401,6 +407,8 @@ a time:
    Say that it isn't a one-way choice: a Module can be added later, so
    when they're unsure, less is fine. A database needs sign-in (`postgres`
    requires `auth`), so don't offer one without the other.
+   If the description calls for a Module none of them includes (any
+   other Module in "Modules" above), suggest that too, the same way.
 3. **Do you want Observability?** That's the `observability` Module:
    traces, logs and metrics in Grafana Cloud (the free tier is enough),
    which later sessions read to find bugs and check deploys. Recommend it

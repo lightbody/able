@@ -242,6 +242,27 @@ deletes the branch.
 After `PROD_FRONTEND_ORIGIN` changes to the Custom Domain, re-run
 `neon realtime enable --branch <default> --allowed-origin https://<domain>`.
 
+## Adding it to a live app
+
+Skip this during setup. When the `able` skill adds this Module to an app
+that's already in Production, do these sections: Step 1, 2, 4, 5, 6, 8,
+then Step 10 on the pull request's Preview, and Step 9 once it's merged.
+It needs `backend` and `auth` first.
+
+- **Step 1:** the Fly app already has its region (`primary_region` in
+  `fly.backend.toml`). Pick the Neon Realtime region that pairs with it
+  in the Region Trio table. If none does, pick the one nearest the users
+  and ask the user whether to move the backend to its paired Fly region
+  in the same pull request.
+- **Step 5:** the Pages project exists, so restrict Realtime to
+  `PROD_FRONTEND_ORIGIN` straight away. If the app is already on its
+  Custom Domain, that's the domain, and Step 11 is done with it.
+- **Migrations:** this Module's `001_initial.sql` and
+  `002_greeting_author.sql` are the app's first, since nothing else
+  brings a database.
+- **What users notice:** signed-in users see the greetings list, and can
+  add to it.
+
 ## Limited network access
 
 - Allowlist: `console.neon.tech` (the Claude Code Token's API) and
