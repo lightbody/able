@@ -15,6 +15,16 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-01: Able's CI builds fewer Module combinations (nothing for apps)
+
+Able's own CI now builds the combinations of Modules that can interact,
+rather than every one, so it stays fast as Modules are added. Only a
+template-only section of `AGENTS.md` changed, which apps don't have.
+
+- **Why:** the number of combinations doubles with each Module.
+- **Touches:** nothing in an app.
+- **Needs from you:** nothing.
+
 ## 2026-12-01: "Pull latest Able" works only from Able, `main` and you
 
 The `able` skill no longer talks about branches or labels left "from an

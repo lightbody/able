@@ -86,3 +86,73 @@ export function ownersOf(file, modules) {
 export function isText(file) {
   return !/\.(png|jpg|jpeg|gif|ico|woff2?|pdf)$/i.test(file) && file !== "package-lock.json";
 }
+
+/** The modules `names` need: themselves and everything they require, followed all the way down. */
+export function closure(names, modules) {
+  const seen = new Set();
+  const add = (name) => {
+    if (seen.has(name)) return;
+    seen.add(name);
+    for (const dep of modules[name]?.requires ?? []) add(dep);
+  };
+  for (const name of names) add(name);
+  return Object.keys(modules).filter((name) => seen.has(name));
+}
+
+/**
+ * The combinations of modules CI builds (.github/workflows/able.yml), each
+ * { name, modules, reasons }. `files` is [{ path, text }] for the repo's
+ * text files. Rather than every combination, which doubles with each
+ * module, it's:
+ *
+ * - none, and every module together;
+ * - each module with what it requires;
+ * - every combination some code needs all of, where that's more than one
+ *   module's own needs: a marker naming several modules, a marker inside
+ *   another module's block, or a marker in a file another module owns.
+ *
+ * The first two put every pair of modules in all four on/off states, which
+ * catches one module's code using what another removes, code left unused,
+ * and a service named in an app without it. The third builds code that
+ * exists only when several modules are present, against the rest removed.
+ * Modules with nothing to build (no files, no markers) get no job of their
+ * own: an app with one is the same as an app without it.
+ */
+export function combinations(modules, files) {
+  const optional = Object.keys(modules).filter((name) => name !== "template");
+  const needs = []; // { names, file, line }: what each marker's lines need
+  for (const { path: file, text } of files) {
+    if (describesMarkers(file)) continue;
+    const owners = ownersOf(file, modules);
+    if (owners.includes("template")) continue;
+    const open = [];
+    text.split("\n").forEach((line, i) => {
+      const begin = BEGIN.exec(line);
+      if (begin) open.push(begin[1].split(","));
+      else if (END.test(line)) open.pop();
+      const named = begin?.[1] ?? ONLY.exec(line)?.[1];
+      if (named) needs.push({ names: [...new Set([...owners, ...open.flat(), ...named.split(",")])], file, line: i + 1 });
+    });
+  }
+  const buildable = new Set(
+    optional.filter((name) => modules[name].files.length > 0 || needs.some((need) => need.names.includes(name))),
+  );
+
+  const found = new Map();
+  const add = (names, label, reason) => {
+    const mods = closure(names, modules);
+    const key = mods.filter((name) => buildable.has(name)).join(",");
+    if (!found.has(key)) found.set(key, { name: label ?? mods.join(","), modules: label ?? mods.join(","), reasons: [] });
+    const { reasons } = found.get(key);
+    if (!reasons.includes(reason)) reasons.push(reason);
+  };
+  add([], "none", "no modules: a static site");
+  add(optional, "all", "every module");
+  for (const name of optional) if (buildable.has(name)) add([name], undefined, `${name} with what it requires`);
+  for (const { names, file } of needs) {
+    const together = closure(names, modules).join(",");
+    if (names.some((name) => closure([name], modules).join(",") === together)) continue;
+    add(names, undefined, `${file} has lines that need ${closure(names, modules).join(", ")}`);
+  }
+  return [...found.values()];
+}

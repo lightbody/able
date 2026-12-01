@@ -83,10 +83,27 @@ with no markers at all.
   Environment, Cloudflare Pages).
 - **Every combination has to build.** `able/check.sh <modules>` configures
   a copy of the repo as an app with those modules (`none` for a static
-  site, nothing for the full app), then installs, builds, tests and lints
-  it. CI runs it for all eight valid combinations. Removing lines can leave
-  an import or a variable unused, which fails the build: when it does, move
-  the code into a file the module owns.
+  site, `all` for the full app), then installs, builds, tests and lints
+  it. Removing lines can leave an import or a variable unused, which fails
+  the build: when it does, move the code into a file the module owns.
+- **CI builds the combinations where modules can interact**, not all of
+  them, which would double with each module. `node able/combinations.mjs`
+  lists them, with why each is there:
+  - `none`, and every module together (`all`);
+  - each module with what it requires;
+  - each set of modules some code needs together, beyond what one module
+    requires: a marker naming several modules, a marker inside another
+    module's block, or a marker in a file another module owns.
+
+  The first two put every pair of modules in all four on/off states, which
+  catches one module using what another removes, code left unused, and a
+  service named in an app without it. The third builds code that exists
+  only when several modules are present, with the rest removed. So a
+  marker inside another module's block or file costs a CI job: prefer
+  files the module owns. A module with nothing to build (no files, no
+  markers, like `custom-domain`) gets no job of its own. CI computes the
+  list from each commit, so a change that adds a marker also builds the
+  combination it creates.
 
 ## The scripts
 
@@ -96,6 +113,8 @@ with no markers at all.
   `PLAYBOOK.md` step 8 runs it.
 - `able/lint.mjs` checks the manifests and markers.
 - `able/check.sh` proves one combination.
+- `able/combinations.mjs` lists the combinations CI builds
+  (`able/combinations.test.mjs` tests it).
 - `able/changes-check.mjs` checks a pull request has change notes.
 
 ## Change notes

@@ -1,15 +1,17 @@
 #!/bin/bash
 # Proves one combination of modules: copies the repo, configures the copy as
 # an app with those modules, then installs, builds, tests and lints it.
-# CI runs this for every valid combination (.github/workflows/able.yml).
+# CI runs it for the combinations `node able/combinations.mjs` lists
+# (.github/workflows/able.yml).
 #
-#   able/check.sh backend,auth      # or: none, or nothing for the full app
+#   able/check.sh backend,auth      # or: none, or all (or nothing) for the full app
 #
 # Backend tests of a combination with postgres need Postgres on
 # 127.0.0.1:5432 (database app_test), as `npm test --workspace=backend` does.
 set -euo pipefail
 
 modules="${1-}"
+[ "$modules" = all ] && modules=""
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 copy="$(mktemp -d)"
 trap 'rm -rf "$copy"' EXIT
