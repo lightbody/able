@@ -190,5 +190,4 @@ jobs:
           base-url: ${{ env.BASE_URL }}
           wait-for: ${{ env.WAIT_FOR }}
           smoke: ${{ env.SMOKE }}
-          e2e-user-email: ${{ secrets.E2E_USER_EMAIL }} # able:only auth
-          e2e-user-password: ${{ secrets.E2E_USER_PASSWORD }} # able:only auth
+          workos-api-key: ${{ secrets.WORKOS_API_KEY }} # able:only auth

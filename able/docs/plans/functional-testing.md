@@ -18,7 +18,7 @@ before the PR is marked ready for review.
 Every app gets Playwright browser tests.
 They run in CI against each Preview once it serves the PR's commit,
 and a read-only smoke set runs against Production after each deploy.
-Tests sign in through the real AuthKit page as a dedicated test user.
+Signed-in tests use Test Users made per run through WorkOS's API.
 When a test fails, the agent decides from the Spec
 whether the app regressed or the test is out of date,
 and fixes whichever is wrong.
@@ -83,52 +83,48 @@ A test is never skipped, quarantined or marked `fixme` to get green.
 
 ### Signing in (`auth`)
 
-- A **test user** in the WorkOS Production environment,
-  with a password.
-  Its email should be a real inbox the user controls,
-  such as a plus address on their own domain.
-  WorkOS may send it a verification code,
-  at sign-up or when Radar challenges a new device.
-  An `example.com` address can never receive one,
-  which would leave the flow stuck.
-  The dry run shows whether a code is ever sent.
-- Able sets up one test user.
-  An app that needs more roles (family-hub's admin and kid)
-  adds more, following the same pattern.
-  `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` are GitHub secrets
-  and nowhere else: not in the Agent Environment, not in the repo.
-- These are the first GitHub secrets that aren't API tokens.
-  AGENTS.md's "only API tokens" line and `SECRETS.md` say so,
-  including how to rotate the password.
-- `e2e/support/sign-in.ts` opens the app, clicks **Sign in**,
-  fills in the hosted AuthKit form and waits for a session.
-  It then saves Playwright's `storageState`.
-  AuthKit runs in `devMode`, which keeps the refresh token in
-  `localStorage`, so the saved state carries the session.
-- There's no auth bypass in any App Environment.
-- WorkOS bot protection is handled as it comes up.
-  If the dry run needs WorkOS's API instead,
-  for example to create sessions without the sign-in page,
-  that's a new path.
-  Then a separate issue streamlines the playbook to capture
-  a WorkOS API key, as a CI Token and a Claude Code Token.
-- WorkOS may rotate refresh tokens, so a saved state can die after
-  one use.
-  Each worker signs in once (a worker-scoped fixture) into its own file,
-  and saves the context back to it after every signed-in test,
-  so the next test starts from the newest token.
-  The dry run shows whether rotation happens.
-- After the run, a global teardown ends every session it signed in with
-  (as AuthKit's `signOut()` does), so tokens in uploaded traces are
-  worthless.
-- The AuthKit page's markup belongs to WorkOS.
-  Its locators live only in `signIn()`.
-  A failure there is classed as Environment, not Regression.
-- Previews branch their database from Production.
-  So whatever the test user owns in Production
-  is already in every Preview.
+Changed after the first dry run in family-hub.
+Driving the hosted AuthKit page got past the email and password,
+then hit "Before continuing, we need to be sure you are human",
+which a browser in CI can't pass.
+WorkOS's own testing guide says not to automate that page.
+A practice run in CI against Famwich's WorkOS Production environment
+then proved the API route, step by step.
+
+- **Test Users**, one per test worker, made for each run
+  with WorkOS's API (`POST /user_management/users`),
+  already verified (`email_verified: true`) on an `@example.com` address:
+  no inbox, no codes.
+- Signed in through the API
+  (`POST /user_management/authenticate`, grant `password`,
+  with the key as `client_secret`).
+  The refresh token goes into `storageState`'s `localStorage`
+  as `workos:refresh-token:<client id>`, where authkit-js keeps it
+  in devMode.
+  The practice run showed the browser can refresh that session
+  with no key.
+- After each signed-in test, the context is saved back,
+  so the next test starts from the newest refresh token.
+- When the worker finishes, its session is ended
+  (WorkOS's logout URL, proved to end it)
+  and the user deleted.
+  A global teardown deletes any user a crashed worker left.
+- A test that needs its own session (signing out) makes its own Test User.
+- One secret: `WORKOS_API_KEY`, a CI Token.
+  It can manage every user in the WorkOS Production environment,
+  so only CI holds it.
+  It replaces the `E2E_USER_*` secrets.
+- Nothing secret is ever typed into a page,
+  so no report or trace can hold one
+  (the dry run found the old password in a failure report).
+- Signed-in tests are never `@smoke`: users made per run,
+  and a first sign-in may write data, so never against Production.
+  The fixture refuses the combination.
+- There's no auth bypass in the app, in any App Environment.
 - PRs from forks get no secrets and no Preview.
   The report says "not run", never "passed".
+- A follow-up issue covers the rest of a WorkOS key in the playbook,
+  such as a Claude Code Token for WorkOS.
 
 ### Preventing brittleness
 
@@ -238,10 +234,9 @@ A test is never skipped, quarantined or marked `fixme` to get green.
   - AGENTS.md: a "Browser tests" section,
     and an updated "Verifying UI changes".
   - README: "Tests".
-  - `SECRETS.md`: the test user.
-  - `auth`'s `SETUP.md`, step 7: create the test user
-    and store its secrets.
-  - PLAYBOOK.md Terms: add **Test User**.
+  - `SECRETS.md`: the `WORKOS_API_KEY` CI Token, and "Test Users".
+  - `auth`'s `SETUP.md`, step 7: add `WORKOS_API_KEY` as a CI Token.
+  - PLAYBOOK.md Terms: add **Test Users**.
   - PLAYBOOK.md: a step that makes `e2e` a required check on `main`.
   - `site/`: the FAQ's "There's no browser test suite yet",
     and the "Tests on every change" bullet.

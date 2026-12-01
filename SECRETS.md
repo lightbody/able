@@ -61,38 +61,31 @@ Manage them at `https://github.com/<owner>/<repo>/settings/secrets/actions`.
 | `NEON_API_KEY` | Neon API key | **project-scoped** to this app's project | creates and deletes Preview branches, enables Realtime on them, reads their credentials | <!-- able:only postgres -->
 | `FLY_API_TOKEN` | Fly **organization** token (starts with `FlyV1 `) | this app's own Fly org (`FLY_ORG`) | creates and destroys a Fly app per Preview. An app-scoped deploy token can't create apps. Because of that, each app gets **its own Fly org**: a linked org billed to your main org if Fly approves it (it reviews these manually), otherwise an org with its own billing. Sharing an org lets this token touch your other apps. | <!-- able:only backend -->
 | `CLOUDFLARE_API_TOKEN` | Cloudflare **account API token** (starts with `cfat_`), since CI acts for the account rather than one person | `Account` → `Cloudflare Pages` → `Edit`, for one account | uploads deployments and deletes Preview deployments. Cloudflare can't narrow this to a single project. |
+| `WORKOS_API_KEY` | WorkOS **API key** (`sk_live_…`) from the WorkOS Production environment, named `<App Handle>-ci` | WorkOS has no narrower key: it can manage every user in that environment | browser tests make a Test User per worker with it, sign it in, and delete it after the run. Nothing else uses it: the app itself never holds it. | <!-- able:only auth -->
 | `GRAFANA_OTLP_TOKEN` | Grafana Cloud access policy token | write-only: `metrics:write`, `logs:write`, `traces:write` (preset; Grafana doesn't let you pick) | `deploy-backend` turns it into the backend's OTLP `Authorization` header (Basic `GRAFANA_OTLP_INSTANCE_ID:token`), stored as the Fly secret `OTEL_EXPORTER_OTLP_HEADERS`, for Production and every Preview. It can't read anything back. Without it, deploys still run, with telemetry off and a warning. | <!-- able:only backend,observability -->
 
 <!-- able:begin auth -->
-## The Test User
+## Test Users
 
-Browser tests sign in as the **Test User**: a real account in the WorkOS
-Production environment, used for nothing else. Its email and password
-are two more GitHub secrets, at the same address as the CI Tokens. They
-aren't API tokens, but they're kept and rotated the same way.
+Browser tests tagged `@signed-in` need a signed-in user. WorkOS's hosted
+sign-in page asks a browser in CI to prove it's human, so tests never
+use it. Instead, with `WORKOS_API_KEY`, each test worker makes a **Test
+User** for that run in the WorkOS Production environment, already
+marked verified, on an `@example.com` address. It's signed in through
+WorkOS's API, and its session is put where the app keeps one. After the
+run, the session is ended and the user deleted.
 
-| Secret | What it is |
-|---|---|
-| `E2E_USER_EMAIL` | The Test User's email: a real inbox you control, such as a plus address on your own domain (`you+myapp-test@…`), in case WorkOS sends it a code |
-| `E2E_USER_PASSWORD` | Its password: long and random, used nowhere else |
-
-- **Only CI has them.** They're not in the Agent Environment: its
-  network proxy can add a token to a request, but it can't type a
-  password into a sign-in form. So Claude runs signed-in tests by pushing
-  and reading CI's report, and never asks you for the password.
-- **What it can reach:** whatever the Test User owns in Production (a
-  Preview's database starts as a copy of Production's), <!-- able:only postgres -->
-  and the same as any other user can. Give it no special roles.
-- **Its sessions end after every run.** CI uploads traces of failing
-  tests, and a trace records network traffic, tokens included. So the
-  run ends every session it signed in with, making those tokens
-  worthless. Even so, on a public repo anyone can download those
-  artifacts: never give the Test User anything private.
-- **To rotate the password:** give the Test User a new one (from its
-  page under **Users** in the WorkOS dashboard, or with AuthKit's
-  "Forgot password" link, whose email reaches your inbox), then update
-  `E2E_USER_PASSWORD` in the GitHub secrets. The next browser test run
-  uses it.
+- **No password to keep.** Each Test User's password is random, made
+  and used inside the test run, and never typed into a page, so it can't
+  appear in a trace or a report. The key never reaches the browser.
+- **What they can reach:** only what any new user can. They never run
+  against Production, so they only ever touch a Preview's data. <!-- able:only postgres -->
+- **If one is left behind** (a run that was cancelled midway), it's an
+  `e2e+…@example.com` user in the WorkOS dashboard's **Users**: delete it.
+- **The key** can manage every user in the WorkOS Production
+  environment, which is why only CI has it. Rotate it like any CI Token:
+  make a new one in the WorkOS dashboard (**API Keys**), update the
+  GitHub secret, then revoke the old one.
 
 <!-- able:end -->
 ## The Claude Code Tokens (the Agent Environment)

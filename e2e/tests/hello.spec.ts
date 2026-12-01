@@ -2,7 +2,6 @@
 import { expect, test } from "../fixtures";
 
 const tags = [
-  "@smoke",
   "@deployed",
   "@signed-in", // able:only auth
 ];

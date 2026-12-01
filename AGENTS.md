@@ -92,9 +92,9 @@ example apps get with `postgres`.
 - **WorkOS Production environment** -- Production and every Preview sign
   in against it. WorkOS's own Staging and Development environments aren't
   used, and aren't App Environments.
-- **Test User** -- a real account in the WorkOS Production environment
-  that browser tests sign in as. Its email and password are GitHub
-  secrets only CI holds. See "Browser tests".
+- **Test Users** -- accounts that browser tests make for one run in the
+  WorkOS Production environment, with `WORKOS_API_KEY`, sign in without
+  the hosted page, and delete afterwards. See "Browser tests".
 <!-- able:end -->
 - **Agent Environment** -- the Claude Code cloud environment for this app,
   named "My App" and used for nothing else. It holds the Claude Code Tokens.
@@ -215,9 +215,8 @@ asserts the SQL and params, like the existing `POST /live/:view` test.
   `FLY_API_TOKEN`, <!-- able:only backend -->
   `NEON_API_KEY`, <!-- able:only postgres -->
   `GRAFANA_OTLP_TOKEN`, <!-- able:only observability -->
+  `WORKOS_API_KEY` (browser tests' Test Users only), <!-- able:only auth -->
   and nothing else. See `SECRETS.md` for scopes and rotation.
-  The one exception is the Test User's sign-in, `E2E_USER_EMAIL` and <!-- able:only auth -->
-  `E2E_USER_PASSWORD` (see "Browser tests"). <!-- able:only auth -->
 <!-- able:begin backend -->
 - `.github/actions/deploy-backend` deploys the backend, for Production and
   for each Preview. Each feature the backend uses has one step in it,
@@ -447,10 +446,13 @@ apply:
   those must be read-only. Here and in Development, only tests that need
   nothing deployed run; those tagged `@deployed` are left out.
 <!-- able:begin auth -->
-- **Signing in.** Tests tagged `@signed-in` sign in as the Test User
-  through the real AuthKit page. There's no auth bypass in any App
-  Environment. Its password is a GitHub secret that only CI has, so
-  signed-in tests run only in CI: push, and read the run's report.
+- **Signing in.** Tests tagged `@signed-in` start signed in as a Test
+  User: made for the run through WorkOS's API, already verified, signed
+  in through the API (as WorkOS recommends: its hosted page has a human
+  check), and deleted afterwards. The app itself has no bypass in any App
+  Environment. The key is a CI Token only CI has, so signed-in tests run
+  only in CI: push, and read the run's report. They never run against
+  Production.
 <!-- able:end -->
 - **Locate by role, label or text** (`getByRole`, `getByLabel`,
   `getByText`). `getByTestId` only where an element has no stable

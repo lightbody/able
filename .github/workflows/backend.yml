@@ -114,5 +114,3 @@ jobs:
           base-url: ${{ env.PROD_FRONTEND_ORIGIN }}
           wait-for: https://${{ env.FLY_BACKEND_APP }}.fly.dev/health
           smoke: "true"
-          e2e-user-email: ${{ secrets.E2E_USER_EMAIL }} # able:only auth
-          e2e-user-password: ${{ secrets.E2E_USER_PASSWORD }} # able:only auth

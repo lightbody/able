@@ -221,8 +221,8 @@ pass. After each deploy to `main`, the ones tagged `@smoke` check
 Production. Locally, `npm test --workspace=e2e` starts the frontend and
 runs the ones that need nothing deployed. The first time, install their
 browser with `npx playwright install chromium` from `e2e/`.
-Signed-in tests sign in as the Test User (`SECRETS.md`), so they run <!-- able:only auth -->
-only in CI. <!-- able:only auth -->
+Signed-in tests make Test Users with a key only CI has (`SECRETS.md`), <!-- able:only auth -->
+so they run only in CI. <!-- able:only auth -->
 
 <!-- able:begin postgres -->
 The backend's tests need Postgres: `docker compose up`.

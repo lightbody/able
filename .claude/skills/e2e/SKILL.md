@@ -18,10 +18,16 @@ This skill is how to follow them.
 | Production | Only the tests tagged `@smoke`, which must be read-only | CI, after each deploy to `main` |
 
 <!-- able:begin auth -->
-Tests tagged `@signed-in` sign in as the **Test User** through the real
-AuthKit page. Its password is a GitHub secret that only CI has, so in a
-session they can't run: push, and let CI run them. Never ask the user for
-the password, and never add a way around signing in.
+Tests tagged `@signed-in` start signed in as a **Test User**: each test
+worker makes one for the run with `WORKOS_API_KEY`, already verified,
+signs it in through WorkOS's API, and deletes it afterwards
+(`e2e/support/sign-in.ts`). Nothing automates WorkOS's hosted sign-in
+page: it asks a browser in CI to prove it's human. The key is a CI Token
+only CI has, so in a session signed-in tests can't run: push, and let CI
+run them. Never ask the user for the key, never add a sign-in bypass to
+the app, and never make a signed-in test `@smoke` (the fixture refuses:
+Production only gets signed-out tests). A test that needs its own
+session, such as one that signs out, makes its own `TestUser`.
 <!-- able:end -->
 
 In Claude Code cloud sessions, Chromium is preinstalled and
@@ -40,7 +46,7 @@ npm test --workspace=e2e -- tests/home.spec.ts --trace on  # one file, with a tr
 - **Tag it** (`test("…", { tag: ["@deployed"] }, …)`):
   - `@deployed`: needs something only a deployed app has, so it can't
     run on localhost.
-  - `@signed-in`: starts signed in as the Test User. Always add `@deployed` with it. <!-- able:only auth -->
+  - `@signed-in`: starts signed in as the worker's Test User. Always add `@deployed` with it, never `@smoke`. <!-- able:only auth -->
   - `@smoke`: also runs against Production after each deploy. Only
     read-only tests: never one that writes.
   - `@mobile`: also runs at a phone's size (the `mobile` project).
@@ -77,6 +83,9 @@ npm test --workspace=e2e -- tests/home.spec.ts --trace on  # one file, with a tr
   project (`devices["iPad Pro 11"]`). Offer WebKit or Firefox only when
   the feature leans on something that differs between browsers: each
   browser adds a full run to CI.
+- **Never type a secret into a page.** A failing test's report keeps a
+  snapshot of the page, fields included, and a trace records the text
+  `fill()` typed. Both are uploaded.
 - Run `node .github/scripts/e2e-check.mjs` and
   `npm run typecheck --workspace=e2e` before you push.
 
@@ -120,7 +129,7 @@ quote request headers or bodies from one, in chat or on GitHub.
 | **Test bug** | The trace shows the test racing the app, or targeting the wrong element, with the app behaving correctly. | How the test waits or locates. |
 | **Environment** | The Preview wasn't up, or a service the app runs on failed. | Nothing yet: re-run the job once. If it fails again, report it. |
 
-A sign-in that stopped on a WorkOS page is an Environment failure too. <!-- able:only auth -->
+A WorkOS API call that failed while making a Test User is an Environment failure too. <!-- able:only auth -->
 
 If the code and the Spec disagree and you can't tell which the user meant,
 the Spec wins: treat it as a regression and say so on the PR. Never change

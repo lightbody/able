@@ -112,27 +112,28 @@ key.
 
 Record the Client ID as `WORKOS_CLIENT_ID` for `.github/deploy.env`.
 
-**Part 4: the Test User.** Browser tests sign in as a real account, so
-they test sign-in as it really works, with no bypass. Explain that, then:
+**Part 4: the WorkOS API key, for browser tests.** Browser tests sign
+in as Test Users that they make for each run, already verified, through
+WorkOS's API (WorkOS's hosted page asks a browser in CI to prove it's
+human, so tests never use it). That takes a WorkOS API key, which goes
+into GitHub as the CI Token `WORKOS_API_KEY`. Explain that the key can
+manage every user in the WorkOS Production environment (WorkOS has no
+narrower kind), which is why only CI gets it. Then, as for the CI Tokens
+in step 6:
 
-1. The user picks its email: a real inbox they control, such as a plus
-   address on their own domain (`<you>+<App Handle>-test@<their domain>`).
-   WorkOS may send it a code, so an `example.com` address won't do.
-2. They make a long random password in their password manager, saved
-   as "<App Name> Test User". You never see it: it never goes in chat or
-   in a card.
-3. In the WorkOS dashboard, still in the **Production** environment:
-   **Users** → **Create user**, with that email and password. If the form
-   offers to mark the email as verified, they do. It gets no roles.
-   If there's no such form, they sign up on the Production Origin once
-   step 9 is done, and enter the code WorkOS emails.
-4. Then two GitHub secrets, one at a time, as in step 6 (the same
-   `…/settings/secrets/actions/new` page, each name from your message in
-   its own code block): `E2E_USER_EMAIL`, then `E2E_USER_PASSWORD`,
-   pasted from the password manager.
+1. Have the user open
+   `https://github.com/<owner>/<repo>/settings/secrets/actions/new` in its
+   own tab, and paste `WORKOS_API_KEY` (from its own code block in your
+   message) into **Name**.
+2. In the WorkOS dashboard, still in the **Production** environment:
+   **API Keys**. If it offers to create a named key, create one named
+   `<App Handle>-ci` and copy it. Otherwise copy the secret key shown
+   (`sk_live_…`).
+3. Back in the GitHub tab: paste it into **Secret**, then **Add secret**.
 
-You can't read them back. The Preview's browser tests in step 10 prove
-them: its signed-in tests pass only if the Test User can sign in.
+It never goes in chat or a card. You can't read it back: the Preview's
+browser tests in step 10 prove it, since its signed-in tests pass only if
+the key works.
 
 ## Step 9: Check Production
 
@@ -150,9 +151,9 @@ Signing in on the Preview's URL works through the wildcard Redirect URI
 from step 7. Signing out of a Preview lands on Production, because the
 default Sign-out URI is Production's. That's expected.
 
-The Preview's **Browser tests** check signs in as the Test User. If its
-sign-in stops on a WorkOS page asking for a code, WorkOS's bot protection
-challenged it: look at **Radar** in the WorkOS dashboard with the user.
+The Preview's **Browser tests** check makes Test Users with
+`WORKOS_API_KEY`. If its signed-in tests fail with "WORKOS_API_KEY isn't
+set" or a WorkOS 401, the key is missing or wrong: redo step 7's Part 4.
 
 ## Limited network access
 

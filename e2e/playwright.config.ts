@@ -36,7 +36,7 @@ export default defineConfig({
   reporter: ci
     ? [["list"], ["html", { open: "never" }], ["json", { outputFile: "test-results/results.json" }]]
     : "list",
-  globalTeardown: "./support/revoke-sessions.ts", // able:only auth
+  globalTeardown: "./support/delete-test-users.ts", // able:only auth
   use: {
     baseURL: target ?? "http://localhost:5173",
     // Traces are expensive to record: only on a retry in CI, and off

@@ -9,6 +9,6 @@ import { withSignIn } from "./support/sign-in"; // able:only auth
 export { expect } from "@playwright/test";
 
 let test = base;
-// Tests tagged @signed-in start signed in as the Test User. // able:only auth
+// Tests tagged @signed-in start signed in as a Test User. // able:only auth
 test = withSignIn(test); // able:only auth
 export { test };

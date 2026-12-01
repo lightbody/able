@@ -78,7 +78,7 @@ instruction you give must work with that.
 | **Observability** | The app's telemetry (traces, metrics and logs from the backend, real-user data from the frontend) in a **Grafana Stack**: a Grafana Cloud instance, `GRAFANA_STACK_URL`, usually shared by all of the user's apps. Each app's telemetry is labelled with its App Handle. | steps 2, 4, 5, 6, 9, 10 |
 | **Module** | One optional part of an app, with its own files, deploy steps and setup: `backend` (Fly), `auth` (WorkOS), `postgres` (Neon), `observability` (Grafana Cloud) and `custom-domain`. The user chooses them in step 1. See "Modules" below. | throughout |
 | **Baseline** | The permissions the Claude Code Tokens keep between tasks, listed in `SECRETS.md`. | step 12 |
-| **Test User** | A real account in the WorkOS Production environment that browser tests sign in as, used for nothing else. Its email and password are the GitHub secrets `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`, which only CI has. Only with `auth`. | step 7 (`auth`'s part), step 10 |
+| **Test Users** | Accounts that browser tests make for one run in the WorkOS Production environment, already verified, sign in through WorkOS's API and delete afterwards. They need the CI Token `WORKOS_API_KEY`. Only with `auth`. | step 7 (`auth`'s part), step 10 |
 | **Spec** | What one of the app's features does and why, with numbered criteria (`GREET-1`) that tests cite: `docs/specs/<feature>.md`, kept on `main`. | after setup |
 | **Plan** | How one pull request will build or change a feature: `docs/plans/<feature>.md`, the PR's first commit, approved before any code, and deleted before the PR is ready for review. Able's own work has Plans in `able/docs/plans/`. | after setup |
 
@@ -773,9 +773,12 @@ gh api repos/<owner>/<repo>/rulesets --input - <<'JSON'
 JSON
 ```
 
-Check it took: `gh api repos/<owner>/<repo>/rulesets` lists it. If the
-call is refused (it needs admin rights on the repo), give the user the
-steps instead: **Settings → Rules → Rulesets → New branch ruleset**, named
+Check it took: `gh api repos/<owner>/<repo>/rulesets` lists it. GitHub
+offers rulesets on a private repo only on a paid plan: if it refuses for
+that reason, tell the user the check still runs and reports on every PR
+but can't block a merge, and that you can add the ruleset later if they
+upgrade or make the repo public. If it's refused for another reason (it
+needs admin rights on the repo), give the user the steps instead: **Settings → Rules → Rulesets → New branch ruleset**, named
 as above, **Enforcement: Active**, targeting the default branch, with
 **Require status checks to pass** and the check `Browser tests`. A PR
 that changes only `docs/`, or whose deploys skip themselves, skips the

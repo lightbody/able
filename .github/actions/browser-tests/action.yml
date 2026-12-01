@@ -23,12 +23,12 @@ inputs:
     required: false
     default: ""
   # able:begin auth
-  e2e-user-email:
-    description: The Test User's email (secret E2E_USER_EMAIL)
-    required: true
-  e2e-user-password:
-    description: The Test User's password (secret E2E_USER_PASSWORD)
-    required: true
+  workos-api-key:
+    description: >-
+      The WorkOS API key (secret WORKOS_API_KEY). Tests tagged @signed-in
+      make a test user per worker with it, and delete it after the run.
+    required: false
+    default: ""
   # able:end
 
 runs:
@@ -78,8 +78,7 @@ runs:
         CI: "true"
         E2E_BASE_URL: ${{ inputs.base-url }}
         SMOKE: ${{ inputs.smoke }}
-        E2E_USER_EMAIL: ${{ inputs.e2e-user-email }} # able:only auth
-        E2E_USER_PASSWORD: ${{ inputs.e2e-user-password }} # able:only auth
+        WORKOS_API_KEY: ${{ inputs.workos-api-key }} # able:only auth
       run: |
         args=()
         if [ "$SMOKE" = "true" ]; then args+=(--grep @smoke); fi

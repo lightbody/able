@@ -45,8 +45,9 @@ on CSS-class or XPath locators.
   README.
 - **Needs from you:** make **Browser tests** a required check on `main`
   (a branch ruleset; Claude can add it with your yes, using
-  `gh api repos/<owner>/<repo>/rulesets`). With `auth`, also a Test User
-  and two GitHub secrets: see `auth`'s notes. In a Claude Code cloud
+  `gh api repos/<owner>/<repo>/rulesets`; on a private repo GitHub needs a
+  paid plan for it). With `auth`, also the `WORKOS_API_KEY` CI Token: see
+  `auth`'s notes. In a Claude Code cloud
   session nothing needs installing; locally, run
   `npx playwright install chromium` in `e2e/` once.
 

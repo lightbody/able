@@ -24,7 +24,7 @@ need to check a token, and later the database.
 - `frontend/src/pages/`
 - `frontend/.env.local.example`
 - `e2e/support/sign-in.ts`
-- `e2e/support/revoke-sessions.ts`
+- `e2e/support/delete-test-users.ts`
 - `e2e/tests/auth.spec.ts`
 
 ## npm dependencies
@@ -35,4 +35,5 @@ need to check a token, and later the database.
 ## Deploy
 
 - `deploy.env`: `WORKOS_CLIENT_ID`.
-- No tokens: WorkOS is set up in its dashboard.
+- CI Token: `WORKOS_API_KEY`, used only by browser tests to make Test
+  Users. No Claude Code Token yet.
