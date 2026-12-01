@@ -1,6 +1,6 @@
 # Plan: Modules can be added to an app that's already live
 
-Status: draft, awaiting approval
+Status: approved; being built
 Spec: none (Able's own work gets a Plan only). Issue #36.
 
 This Plan is the first commit of its PR, which stays a draft.
@@ -19,90 +19,86 @@ Every Module's `SETUP.md` was written for a new app.
 This PR makes "add it later" a first-class path:
 a written checklist for Module authors,
 a skill section that follows it,
-and the five existing `SETUP.md` files brought in line.
+the five existing `SETUP.md` files brought in line,
+and a CI check so a missed config value can't pass unnoticed.
 
 ## What I found
 
-- **Half a Module's config stops every deploy, not just its own.**
-  `deploy-config.yml` skips all deploy jobs
-  while any value in `.github/deploy.env` is empty.
-  For a new app mid-setup that's right.
-  For a live app, a merged PR that adds `FLY_ORG=` empty
-  would silently stop Production frontend deploys too,
-  and the PR adding the Module gets no Preview at all
-  until every value is filled in.
+- **A missed config value is silent.**
+  A PR that adds a Module is meant to fill in all its config before it
+  merges. If one is missed, `deploy-config.yml` prints a notice and the
+  deploy jobs skip themselves. GitHub counts a skipped job as passing,
+  so CI stays green while nothing deploys, the Production frontend
+  included, since the gate is all-or-nothing.
 - **Some steps assume setup order.**
   `observability` step 5 says `deploy.env` is "still empty until step 8",
   and that step 8's rename fixes `faro-app.yaml`.
   After setup, `deploy.env` is full and no rename runs.
-- **Some steps assume nothing is live.**
-  Adding `auth` puts the whole app behind sign-in on merge:
-  nothing tells the user that existing visitors will be asked to sign in.
-  Adding `backend` to a static site changes what the page shows.
 - **Steps that are already idempotent:**
   most Claude Code Token checks ("if the Agent Environment already has a
   credential…"), Neon's "adopt an existing project",
   the WorkOS JWT template merge,
   and `deploy-backend` creating the Fly app if it's missing.
-- **Migrations:** `postgres` is the only Module with a database,
-  and adding it starts a new Neon project, so its first migration
-  never meets existing data. A future Module that adds tables
-  to an existing database would.
+- **Open Previews already pick a new Module up.**
+  `pull_request` workflows run on GitHub's merge of the PR into `main`,
+  and `preview.yml` creates a Preview's resources (Fly app, Neon branch)
+  on every push, not only when the PR opens.
+- **Migrations are numbered and applied in name order.**
+  `migrate.ts` applies every file not yet in `_migrations`, sorted by
+  name. A Module's `002_…` added to an app already at `005_…` would run
+  last while its name says second, and two Modules' `003_…` would
+  collide. No Module has a migration yet, but LLM and billing will.
 
 ## Approach
 
-- **The checklist** goes in `able/README.md`,
-  as a new section "Modules are added to live apps too",
-  next to "Rules for changing Able". It's a rule for Module authors:
+- **The checklist** goes in `able/README.md` (template-only, so new
+  apps never read it), as a section "Modules are added to live apps
+  too", next to "Rules for changing Able". For Module authors:
   - Every `SETUP.md` step is idempotent:
     it checks for what the app already has, and skips or adopts it.
-  - No step depends on another core playbook step having just run
-    (no "until step 8", no "the rename will fix it").
-    Name the file or value directly.
-  - A Module's deploy config is filled in before it's merged.
-    Production never sees half of it (see the CI change below).
-  - Migrations are safe against existing data:
-    additive, no rewrite of a table that could already be large,
-    no `NOT NULL` without a default on an existing table.
-  - Open Previews keep working:
-    a PR that doesn't have the Module yet must still deploy
-    after `main` gets it (e.g. a new required secret
-    is read only when the code that needs it is there).
-  - Say what users of the live app will notice on merge
-    (sign-in appearing, a new section on the page), in `SETUP.md`,
-    so the agent can tell the owner before merging.
-- **Each `SETUP.md` gets an "Adding it to a live app" section**
-  at the top, short, saying only what differs after setup:
-  which playbook steps apply
-  (2, 4, 5, 6, 8, 9, 10, and 11 if there's a Custom Domain;
-  1 only where it picks a region),
-  what's already there to skip,
-  and what users will notice.
-  Plus the in-place fixes above (`observability` step 5's wording).
-  `custom-domain` already runs last, so it gets one line.
+  - A Module's config is all filled in by the PR that adds it.
+    CI fails a PR that leaves a value empty in a live app.
+  - Migrations are safe against existing data
+    (additive; no `NOT NULL` without a default on an existing table),
+    and a Module's migrations have no number:
+    `<module>_<what>.sql`. The `able` skill gives each one the app's
+    next number when it brings it over.
+    `postgres`'s `001_initial.sql` and `002_greeting_author.sql`
+    stay numbered: they're always an app's first migrations.
+    `configure.mjs` should number them at setup too, but no Module has
+    one yet to test it with, so the README says that comes with the
+    first Module that ships a migration.
+  - What a Preview needs is created on every deploy,
+    not only when the PR opens.
+  - `SETUP.md` says in a line what users of a live app will notice
+    when it's merged.
+- **Each `SETUP.md` gets one section, "Adding it to a live app"**,
+  near the top, opening with "Skip this during setup".
+  It says only what differs after setup: which playbook steps apply,
+  what's already there to skip, and what users will notice, in a line.
+  The existing steps' wording stays as it is,
+  so a new setup reads nothing new.
+  `custom-domain` already runs last, so its section is short.
 - **The `able` skill's "Adding a Module"** follows the checklist:
-  read that section first; fill in every `deploy.env` value
-  and CI Token in the same PR before marking it ready;
+  read that section; fill in every `deploy.env` value and CI Token
+  in the same PR; number the Module's migrations;
   check the Module on the PR's Preview before the user merges;
   tell the owner what users will notice;
   then the Production checks after merge.
-- **CI: an app that's live can't merge empty deploy config.**
-  In `deploy-config.yml`, on a pull request, if `main`'s `deploy.env`
-  has no empty values but the PR's has some, fail with a message naming
-  them, instead of skipping. A new app mid-setup (empty on `main`)
-  is unaffected. This keeps the all-or-nothing gate,
-  which is simple, while making it safe after setup.
-  (The alternative, gating each Module's deploy on its own values,
-  is a bigger change across every workflow: see Open questions.)
+- **CI: a live app can't merge empty deploy config.**
+  In `deploy-config.yml`, on a pull request, if the base branch's
+  `deploy.env` has no empty values but the PR's has some, fail and name
+  them, instead of skipping. A new app mid-setup (empty on `main`) and
+  Able itself are unaffected.
 - **Change notes:** `able/CHANGES.md` for the skill and CI change,
   and each Module's `CHANGES.md` for its `SETUP.md`.
 
 ## Files
 
 - `able/README.md`: the checklist section.
-- `.claude/skills/able/SKILL.md`: "Adding a Module" rewritten to follow it.
+- `.claude/skills/able/SKILL.md`: "Adding a Module" follows it.
 - `able/modules/{backend,auth,postgres,observability,custom-domain}/SETUP.md`:
-  "Adding it to a live app", and the in-place fixes.
+  "Adding it to a live app".
 - `.github/workflows/deploy-config.yml`: the live-app check.
 - `able/CHANGES.md` and each Module's `CHANGES.md`: entries.
 
@@ -110,21 +106,11 @@ and the five existing `SETUP.md` files brought in line.
 
 - `node able/lint.mjs` and `node --test able/*.test.mjs`.
 - `able/check.sh none` and `all`, since the docs are marked.
-- The CI change, by hand on this PR: its `deploy.env` matches `main`
-  (template, all empty), so it must still skip as before.
-  I'll also run the check's script locally against
-  a filled `main` file and an emptied PR file, and show the output.
-- No automated "configure without X, then add X" test in this PR
-  (the issue allows a written rule first).
-
-## Open questions
-
-1. Is the CI check above the right fix for half-filled config?
-   Recommended: yes, fail the PR.
-   Options: per-Module deploy gating (each workflow skips only its own
-   Module's steps; more work, more markers);
-   or no CI change, just the written rule.
-2. An automated "add a Module later" test:
-   later, as its own issue, or in this PR?
-   Recommended: later. It needs a fake "app" history
-   and an agent following prose, which `check.sh` can't do.
+- The CI check's script, run locally against a complete base file and
+  an emptied PR file (fails), and against Able's own (skips).
+  On this PR, Able's `deploy.env` is empty on `main`, so it must skip as
+  before.
+- A critical read of each `SETUP.md` as an agent setting up a new app
+  would: anywhere the change adds steps or could confuse.
+- No automated "add a Module later" test: later, as a sub-agent run
+  from a session rather than CI.
