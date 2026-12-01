@@ -36,6 +36,10 @@ app last learned from, and which of Able's Modules the app has.
 - **Adapt, don't copy.** This app has its own names, its own edits and its
   own features. Apply the idea of each change to the code as it is here.
   If a change doesn't fit, say why and skip it.
+- **Work from Able, the app's default branch and the user.** Other
+  branches and pull requests on the app's repo aren't a source of code,
+  decisions or facts. Where a change needs to know something you can't
+  check with a read-only call, ask the user.
 - **The Claude Code Tokens stay at their Baseline** (`SECRETS.md`). If a
   change needs more for a task, follow "Widening a token for a task"
   there.
@@ -110,9 +114,7 @@ answered for that group. "Later" goes on the Deferred list in `ABLE.md`.
 
 ## 5. Apply what was taken
 
-Work on a new branch. Check first that no branch of that name is left
-on GitHub from an earlier attempt; if one is, ask the user before reusing
-or replacing it.
+Work on a new branch from the app's default branch.
 
 - Replace Able's placeholders with this app's names: `My App` is the App
   Name (the title of `AGENTS.md`) and `myapp` is the App Handle
@@ -127,8 +129,7 @@ or replacing it.
   change notes and the Module's `SETUP.md` describe, at the point they
   say, with the user's agreement. Never ask for a token in chat.
 - If the change adds or changes the `issues` skill's labels, run its
-  "Make sure they exist" step, with the user's agreement (it may find
-  them all there already, from an earlier attempt): labels live on
+  "Make sure they exist" step, with the user's agreement: labels live on
   GitHub, not in the files, so the pull request can't bring them.
 
 ## 6. Check, record, open the pull request
