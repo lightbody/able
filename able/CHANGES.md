@@ -15,6 +15,19 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-01: "Pull latest Able" suggests Modules for your plans
+
+When you pull what's new in Able, the `able` skill now ends by asking
+what you plan to do with the app next. It then lists every Module your
+app doesn't have yet, marks the ones new to Able, and suggests those that
+fit your plans, saying why. Adding one is still your call, in its own
+pull request.
+
+- **Why:** most Modules will reach apps after setup, and you shouldn't
+  have to know Able's catalog to find the one your next feature needs.
+- **Touches:** `.claude/skills/able/SKILL.md`.
+- **Needs from you:** nothing.
+
 ## 2026-12-01: Adding a Module to a live app, and no silent skipped deploys
 
 The `able` skill's "Adding a Module" now follows a Module's new "Adding

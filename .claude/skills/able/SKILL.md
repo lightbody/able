@@ -86,8 +86,9 @@ Sort each changed file:
   page): never brought over.
 - **A Module this app has**, or the core (files no Module lists): a
   candidate.
-- **A Module this app doesn't have:** skip it. Note any Module that's new
-  or changed a lot, so you can mention in one line that it exists.
+- **A Module this app doesn't have:** don't bring its changes over. List
+  every such Module for "Modules this app could add" in step 4, and note
+  which are new since the learned commit.
 
 For a shared file, look at the diff inside Able's copy: a changed line
 inside a marked region belongs to that region's Module.
@@ -111,6 +112,25 @@ make sense together, one group at a time. For each:
 
 Ask: take it, skip it, or later. Don't apply anything before the user has
 answered for that group. "Later" goes on the Deferred list in `ABLE.md`.
+
+### Modules this app could add
+
+Then turn to the Modules this app doesn't have (Able's own `template`
+aside). If there are none, say so in a line and go on to step 5.
+
+Otherwise, first ask the user, in one question, what they plan to do with
+the app next: the features or changes they have in mind for the near
+term. Then list every one of those Modules, one line each, from its
+`MODULE.md` and the Modules table in Able's `PLAYBOOK.md`: what the app
+would get, the service and account it needs, and what it requires. Mark
+the ones that are new since the learned commit. Then suggest the ones
+that fit their plans, each with a sentence on how it serves a plan they
+named. Suggest none if none fit, and don't press: adding a Module is
+their call, and it can always wait.
+
+A Module they want is added in its own pull request, after this one,
+following "Adding a Module" below. Note it under Deferred in `ABLE.md`
+until then.
 
 ## 5. Apply what was taken
 
