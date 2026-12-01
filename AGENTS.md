@@ -250,7 +250,8 @@ asserts the SQL and params, like the existing `POST /live/:view` test.
   - the Grafana Stack's host (a Viewer service account: see
     "Observability")
   - `api.workos.com` (a WorkOS API key, which can change every user: <!-- able:only auth -->
-    only for WorkOS setup, checks, and deleting leftover Test Users) <!-- able:only auth -->
+    only for WorkOS setup, checks, and deleting leftover Test Users. It <!-- able:only auth -->
+    usually has a short expiry: on a 401, ask the user for a fresh one) <!-- able:only auth -->
 <!-- able:end -->
 
   They may be missing or revoked, so check with a read-only call first.

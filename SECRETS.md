@@ -86,6 +86,9 @@ run, the session is ended and the user deleted.
   `e2e: "true"`, which only the key can set. The WorkOS JWT template copies
   it into the access token as `urn:able:e2e`, and `POST /e2e/init/:dataset`
   refuses any token without it. That route also exists only on Previews.
+  The template (WorkOS dashboard, Production environment, **Authentication
+  → Features → JWT Template**, one per environment) must hold this line:
+  `"urn:able:e2e": "{{ user.metadata.e2e || 'false' }}"`.
 - **The key** can manage every user in the WorkOS Production
   environment, which is why only CI has it. Rotate it like any CI Token:
   make a new one in the WorkOS dashboard (**API Keys**), update the
@@ -131,7 +134,7 @@ is named `myapp-claude-code`.
 | Fly | `api.fly.io` and `api.machines.dev` (the same token in both, saved without any `FlyV1 ` prefix) | **Org Deploy Token** for this app's own Fly org (`FLY_ORG`) | deploy and manage apps in that org only. Fly personal access tokens no longer work. | inspect and restart Production and every Preview app | <!-- able:only backend -->
 | Cloudflare | `api.cloudflare.com` | User API token | **Account** policy for your account: `Cloudflare Pages` → `Edit`, `Account Settings` → `Read`, `Account Analytics` → `Read` | inspect and retry Pages deployments and build logs, read account analytics. Cloudflare can't narrow a token to one project. |
 | Cloudflare, custom domain only | same token | same token | **Zone** policy for that zone only: `DNS` → `Read`, `Zone` → `Read` | inspect the domain's DNS records and zone |
-| WorkOS | `api.workos.com` | API key from the WorkOS Production environment, named `myapp-claude-code` where WorkOS allows names | full access: WorkOS has no narrower or read-only key | set the JWT template, check users and sessions, and delete leftover `e2e+…@example.com` Test Users. Nothing else without the user's say-so: it can change every real user. It can't run a password sign-in, which needs the key in the request body, where the proxy can't put it. | <!-- able:only auth -->
+| WorkOS | `api.workos.com` | API key from the WorkOS Production environment, named `myapp-claude-code`, with a short expiry (such as 1 hour) unless the user chose otherwise | full access: WorkOS keys have no scopes, only an expiry. When it has expired (a 401), ask for a fresh one with a card. | set the JWT template, check users and sessions, and delete leftover `e2e+…@example.com` Test Users. Nothing else without the user's say-so: it can change every real user. It can't run a password sign-in, which needs the key in the request body, where the proxy can't put it. | <!-- able:only auth -->
 | Grafana | the Grafana Stack's host (from `GRAFANA_STACK_URL`, `<stack slug>.grafana.net`), saved as `Bearer` | token of the Grafana Stack's **service account** `myapp-claude-code` (**Administration → Users and access → Service accounts**) | basic role **Viewer**, nothing added. Viewer also brings `grafana-kowalski-app.sourcemaps:write` from Frontend Observability's own defaults (uploading source maps; harmless) | query logs, traces and metrics with `scripts/gcx` (the `observability` skill) | <!-- able:only observability -->
 
 During setup some of them start wider, and setup narrows each to the

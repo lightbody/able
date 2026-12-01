@@ -123,10 +123,17 @@ tests, which make Test Users for each run, already verified, through
 WorkOS's API (WorkOS's hosted page asks a browser in CI to prove it's
 human, so tests never use it).
 
-In the WorkOS dashboard, still in the **Production** environment, open
-**API Keys**. If it lets you create named keys, make two, one per step
-below: `<App Handle>-claude-code` and `<App Handle>-ci`. If it only shows
-one secret key (`sk_live_…`), that same key goes in both places.
+WorkOS keys have no scopes, only an expiry, so make **two keys**, one per
+step below, at https://dashboard.workos.com/api-keys (check the
+environment switcher says **Production**):
+
+- `<App Handle>-claude-code`, with a **short expiry, such as 1 hour**.
+  You need it now, for Part 5, and again only when there's new WorkOS
+  work: then you ask for a fresh one the same way. Let the user pick a
+  longer expiry, or none, if they prefer.
+- `<App Handle>-ci`, with a long expiry or none: browser tests need it on
+  every run. When it expires, signed-in tests fail with a WorkOS 401, and
+  the fix is a new key in the same secret.
 
 1. **Claude Code Token** for `api.workos.com`, following "How
    `request_credential` works" (two turns: the steps, then the card),
@@ -138,10 +145,10 @@ one secret key (`sk_live_…`), that same key goes in both places.
    ```
 
 2. **CI Token** `WORKOS_API_KEY`, as in step 6: the user opens
-   `https://github.com/<owner>/<repo>/settings/secrets/actions/new` in
-   its own tab, pastes `WORKOS_API_KEY` (from its own code block in your
-   message) into **Name**, then the key into **Secret**, and taps **Add
-   secret**. It never goes in chat or a card. You can't read it back: the
+   `https://github.com/<owner>/<repo>/settings/secrets/actions/new`
+   (give it filled in) in its own tab, pastes `WORKOS_API_KEY` (from its
+   own code block in your message) into **Name**, then the key into
+   **Secret**, and taps **Add secret**. It never goes in chat or a card. You can't read it back: the
    Preview's browser tests in step 10 prove it.
 
 **Part 5: the JWT template, which you set.** Tests can give their Test
@@ -156,20 +163,49 @@ environment, and that real users' tokens simply carry
 1. Read the current template:
    `curl -s https://api.workos.com/user_management/jwt_template`.
    A 404 means there's none.
-2. With none, set this one. If there is one, there's only one per
-   environment, so add the `"urn:able:e2e"` line to its JSON instead,
-   keeping everything else, and show the user the merged template before
-   you send it.
+2. Write the template you'll send to a file in your scratch directory,
+   `jwt-template.liquid`. With none, it's this:
 
-   ```bash
-   curl -s -X PUT https://api.workos.com/user_management/jwt_template \
-     -H "Content-Type: application/json" \
-     -d '{"content": "{\n  \"urn:able:e2e\": \"{{ user.metadata.e2e || '"'"'false'"'"' }}\"\n}"}'
+   ```
+   {
+     "urn:able:e2e": "{{ user.metadata.e2e || 'false' }}"
+   }
    ```
 
-3. Read it again and check the line is there. WorkOS rejects a template
-   it can't parse, so a 200 with the line in place is done. Step 10's
-   browser tests prove the claim reaches the backend.
+   If there is one, there's only one per environment, so add the line to
+   it and keep everything else. Show the user the merged template before
+   you send it. For example, an existing
+
+   ```
+   {
+     "urn:myapp:plan": "{{ user.metadata.plan || 'free' }}"
+   }
+   ```
+
+   becomes
+
+   ```
+   {
+     "urn:myapp:plan": "{{ user.metadata.plan || 'free' }}",
+     "urn:able:e2e": "{{ user.metadata.e2e || 'false' }}"
+   }
+   ```
+
+   A template is Liquid, not always valid JSON (an unquoted
+   `{{ user.email }}` is allowed), so edit it as text.
+3. Send it, letting Node build the JSON body so no quoting can break:
+
+   ```bash
+   node -e 'process.stdout.write(JSON.stringify({ content: require("fs").readFileSync(process.argv[1], "utf8") }))' \
+     <scratch>/jwt-template.liquid \
+     | curl -s -X PUT https://api.workos.com/user_management/jwt_template \
+         -H "Content-Type: application/json" --data-binary @-
+   ```
+
+4. Read it again and check the line is there. WorkOS rejects a template
+   it can't parse, so a 200 with the line in place is done. The first
+   browser test that loads a dataset, in step 10, proves the claim
+   reaches the backend.
 
 ## Step 9: Check Production
 
@@ -193,10 +229,11 @@ set" or a WorkOS 401, the key is missing or wrong: redo step 7's Part 4.
 If a test with a dataset fails with `not_a_test_user`, the JWT template
 is missing its line: redo Part 5.
 
-**The smoke user (optional, offer it).** Smoke tests run against
-Production after every deploy. Signed out, they can only check the app is
-up. With a **smoke user**, they can also check signed-in screens. Explain
-it, and if the user wants one:
+**The smoke user (recommended).** Smoke tests run against Production
+after every deploy. Signed out, they can only check the app is up. With a
+**smoke user**, they can also check signed-in screens. Explain it and
+recommend it. If the user isn't ready, raise it again at the end of setup,
+and in later sessions, until they set one up or say no. Then:
 
 1. They sign up on the Production Origin as a new user, with a real inbox
    they control (a plus address works), and a password from their
@@ -204,18 +241,22 @@ it, and if the user wants one:
 2. They set the account up the way smoke tests should find it: whatever
    onboarding the app has, and any data the tests will look at. Ask them
    to describe it: that description is what the tests rely on.
-3. They describe the smoke tests they want: what a signed-in check of
-   Production should prove ("my chores page loads", "the wishlist shows
-   my three items").
-4. Two GitHub secrets, one at a time, as in step 6: `SMOKE_USER_EMAIL`,
-   then `SMOKE_USER_PASSWORD`. The email is a secret too, so it never
-   appears in the repo. Neither goes in chat.
+3. Ask now what the signed-in smoke tests should prove ("my chores page
+   loads", "the wishlist shows my three items"), while the account's
+   state is fresh in their mind.
+4. Two GitHub secrets, one at a time, as in step 6, at
+   `https://github.com/<owner>/<repo>/settings/secrets/actions/new`
+   (filled in): `SMOKE_USER_EMAIL`, then `SMOKE_USER_PASSWORD`. The email
+   is a secret too, so it never appears in the repo. Neither goes in chat.
 5. Write the tests they described, tagged `@smoke` and `@signed-in`, in a
    pull request, with the account's state written down in a comment at
    the top of the file. Smoke tests sign in as the smoke user wherever
    they run, on Previews too (a Preview's database starts as a copy of
    Production's). They should only read. One that changes anything must
    undo it in a `finally`, so the next run finds the same state.
+   A Preview whose database was copied before the smoke user existed
+   (this very PR's, say) doesn't have its data: see the `e2e` skill's
+   "Environment" row for the fix.
 
 Without a smoke user, smoke tests stay signed-out. That's fine.
 

@@ -43,6 +43,13 @@ on CSS-class or XPath locators.
   `.claude/skills/playwright-trace/` (new; the latter vendored from
   Playwright), and "Browser tests" sections in `AGENTS.md` and the
   README.
+- **Adapting:** the example tests are written for Able's starting
+  screens: `home.spec.ts` for the page's heading, and with Modules,
+  `hello.spec.ts`, `greetings.spec.ts` and `auth.spec.ts`. Keep each one
+  only if the app still shows that screen, and adjust it to the app's
+  wording. Where the app has its own main screens instead, write tests
+  for those. A harness page, if the app has one, gives tests that run
+  without deploying.
 - **Needs from you:** make **Browser tests** a required check on `main`
   (a branch ruleset; Claude can add it with your yes, using
   `gh api repos/<owner>/<repo>/rulesets`; on a private repo GitHub needs a

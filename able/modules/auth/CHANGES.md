@@ -25,8 +25,9 @@ session. Signed-in tests never run against Production.
   and `frontend.yml`, `AGENTS.md` (the Test Users term, the CI Tokens
   line) and `SECRETS.md` (a `WORKOS_API_KEY` row, "Test Users").
 - **Needs from you:** a new CI Token, `WORKOS_API_KEY`: an API key from
-  the WorkOS Production environment (dashboard → **API Keys**), added as
-  a GitHub secret. It can manage every user in that environment (WorkOS
+  the WorkOS Production environment
+  (https://dashboard.workos.com/api-keys, a long expiry or none), added
+  at `https://github.com/<owner>/<repo>/settings/secrets/actions/new`. It can manage every user in that environment (WorkOS
   has no narrower key), so only CI gets it.
 
 ## 2026-12-01: Datasets for Test Users, and an optional Smoke User
@@ -60,18 +61,30 @@ Without one, smoke tests stay signed-out.
     `concurrency` group so smoke runs never overlap
   - docs: `AGENTS.md`, `SECRETS.md` ("The smoke user", and a WorkOS row in
     "The baseline") and the `e2e` skill
+- **Adapting:** write at least one dataset for the app's own main feature
+  (with the app's own functions, and a backend test), plus a browser test
+  that uses it. The `greetings` dataset is only an example: leave it out
+  if the app doesn't show greetings. The first test that loads a dataset
+  is what proves the JWT template below.
 - **Needs from you:**
-  - **A WorkOS Claude Code Token** for `api.workos.com`: an API key from
-    the WorkOS Production environment (the same one as `WORKOS_API_KEY` if
-    WorkOS won't make a second). Claude asks for it with a card, then uses
-    it to set **the JWT template**: it adds
+  - **A WorkOS Claude Code Token** for `api.workos.com`: a second API key
+    from the WorkOS Production environment
+    (https://dashboard.workos.com/api-keys), with a short expiry such as
+    1 hour: Claude asks for a fresh one whenever there's WorkOS work.
+    Claude asks for it with a card, then uses it to set **the JWT
+    template**: it adds
     `"urn:able:e2e": "{{ user.metadata.e2e || 'false' }}"`, merged into any
     template already there, and shows you the result first if there was
     one. Real users' tokens just carry `"false"`. `SETUP.md` step 7, Parts
     4 and 5, has the steps.
-  - Optionally, a Smoke User: sign up on Production with a real inbox, set
-    the account up, and add `SMOKE_USER_EMAIL` and `SMOKE_USER_PASSWORD` as
-    GitHub secrets. `SETUP.md` step 10 walks through it.
+  - **A Smoke User (recommended):** sign up on Production with a real
+    inbox, set the account up, say what the signed-in smoke tests should
+    prove, and add `SMOKE_USER_EMAIL` and `SMOKE_USER_PASSWORD` at
+    `https://github.com/<owner>/<repo>/settings/secrets/actions/new`.
+    Claude should offer this during the upgrade, not just mention it, and
+    keep raising it until you set one up or say no. `SETUP.md` step 10
+    walks through it. A Smoke User set up mid-PR isn't in that PR's
+    Preview database yet: the `e2e` skill says how to fix it.
 
 ## 2026-11-12: Sign-in lives in one place on each side
 

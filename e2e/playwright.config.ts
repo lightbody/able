@@ -3,7 +3,8 @@
 // - unset: this checkout, served by Vite (`webServer` below). Only the tests
 //   that need nothing deployed run here: those tagged @deployed need
 //   something only a deployed app has, so they're left out.
-// - a Preview's or Production's URL: every test. e2e.yml sets it in CI.
+// - a Preview's or Production's URL: every test. In CI, the browser-tests
+//   action sets it (.github/actions/browser-tests).
 //
 // AGENTS.md, "Browser tests", has the rules; the `e2e` skill has the how-to.
 import { existsSync } from "node:fs";

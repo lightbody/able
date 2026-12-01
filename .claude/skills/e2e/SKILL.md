@@ -38,8 +38,12 @@ no Smoke User yet, smoke tests stay signed-out.
 
 ### Datasets
 
-A signed-in test that needs a starting state names a **dataset** instead
-of clicking through setup:
+A signed-in test should start from a **dataset**, not from an empty
+account or from clicking through setup. That's the default: an empty
+account is the exception, for tests of first use. The app should always
+have at least one dataset for its main feature. When a feature lands
+without one, add it (with a backend test), and give the feature a browser
+test that uses it:
 
 ```ts
 test.describe("with a family", () => {
@@ -57,8 +61,14 @@ app's own domain functions, so seeded data follows the app's rules, and
 write SQL only where no function exists. Give each new one a backend
 test that loads it and checks what it made. People a dataset adds
 besides the Test User (a family's kids, say) are data only: nobody signs
-in as them. A test that must act as a second person makes a second
-`TestUser` and has it join through a dataset.
+in as them. Add them through the app's own functions too (its invite or
+join flow, say), with made-up ids, so its rules still apply. A test that
+must act as a second person makes a second `TestUser` and has it join
+through a dataset.
+
+The first browser test that loads a dataset is also what proves the
+WorkOS JWT template is in place: without it, `/e2e/init` answers
+`not_a_test_user` (an Environment failure: `SECRETS.md`, "Test Users", says what the template must hold).
 
 The route exists only on Previews, and accepts only Test Users (a claim
 WorkOS's JWT template copies from their metadata). So a dataset can't
@@ -111,6 +121,11 @@ npm test --workspace=e2e -- tests/home.spec.ts --trace on  # one file, with a tr
   A Preview's database starts as a copy of Production's and is thrown away
   with the Preview.
   <!-- able:end -->
+- **Know the screen before a `@deployed` test.** Those run only in CI,
+  and each try costs a Preview deploy (minutes). Read the feature's Spec
+  first, and look at the screen through a harness page where there is
+  one, so the first push is right. Spec details (a finished section that
+  folds away, say) are exactly what a guess gets wrong.
 - **Screens with many states** are easier to test through a harness page
   (AGENTS.md, "Verifying UI changes"): stubbed data, nothing deployed,
   and it runs here.
@@ -164,6 +179,7 @@ quote request headers or bodies from one, in chat or on GitHub.
 | **Drift** | This PR changed the criterion, or changed copy, labels or layout that no criterion pins down, and the test still expects the old. | The test, to match. |
 | **Test bug** | The trace shows the test racing the app, or targeting the wrong element, with the app behaving correctly. | How the test waits or locates. |
 | **Environment** | The Preview wasn't up, or a service the app runs on failed. | Nothing yet: re-run the job once. If it fails again, report it. |
+| **Environment: Smoke User missing on this Preview** | A `@smoke @signed-in` test fails on a Preview because the Smoke User's data isn't there: the Preview's database was copied from Production before the Smoke User was set up. | Reset that Preview's database from Production: `neon branches reset preview/pr-<n> --parent` (with `NEON_API_KEY=proxy-injected`), then re-run. Check its Realtime setting survived. | <!-- able:only postgres -->
 
 A WorkOS API call that failed while making a Test User is an Environment failure too. <!-- able:only auth -->
 
