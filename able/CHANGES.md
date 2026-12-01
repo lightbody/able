@@ -15,6 +15,27 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-01: Adding a Module to a live app, and no silent skipped deploys
+
+The `able` skill's "Adding a Module" now follows a Module's new "Adding
+it to a live app" section in its `SETUP.md`. It tells you what the app's
+users will notice once the Module is merged, gives the Module's
+migrations your app's next numbers, fills in every new value in
+`.github/deploy.env` in the same pull request, and checks the Module on
+the pull request's Preview before you merge.
+
+`deploy-config.yml` also changes: once your app is live (`main`'s
+`.github/deploy.env` has every value), a pull request that leaves a value
+empty fails, naming it. Before, it skipped every deploy, Production's
+included, while CI stayed green.
+
+- **Why:** most Modules will reach apps that are already in Production,
+  and a missed value should be a red check, not a quiet no-op.
+- **Touches:** `.claude/skills/able/SKILL.md`,
+  `.github/workflows/deploy-config.yml`.
+- **Needs from you:** nothing. If a pull request of yours fails "Check
+  deploy config", fill in the value it names.
+
 ## 2026-12-01: "Pull latest Able" works only from Able, `main` and you
 
 The `able` skill no longer talks about branches or labels left "from an

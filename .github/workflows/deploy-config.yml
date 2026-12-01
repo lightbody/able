@@ -3,6 +3,11 @@ name: Deploy config
 # Reusable check: deploy jobs run only once every value in
 # .github/deploy.env is filled in. Keeps the empty template, and a new app
 # mid-setup, from attempting (and failing) deploys.
+#
+# Once an app is live (the base branch's deploy.env is complete), a pull
+# request that leaves a value empty fails instead: skipping would show
+# green and deploy nothing, Production included. A PR that adds a Module
+# fills in its config before it merges.
 on:
   workflow_call:
     outputs:
@@ -19,11 +24,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: check
+        env:
+          BASE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || '' }}
         run: |
-          missing="$(grep -E '^[A-Z_]+=\s*$' .github/deploy.env | cut -d= -f1 | tr '\n' ' ')"
-          if [ -n "$missing" ]; then
-            echo "::notice::Skipping deploys: .github/deploy.env has no value for: $missing"
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-          else
+          empty() { { grep -E '^[A-Z_]+=\s*$' || true; } | cut -d= -f1 | paste -sd' '; }
+          missing="$(empty < .github/deploy.env)"
+          if [ -z "$missing" ]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          if [ -n "$BASE_REF" ] && git fetch --quiet --depth=1 origin "$BASE_REF" \
+             && base="$(git show FETCH_HEAD:.github/deploy.env 2>/dev/null)" \
+             && [ -z "$(printf '%s\n' "$base" | empty)" ]; then
+            echo "::error file=.github/deploy.env::The app is live ($BASE_REF's deploy.env is complete), but this pull request leaves these empty: $missing. Fill them in before merging, or every deploy would skip."
+            exit 1
+          fi
+          echo "::notice::Skipping deploys: .github/deploy.env has no value for: $missing"
+          echo "configured=false" >> "$GITHUB_OUTPUT"

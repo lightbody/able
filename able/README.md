@@ -105,6 +105,39 @@ with no markers at all.
   list from each commit, so a change that adds a marker also builds the
   combination it creates.
 
+## Modules are added to live apps too
+
+Most Modules will reach an app that's already in Production, through the
+`able` skill's "Adding a Module", rather than being chosen at setup. So
+every Module must work both ways. When you write or change one:
+
+- **Each `SETUP.md` has a section "Adding it to a live app",** near the
+  top, opening with "Skip this during setup". It says which playbook
+  steps apply, what the app may already have, and in a line what the
+  app's users will notice once it's merged. Keep after-setup notes there,
+  not mixed into the steps a new setup reads.
+- **Every step is idempotent.** It checks for what the app already has (a
+  token, an account, a project, a setting) and skips or adopts it.
+- **One pull request adds all of it,** code and every value in
+  `.github/deploy.env`, with its CI Tokens in GitHub, before it merges.
+  `deploy-config.yml` fails a pull request that leaves a value empty in a
+  live app (where the base branch's `deploy.env` is complete), since
+  skipping would show green and deploy nothing.
+- **Migrations are safe against existing data:** add tables and columns,
+  and give a new `NOT NULL` column on an existing table a default.
+- **A Module's migrations have no app-wide number:** `<module>_<what>.sql`,
+  such as `billing_initial.sql`, named so the Module's own files sort in
+  the order they must run. `migrate.ts` applies files in name order, so a
+  number chosen in Able could land before migrations an app already ran,
+  or clash with another Module's. The `able` skill gives each one the
+  app's next number when it brings it over. `postgres`'s own
+  `001_initial.sql` and `002_greeting_author.sql` keep theirs: they're
+  always an app's first. `configure.mjs` doesn't number them at setup
+  yet: add that with the first Module that ships a migration.
+- **What a Preview needs is created on every deploy,** not only when the
+  pull request opens, so a Preview opened before the Module merged picks
+  it up on its next push (as `postgres-preview-up` does).
+
 ## The scripts
 
 - `able/configure.mjs` turns the template into an app's repo: it removes

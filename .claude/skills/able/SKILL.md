@@ -155,15 +155,26 @@ When the user asks for a capability Able offers as a Module:
    in `able/modules/<name>/`. Check what it requires: if it needs another
    Module the app lacks, say so, and offer to add both.
 2. Tell the user what adding it involves before starting: the accounts and
-   tokens it needs, and what it changes in the app.
+   tokens it needs, what it changes in the app, and what the app's users
+   will notice once it's merged (`SETUP.md`'s "Adding it to a live app"
+   says).
 3. Bring the code over on a new branch: the files `MODULE.md` lists, and
    the lines marked for that Module in Able's shared files (code, docs,
    workflows, `.github/deploy.env`), adapted as in step 5. `MODULE.md`
    also lists the npm packages to add and the edits markers can't show.
-4. Do the Module's `SETUP.md` sections in order, with the user. They were
-   written for a new app, so skip what this app already has, and follow
-   the ground rules at the top of Able's `PLAYBOOK.md` for anything
-   involving the user's accounts and tokens.
-5. Add the Module to "Modules" in `ABLE.md`, then check, record and open
-   the pull request as in step 6. Some setup can only finish once the PR
-   is merged (a first Production deploy, for one): say which.
+   Give each of the Module's migrations (they have no number in Able) the
+   app's next number in `backend/migrations/`, keeping their name order
+   among themselves.
+4. Do the Module's `SETUP.md` with the user: its "Adding it to a live
+   app" section first, then the sections it says apply, in order. Skip
+   what this app already has, and follow the ground rules at the top of
+   Able's `PLAYBOOK.md` for anything involving the user's accounts and
+   tokens.
+5. Fill in every value the Module adds to `.github/deploy.env`, and have
+   the user add its CI Tokens, in this same pull request. In an app
+   that's live, CI fails a pull request that leaves one empty.
+6. Add the Module to "Modules" in `ABLE.md`, then check, record and open
+   the pull request as in step 6. Check the Module on the PR's Preview,
+   as its `SETUP.md` "Step 10" says, before telling the user it's ready
+   to merge. Some setup can only finish once the PR is merged (the
+   Production checks of "Step 9", for one): say which, and do them after.
