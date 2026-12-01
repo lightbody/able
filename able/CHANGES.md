@@ -15,6 +15,19 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-01: "Pull latest Able" works only from Able, `main` and you
+
+The `able` skill no longer talks about branches or labels left "from an
+earlier attempt", and it gains a rule: work from Able, the app's default
+branch and the user, never from other branches or pull requests on the
+app's repo. What it can't check with a read-only call, it asks you.
+
+- **Why:** the old wording implied that upgrades get tried and thrown
+  away, which led an agent to read and build on closed, unmerged upgrade
+  pull requests.
+- **Touches:** `.claude/skills/able/SKILL.md`.
+- **Needs from you:** nothing.
+
 ## 2026-12-01: Browser tests on every Preview, healed instead of skipped
 
 The app gets Playwright browser tests in `e2e/`, a new npm workspace.

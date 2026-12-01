@@ -81,9 +81,9 @@ Without one, smoke tests stay signed-out.
     inbox, set the account up, say what the signed-in smoke tests should
     prove, and add `SMOKE_USER_EMAIL` and `SMOKE_USER_PASSWORD` at
     `https://github.com/<owner>/<repo>/settings/secrets/actions/new`.
-    Claude should offer this during the upgrade, not just mention it, and
-    keep raising it until you set one up or say no. `SETUP.md` step 10
-    walks through it. A Smoke User set up mid-PR isn't in that PR's
+    Claude should offer this during the upgrade, not just mention it: it
+    asks whether you have one, and you set one up or say no. `SETUP.md`
+    step 10 walks through it. A Smoke User set up mid-PR isn't in that PR's
     Preview database yet: the `e2e` skill says how to fix it.
 
 ## 2026-11-12: Sign-in lives in one place on each side
