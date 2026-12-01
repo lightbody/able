@@ -6,8 +6,11 @@ reaches that step, and the app has this Module, do that section. The
 playbook's ground rules, Terms and "How `request_credential` works" apply
 here too.
 
-Sign-in runs on **WorkOS AuthKit**. It has no API tokens: everything is set
-up by the user in the WorkOS dashboard, in step 7.
+Sign-in runs on **WorkOS AuthKit**. Most of it is set up by the user in
+the WorkOS dashboard, in step 7. Its API keys come at the end of that
+step, once the WorkOS project exists: one as a Claude Code Token, so you
+can set up and check WorkOS yourself, and one as the CI Token
+`WORKOS_API_KEY`, for browser tests.
 
 ## Step 2: Account
 
@@ -112,50 +115,61 @@ key.
 
 Record the Client ID as `WORKOS_CLIENT_ID` for `.github/deploy.env`.
 
-**Part 4: the WorkOS API key, for browser tests.** Browser tests sign
-in as Test Users that they make for each run, already verified, through
+**Part 4: the WorkOS API keys.** Explain both, then do Claude's first.
+WorkOS has no narrower kind of key: each can manage every user in the
+WorkOS Production environment. So Claude's is used only for setup and
+checks (`SECRETS.md`, "The baseline"), and the CI one only by browser
+tests, which make Test Users for each run, already verified, through
 WorkOS's API (WorkOS's hosted page asks a browser in CI to prove it's
-human, so tests never use it). That takes a WorkOS API key, which goes
-into GitHub as the CI Token `WORKOS_API_KEY`. Explain that the key can
-manage every user in the WorkOS Production environment (WorkOS has no
-narrower kind), which is why only CI gets it. Then, as for the CI Tokens
-in step 6:
+human, so tests never use it).
 
-1. Have the user open
-   `https://github.com/<owner>/<repo>/settings/secrets/actions/new` in its
-   own tab, and paste `WORKOS_API_KEY` (from its own code block in your
-   message) into **Name**.
-2. In the WorkOS dashboard, still in the **Production** environment:
-   **API Keys**. If it offers to create a named key, create one named
-   `<App Handle>-ci` and copy it. Otherwise copy the secret key shown
-   (`sk_live_…`).
-3. Back in the GitHub tab: paste it into **Secret**, then **Add secret**.
+In the WorkOS dashboard, still in the **Production** environment, open
+**API Keys**. If it lets you create named keys, make two, one per step
+below: `<App Handle>-claude-code` and `<App Handle>-ci`. If it only shows
+one secret key (`sk_live_…`), that same key goes in both places.
 
-It never goes in chat or a card. You can't read it back: the Preview's
-browser tests in step 10 prove it, since its signed-in tests pass only if
-the key works.
+1. **Claude Code Token** for `api.workos.com`, following "How
+   `request_credential` works" (two turns: the steps, then the card),
+   with `display_name` `<App Handle>-claude-code`. Check it with a
+   read-only call that prints only the status, which should be `200`:
 
-**Part 5: the JWT template, so the backend can tell a Test User.** Tests
-can give their Test User a starting state through `POST /e2e/init/:dataset`
-(Previews only). The backend lets only Test Users use it, by a claim in
-their access token: Test Users are made with private metadata
-`e2e: "true"`, and a WorkOS **JWT template** copies it into every token.
-Explain that the template applies to every sign-in in the WorkOS
-Production environment, and that real users' tokens simply carry
-`"urn:able:e2e": "false"`. Then, still in the **Production** environment:
-**Authentication → Features → JWT Template**. If it's empty, paste this
-(from its own code block in your message) and save:
+   ```bash
+   curl -s -o /dev/null -w "%{http_code}\n" "https://api.workos.com/user_management/users?limit=1"
+   ```
 
-```json
-{
-  "urn:able:e2e": "{{ user.metadata.e2e || 'false' }}"
-}
-```
+2. **CI Token** `WORKOS_API_KEY`, as in step 6: the user opens
+   `https://github.com/<owner>/<repo>/settings/secrets/actions/new` in
+   its own tab, pastes `WORKOS_API_KEY` (from its own code block in your
+   message) into **Name**, then the key into **Secret**, and taps **Add
+   secret**. It never goes in chat or a card. You can't read it back: the
+   Preview's browser tests in step 10 prove it.
 
-If a template is already there, add the `"urn:able:e2e"` line to it
-instead: there's one template per environment. Step 10's browser tests
-prove it: a test with a dataset fails with `not_a_test_user` if the claim
-is missing.
+**Part 5: the JWT template, which you set.** Tests can give their Test
+User a starting state through `POST /e2e/init/:dataset` (Previews only).
+The backend lets only Test Users use it, by a claim in their access
+token: Test Users are made with private metadata `e2e: "true"`, and a
+WorkOS **JWT template** copies it into every token. Tell the user you're
+adding it, that it applies to every sign-in in the WorkOS Production
+environment, and that real users' tokens simply carry
+`"urn:able:e2e": "false"`. Then:
+
+1. Read the current template:
+   `curl -s https://api.workos.com/user_management/jwt_template`.
+   A 404 means there's none.
+2. With none, set this one. If there is one, there's only one per
+   environment, so add the `"urn:able:e2e"` line to its JSON instead,
+   keeping everything else, and show the user the merged template before
+   you send it.
+
+   ```bash
+   curl -s -X PUT https://api.workos.com/user_management/jwt_template \
+     -H "Content-Type: application/json" \
+     -d '{"content": "{\n  \"urn:able:e2e\": \"{{ user.metadata.e2e || '"'"'false'"'"' }}\"\n}"}'
+   ```
+
+3. Read it again and check the line is there. WorkOS rejects a template
+   it can't parse, so a 200 with the line in place is done. Step 10's
+   browser tests prove the claim reaches the backend.
 
 ## Step 9: Check Production
 

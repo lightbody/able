@@ -58,12 +58,17 @@ Without one, smoke tests stay signed-out.
     and the Smoke User)
   - CI: two more optional secrets passed to the browser-tests action, and a
     `concurrency` group so smoke runs never overlap
-  - docs: `AGENTS.md`, `SECRETS.md` ("The smoke user") and the `e2e` skill
+  - docs: `AGENTS.md`, `SECRETS.md` ("The smoke user", and a WorkOS row in
+    "The baseline") and the `e2e` skill
 - **Needs from you:**
-  - **The JWT template.** In the WorkOS dashboard (Production environment):
-    **Authentication → Features → JWT Template**. Add
+  - **A WorkOS Claude Code Token** for `api.workos.com`: an API key from
+    the WorkOS Production environment (the same one as `WORKOS_API_KEY` if
+    WorkOS won't make a second). Claude asks for it with a card, then uses
+    it to set **the JWT template**: it adds
     `"urn:able:e2e": "{{ user.metadata.e2e || 'false' }}"`, merged into any
-    template already there. Real users' tokens just carry `"false"`.
+    template already there, and shows you the result first if there was
+    one. Real users' tokens just carry `"false"`. `SETUP.md` step 7, Parts
+    4 and 5, has the steps.
   - Optionally, a Smoke User: sign up on Production with a real inbox, set
     the account up, and add `SMOKE_USER_EMAIL` and `SMOKE_USER_PASSWORD` as
     GitHub secrets. `SETUP.md` step 10 walks through it.

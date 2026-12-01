@@ -249,6 +249,8 @@ asserts the SQL and params, like the existing `POST /live/:view` test.
 <!-- able:begin observability -->
   - the Grafana Stack's host (a Viewer service account: see
     "Observability")
+  - `api.workos.com` (a WorkOS API key, which can change every user: <!-- able:only auth -->
+    only for WorkOS setup, checks, and deleting leftover Test Users) <!-- able:only auth -->
 <!-- able:end -->
 
   They may be missing or revoked, so check with a read-only call first.

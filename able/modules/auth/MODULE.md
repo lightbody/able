@@ -39,4 +39,5 @@ need to check a token, and later the database.
 
 - `deploy.env`: `WORKOS_CLIENT_ID`.
 - CI Token: `WORKOS_API_KEY`, used only by browser tests to make Test
-  Users. No Claude Code Token yet.
+  Users. Claude Code Token host: `api.workos.com`, for WorkOS setup (the
+  JWT template) and checks.
