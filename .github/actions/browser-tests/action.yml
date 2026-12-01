@@ -53,9 +53,13 @@ runs:
       run: npm ci
 
     - name: Install Chromium
+      # Only the headless shell, which is all CI uses. No --with-deps: the
+      # runner already has every library Chromium needs, so it only added
+      # fonts, from an apt mirror that could take minutes. If a runner ever
+      # lacks one, Chromium fails at launch and names it.
       shell: bash
       working-directory: e2e
-      run: npx playwright install --with-deps chromium
+      run: npx playwright install --only-shell chromium
 
     - name: Wait for this commit to be deployed
       if: inputs.wait-for != ''

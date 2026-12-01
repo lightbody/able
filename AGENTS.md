@@ -50,12 +50,17 @@ it doesn't have. Run `node able/lint.mjs` before committing; so does
 `.github/workflows/able.yml`. A change to any file apps receive needs
 change notes (`able/CHANGES.md` for the core, or the Module's own
 `CHANGES.md`), because apps read them when they pull in what's new; CI
-checks for them. `able/configure.mjs` is what PLAYBOOK.md
+checks for them. Template-only lines need none, and a change apps don't
+need to hear about can skip them with a `No-change-notes: <why>` commit
+trailer (`able/README.md`, "Change notes"). `able/configure.mjs` is what PLAYBOOK.md
 step 8 runs to remove `template` (and any Modules the app doesn't want),
 strip the markers and rename the placeholders. Every valid combination of
 Modules has to build: `able/check.sh <modules>` proves one (`none` for a
-static site, nothing for the full app), and CI runs all eight. Run the
-ones your change touches before committing.
+static site, `all` for the full app). CI runs the ones where Modules can
+interact, which `node able/combinations.mjs` lists with the reason for
+each. Run the ones your change touches before committing. A marker inside
+another Module's block or file adds a combination to CI, so prefer
+putting a Module's code in files it owns.
 
 ## Terms (template repo only)
 
