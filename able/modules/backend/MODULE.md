@@ -22,6 +22,7 @@ both the backend and the frontend.
 - `.github/actions/observability-stage/` (also listed by `observability`: it needs both)
 - `frontend/src/api.ts`
 - `frontend/src/Hello.tsx`
+- `e2e/tests/hello.spec.ts`
 
 ## npm dependencies
 

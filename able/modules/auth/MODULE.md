@@ -23,6 +23,9 @@ need to check a token, and later the database.
 - `frontend/src/authReturn.ts`
 - `frontend/src/pages/`
 - `frontend/.env.local.example`
+- `e2e/support/sign-in.ts`
+- `e2e/support/revoke-sessions.ts`
+- `e2e/tests/auth.spec.ts`
 
 ## npm dependencies
 

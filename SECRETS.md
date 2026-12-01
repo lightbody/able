@@ -63,6 +63,38 @@ Manage them at `https://github.com/<owner>/<repo>/settings/secrets/actions`.
 | `CLOUDFLARE_API_TOKEN` | Cloudflare **account API token** (starts with `cfat_`), since CI acts for the account rather than one person | `Account` → `Cloudflare Pages` → `Edit`, for one account | uploads deployments and deletes Preview deployments. Cloudflare can't narrow this to a single project. |
 | `GRAFANA_OTLP_TOKEN` | Grafana Cloud access policy token | write-only: `metrics:write`, `logs:write`, `traces:write` (preset; Grafana doesn't let you pick) | `deploy-backend` turns it into the backend's OTLP `Authorization` header (Basic `GRAFANA_OTLP_INSTANCE_ID:token`), stored as the Fly secret `OTEL_EXPORTER_OTLP_HEADERS`, for Production and every Preview. It can't read anything back. Without it, deploys still run, with telemetry off and a warning. | <!-- able:only backend,observability -->
 
+<!-- able:begin auth -->
+## The Test User
+
+Browser tests sign in as the **Test User**: a real account in the WorkOS
+Production environment, used for nothing else. Its email and password
+are two more GitHub secrets, at the same address as the CI Tokens. They
+aren't API tokens, but they're kept and rotated the same way.
+
+| Secret | What it is |
+|---|---|
+| `E2E_USER_EMAIL` | The Test User's email: a real inbox you control, such as a plus address on your own domain (`you+myapp-test@…`), in case WorkOS sends it a code |
+| `E2E_USER_PASSWORD` | Its password: long and random, used nowhere else |
+
+- **Only CI has them.** They're not in the Agent Environment: its
+  network proxy can add a token to a request, but it can't type a
+  password into a sign-in form. So Claude runs signed-in tests by pushing
+  and reading CI's report, and never asks you for the password.
+- **What it can reach:** whatever the Test User owns in Production (a
+  Preview's database starts as a copy of Production's), <!-- able:only postgres -->
+  and the same as any other user can. Give it no special roles.
+- **Its sessions end after every run.** CI uploads traces of failing
+  tests, and a trace records network traffic, tokens included. So the
+  run ends every session it signed in with, making those tokens
+  worthless. Even so, on a public repo anyone can download those
+  artifacts: never give the Test User anything private.
+- **To rotate the password:** give the Test User a new one (from its
+  page under **Users** in the WorkOS dashboard, or with AuthKit's
+  "Forgot password" link, whose email reaches your inbox), then update
+  `E2E_USER_PASSWORD` in the GitHub secrets. The next browser test run
+  uses it.
+
+<!-- able:end -->
 ## The Claude Code Tokens (the Agent Environment)
 
 Find them in the Claude app or on claude.ai: in a Claude Code session on

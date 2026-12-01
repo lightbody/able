@@ -32,7 +32,8 @@ A test is never skipped, quarantined or marked `fixme` to get green.
   Tests may write data: the Preview's Neon branch is thrown away.
 - **Production:** only tests tagged `@smoke`, all read-only,
   after each merge to `main`.
-  `e2e.yml` also runs on `push` to `main`:
+  The deploy workflows run it after deploying Production
+  (`frontend.yml`, and `backend.yml`'s "Smoke tests" job):
   the same commit gate waits until Production serves the merged commit,
   then runs `--grep @smoke` against the Production Origin.
   That run belongs to the commit on `main`, not to the PR.
@@ -65,8 +66,10 @@ A test is never skipped, quarantined or marked `fixme` to get green.
   (Pages in `frontend.yml`, Fly and Neon in `preview.yml`).
 - The frontend build writes `version.json` with the commit SHA.
   The backend's `/health` adds `version` (marked `able:only backend`).
-- `e2e.yml` polls both until they report the PR's head SHA,
-  with a timeout.
+- A **Browser tests** job in `frontend.yml`, after the Pages deploy
+  (which knows the Preview's URL), polls both until they report the
+  run's commit, with a timeout.
+  Both workflows build the same commit for one push.
   It never waits a fixed time, and never tests a previous commit.
 - PRs that change only docs skip it, as the other jobs do.
   It skips itself rather than using `paths-ignore`,
@@ -97,8 +100,8 @@ A test is never skipped, quarantined or marked `fixme` to get green.
 - These are the first GitHub secrets that aren't API tokens.
   AGENTS.md's "only API tokens" line and `SECRETS.md` say so,
   including how to rotate the password.
-- `e2e/auth.setup.ts` opens the app, clicks **Sign in**,
-  fills in the hosted AuthKit form and waits for the signed-in page.
+- `e2e/support/sign-in.ts` opens the app, clicks **Sign in**,
+  fills in the hosted AuthKit form and waits for a session.
   It then saves Playwright's `storageState`.
   AuthKit runs in `devMode`, which keeps the refresh token in
   `localStorage`, so the saved state carries the session.
@@ -109,12 +112,17 @@ A test is never skipped, quarantined or marked `fixme` to get green.
   that's a new path.
   Then a separate issue streamlines the playbook to capture
   a WorkOS API key, as a CI Token and a Claude Code Token.
-- WorkOS rotates refresh tokens, so workers sharing one saved state
-  may sign each other out.
-  Start with one sign-in per worker (a worker-scoped fixture),
-  and measure it in the dry run.
+- WorkOS may rotate refresh tokens, so a saved state can die after
+  one use.
+  Each worker signs in once (a worker-scoped fixture) into its own file,
+  and saves the context back to it after every signed-in test,
+  so the next test starts from the newest token.
+  The dry run shows whether rotation happens.
+- After the run, a global teardown ends every session it signed in with
+  (as AuthKit's `signOut()` does), so tokens in uploaded traces are
+  worthless.
 - The AuthKit page's markup belongs to WorkOS.
-  Its locators live only in the setup file.
+  Its locators live only in `signIn()`.
   A failure there is classed as Environment, not Regression.
 - Previews branch their database from Production.
   So whatever the test user owns in Production
@@ -192,21 +200,28 @@ A test is never skipped, quarantined or marked `fixme` to get green.
 
 - `e2e/` (core): a new npm workspace with `@playwright/test`
   pinned to an exact version, and `playwright.config.ts`
-  with `setup`, `preview` and `smoke` projects.
-  `BASE_URL` picks the target; when it's unset, the config starts `vite`.
+  with `desktop` and `mobile` projects.
+  `E2E_BASE_URL` picks the target; when it's unset, the config starts
+  `vite` and leaves out tests tagged `@deployed`.
+  `e2e/fixtures.ts` is what tests import (`test`, `expect`).
 - `e2e/tests/home.spec.ts` (core): the page loads with its App Name
   heading. Tagged `@smoke` and `@mobile`.
-- `e2e/auth.setup.ts`, `e2e/tests/auth.spec.ts` (`auth`):
+- `e2e/support/sign-in.ts`, `e2e/support/revoke-sessions.ts`,
+  `e2e/tests/auth.spec.ts` (`auth`):
   sign in, and **Sign out** returns to the Landing page.
 - `e2e/tests/hello.spec.ts` (`backend`):
   "Hello from the API!" appears.
 - `e2e/tests/greetings.spec.ts` (`postgres`):
   a greeting that's added appears in the live list. Cites `[GREET-n]`.
-- `.github/workflows/e2e.yml` (core, with marked lines):
-  the Preview run (wait, run, report) and the `@smoke` run
-  after the Production deploy.
-- `frontend/vite.config.ts` or a build step (core):
-  writes `version.json`.
+- `.github/actions/browser-tests/` (core, with marked lines):
+  wait, run, report, upload traces.
+  A composite action, not a reusable workflow, so the check keeps one
+  name ("Browser tests") whether it runs or skips.
+- `frontend.yml` (core): the **Browser tests** job,
+  for each Preview and, on `main`, the `@smoke` run.
+  `backend.yml` (`backend`): a "Smoke tests" job after its deploy.
+- `.github/scripts/e2e-report.js` (core): the job summary and PR comment.
+- `frontend/vite.config.ts` (core): writes `version.json`.
 - `backend/src/routes/health.ts` (`backend`): returns `version`.
 - `.github/actions/deploy-backend` (`backend`):
   passes the commit SHA to the backend.

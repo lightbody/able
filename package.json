@@ -4,6 +4,7 @@
   "workspaces": [
     "shared",
     "frontend",
-    "backend"
+    "backend",
+    "e2e"
   ]
 }

@@ -93,3 +93,26 @@ jobs:
           neon-api-key: ${{ secrets.NEON_API_KEY }} # able:only postgres
           environment: ${{ env.APP_HANDLE }} # able:only observability
           grafana-otlp-token: ${{ secrets.GRAFANA_OTLP_TOKEN }} # able:only observability
+
+  # After a backend deploy to Production, the @smoke tests check it. (A
+  # frontend deploy runs them too, from frontend.yml.)
+  e2e:
+    # Not "Browser tests": that name is the required check on pull
+    # requests, from frontend.yml, and this job only runs on main.
+    name: Smoke tests
+    needs: deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Load deploy config
+        run: grep -Ev '^\s*(#|$)' .github/deploy.env >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/browser-tests
+        with:
+          base-url: ${{ env.PROD_FRONTEND_ORIGIN }}
+          wait-for: https://${{ env.FLY_BACKEND_APP }}.fly.dev/health
+          smoke: "true"
+          e2e-user-email: ${{ secrets.E2E_USER_EMAIL }} # able:only auth
+          e2e-user-password: ${{ secrets.E2E_USER_PASSWORD }} # able:only auth

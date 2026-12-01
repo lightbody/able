@@ -67,6 +67,13 @@ if [ -d backend ]; then
 fi
 npm run build --workspace=frontend
 
+# Browser tests: the lint, the types, and the tests that need nothing
+# deployed, against Vite. Needs Chromium: CI installs it, and Claude Code
+# cloud sessions have it preinstalled.
+node .github/scripts/e2e-check.mjs
+npm run typecheck --workspace=e2e
+(cd e2e && CI=true npx playwright test)
+
 for f in .github/workflows/*.yml .github/actions/*/action.yml; do
   [ -e "$f" ] || continue
   node -e '

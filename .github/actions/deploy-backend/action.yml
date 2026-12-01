@@ -55,6 +55,9 @@ runs:
         fi
         # Start the runtime settings file. The steps below append to it.
         echo "ALLOWED_ORIGIN=$ALLOWED_ORIGIN" > "$RUNNER_TEMP/backend.env"
+        # The commit this deploy runs, reported by /health. Browser tests
+        # wait for it before testing a Preview.
+        echo "APP_VERSION=$GITHUB_SHA" >> "$RUNNER_TEMP/backend.env"
 
     # able:begin auth
     - name: Sign-in settings (WorkOS)

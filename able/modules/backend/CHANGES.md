@@ -3,6 +3,21 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-01: `/health` reports the commit; smoke tests after deploys
+
+`/health` now returns `version`, the commit the backend runs
+(`APP_VERSION`, set by `deploy-backend`). Browser tests wait until a
+Preview's backend reports the PR's commit before testing it. After a
+backend deploy to Production, `backend.yml` runs the `@smoke` browser
+tests against Production ("Smoke tests" job). There's a new example
+browser test, "Hello from the API!" appears.
+
+- **Why:** browser tests must never test the previous commit's deploy.
+- **Touches:** `backend/src/routes/health.ts`, `backend/test/server.test.ts`,
+  `.github/actions/deploy-backend/action.yml`, `.github/workflows/backend.yml`,
+  `e2e/tests/hello.spec.ts` (new).
+- **Needs from you:** nothing.
+
 ## 2026-11-12: One deploy step per feature
 
 `deploy-backend` no longer knows about each service. It creates the Fly

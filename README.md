@@ -130,6 +130,7 @@ end to end. Replace it with real features as they land.
 | `observability/` | Grafana Frontend Observability app spec | <!-- able:only observability -->
 | `scripts/` | `gcx` -- Grafana's CLI, installed on first use, for querying telemetry | <!-- able:only observability -->
 | `docker-compose.yml` | Postgres for backend tests | <!-- able:only postgres -->
+| `e2e/` | Browser tests (Playwright): see "Tests" |
 | `docs/` | Specs (what each feature does) and, while a PR is a draft, its Plan: see `docs/README.md` |
 | `.github/` | CI workflows and the scripts they use, the pull request template, and the issue forms |
 
@@ -211,7 +212,17 @@ shows the same live query from the terminal.
 npm test --workspace=shared        # pure-function unit tests # able:only backend
 npm test --workspace=backend       # HTTP integration tests # able:only backend
 cd frontend && npm test            # currently no frontend tests; add as components appear
+npm test --workspace=e2e           # browser tests that need nothing deployed
 ```
+
+Browser tests (Playwright, in `e2e/`) run against every Preview in CI,
+once it serves the PR's commit, and a pull request merges only once they
+pass. After each deploy to `main`, the ones tagged `@smoke` check
+Production. Locally, `npm test --workspace=e2e` starts the frontend and
+runs the ones that need nothing deployed. The first time, install their
+browser with `npx playwright install chromium` from `e2e/`.
+Signed-in tests sign in as the Test User (`SECRETS.md`), so they run <!-- able:only auth -->
+only in CI. <!-- able:only auth -->
 
 <!-- able:begin postgres -->
 The backend's tests need Postgres: `docker compose up`.

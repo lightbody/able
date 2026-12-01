@@ -19,3 +19,8 @@ Thumbs.db
 
 # Claude Code (machine-local)
 .claude/settings.local.json
+
+# Browser tests (e2e/): reports, traces, and the test user's saved sessions
+e2e/playwright-report/
+e2e/test-results/
+e2e/.auth/

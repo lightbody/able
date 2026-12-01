@@ -25,6 +25,7 @@ It requires `auth` so stored data is never reachable without sign-in.
 - `.github/actions/postgres-stage/`
 - `.github/actions/postgres-preview-up/`
 - `docs/specs/greetings.md`
+- `e2e/tests/greetings.spec.ts`
 
 ## npm dependencies
 
