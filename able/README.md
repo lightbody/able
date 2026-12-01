@@ -116,6 +116,7 @@ with no markers at all.
 - `able/combinations.mjs` lists the combinations CI builds
   (`able/combinations.test.mjs` tests it).
 - `able/changes-check.mjs` checks a pull request has change notes.
+- `node --test able/*.test.mjs` tests the scripts.
 
 ## Change notes
 
@@ -125,7 +126,19 @@ it: `able/CHANGES.md` for the core and `able/modules/<name>/CHANGES.md`
 for each module. Any change to a file apps receive needs an entry, written
 for the app's owner: what changed, why, what it touches, and what it needs
 from them. `able/CHANGES.md` shows the format. CI fails a pull request
-that's missing one.
+that's missing one (`able/changes-check.mjs`).
+
+Changes apps never receive need no entry: files the `template` module
+owns, and lines only inside `able:begin template` blocks (such as the
+template-only sections of `AGENTS.md`). A change apps do receive but
+don't need to hear about, such as a typo fix, can skip the entry with a
+trailer on one of the pull request's commits, saying why:
+
+```
+No-change-notes: fixes a typo in the able skill
+```
+
+When in doubt, write the entry: it's how an app learns what changed.
 
 The skill apps use is `.claude/skills/able/SKILL.md`. It's a core file, so
 every app has it, and it describes this folder's layout to the app's

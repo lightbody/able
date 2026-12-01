@@ -1,5 +1,5 @@
 // Tests for combinations() in able/lib.mjs, the list of module
-// combinations CI builds. Run: node --test able/combinations.test.mjs
+// combinations CI builds. Run: node --test able/*.test.mjs
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

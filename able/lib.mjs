@@ -156,3 +156,35 @@ export function combinations(modules, files) {
   }
   return [...found.values()];
 }
+
+/**
+ * The 1-based numbers of a text's lines that only Able itself has: inside
+ * an `able:begin template` block (its markers included), or marked
+ * `able:only template`. Apps never receive them.
+ */
+export function templateLines(text) {
+  const lines = new Set();
+  const open = [];
+  text.split("\n").forEach((line, i) => {
+    const begin = BEGIN.exec(line);
+    if (begin) open.push(begin[1].split(",").includes("template"));
+    const only = ONLY.exec(line);
+    if (open.includes(true) || only?.[1].split(",").includes("template")) lines.add(i + 1);
+    if (END.test(line)) open.pop();
+  });
+  return lines;
+}
+
+/**
+ * Whether a `git diff -U0` of one file, from `before` to `after`, changes
+ * only lines that only Able itself has (templateLines).
+ */
+export function onlyTemplateChanged(before, after, diff) {
+  const [old, now] = [templateLines(before ?? ""), templateLines(after ?? "")];
+  const hunks = [...diff.matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)];
+  if (hunks.length === 0) return false; // a binary file, or a mode change: count it
+  return hunks.every(([, a, b = "1", c, d = "1"]) => {
+    const range = (start, count) => Array.from({ length: Number(count) }, (_, i) => Number(start) + i);
+    return range(a, b).every((n) => old.has(n)) && range(c, d).every((n) => now.has(n));
+  });
+}
