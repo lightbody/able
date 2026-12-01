@@ -167,19 +167,23 @@ jobs:
       - name: Choose what to test
         run: |
           if [ -n "$PR_NUMBER" ]; then
-            echo "BASE_URL=$PREVIEW_URL" >> "$GITHUB_ENV"
+            base_url="$PREVIEW_URL"
             wait_for="$PREVIEW_URL/version.json"
             # able:begin backend
             # The Preview's backend is deployed by preview.yml, alongside.
             wait_for="$wait_for https://$FLY_BACKEND_APP-pr-$PR_NUMBER.fly.dev/health"
             # able:end
-            echo "WAIT_FOR=$wait_for" >> "$GITHUB_ENV"
-            echo "SMOKE=false" >> "$GITHUB_ENV"
+            smoke=false
           else
-            echo "BASE_URL=$PROD_FRONTEND_ORIGIN" >> "$GITHUB_ENV"
-            echo "WAIT_FOR=$PROD_FRONTEND_ORIGIN/version.json" >> "$GITHUB_ENV"
-            echo "SMOKE=true" >> "$GITHUB_ENV"
+            base_url="$PROD_FRONTEND_ORIGIN"
+            wait_for="$PROD_FRONTEND_ORIGIN/version.json"
+            smoke=true
           fi
+          {
+            echo "BASE_URL=$base_url"
+            echo "WAIT_FOR=$wait_for"
+            echo "SMOKE=$smoke"
+          } >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/browser-tests
         with:
