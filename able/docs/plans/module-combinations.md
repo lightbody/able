@@ -127,14 +127,16 @@ So pairs run only where such code exists.
   green.
 - `actionlint` on the workflow.
 
+## Decided
+
+- **Required check.** Branch protection should require only the new
+  `Module combinations` job, so adding a Module never changes the
+  required names. That's a Settings change after merge, and I'll remind
+  you then. (No preference from you, so my recommendation stands.)
+- **No cap** on how many conjunctions a Module creates.
+  `--explain` makes the count visible; revisit if the roadmap shows a
+  need. (No preference from you, so my recommendation stands.)
+
 ## Open questions
 
-1. Is any `App with …` check required on `main`?
-   I can't read branch protection from here.
-   Recommended: require only the new `Module combinations` job, so
-   adding a Module never changes the required names.
-   You'd change that in Settings after this merges; I'll remind you.
-2. Should a Module's PR fail if it creates many conjunctions,
-   say more than 3 new ones, to push code into files it owns?
-   Recommended: no cap now; `--explain` makes the count visible and
-   the roadmap will tell us if it's needed.
+None.
