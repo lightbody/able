@@ -106,14 +106,27 @@ jobs:
           node-version: 20
 
       - name: Install actionlint
+        # The release's prebuilt binary, checked against its published
+        # checksum: seconds, where building it with `go install` took 10-20.
+        env:
+          VERSION: 1.7.7
+          SHA256: 023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757
         run: |
-          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          tarball="actionlint_${VERSION}_linux_amd64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$tarball" "https://github.com/rhysd/actionlint/releases/download/v$VERSION/$tarball"
+          echo "$SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/actionlint"
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP/actionlint" actionlint
+          echo "$RUNNER_TEMP/actionlint" >> "$GITHUB_PATH"
 
       - name: Install Chromium for the browser tests
+        # Only the headless shell, which is all these runs use. No
+        # --with-deps: the runner already has every library Chromium needs,
+        # so it only added fonts, from an apt mirror that could take minutes.
+        # If a runner ever lacks one, Chromium fails at launch and names it.
         run: |
           npm ci --workspace=e2e --include-workspace-root=false
-          cd e2e && npx playwright install --with-deps chromium
+          cd e2e && npx playwright install --only-shell chromium
 
       - name: Configure, build, test and lint
         run: able/check.sh "${{ matrix.modules }}"
