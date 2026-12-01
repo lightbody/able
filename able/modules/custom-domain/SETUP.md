@@ -10,22 +10,6 @@ Production on a domain of the user's own. This Module has no code: it's
 these steps, and extra permissions on the Cloudflare Claude Code Token
 while setup needs them.
 
-## Adding it to a live app
-
-Skip this during setup. When the `able` skill adds this Module to an app
-that's already in Production, do Step 1, Step 4, Step 11 and Step 12.
-
-- **Step 4:** the Cloudflare Claude Code Token is at its Baseline, with
-  no Zone policy. Adding one, with **DNS → Edit** and **Zone → Read**,
-  is a widening for the task: follow `SECRETS.md`, "Widening a token for
-  a task". Step 12 then narrows DNS to **Read**, which is the Baseline
-  for an app with a Custom Domain (`SECRETS.md` already has that row).
-- **Step 11, item 2:** the new `PROD_FRONTEND_ORIGIN` goes in a pull
-  request like any other change, not a push to `main`.
-- **What users notice:** the app moves to the domain. With `backend`,
-  the `pages.dev` address stops working for API calls and sign-in, so
-  tell the user before they merge.
-
 ## Step 1: Ask
 
 Ask now, not later: the answer decides which permissions the Cloudflare
@@ -106,6 +90,22 @@ With `observability`, also do that Module's "Step 11" section.
 
 In the token's **Zone** policy, change **DNS** from **Edit** to **Read**,
 and keep **Zone → Read**, as the playbook's step 12 describes.
+
+## Adding it to a live app
+
+Skip this during setup. When the `able` skill adds this Module to an app
+that's already in Production, do Step 1, Step 4, Step 11 and Step 12.
+
+- **Step 4:** the Cloudflare Claude Code Token is at its Baseline, with
+  no Zone policy. Adding one, with **DNS → Edit** and **Zone → Read**,
+  is a widening for the task: follow `SECRETS.md`, "Widening a token for
+  a task". Step 12 then narrows DNS to **Read**, which is the Baseline
+  for an app with a Custom Domain (`SECRETS.md` already has that row).
+- **Step 11, item 2:** the new `PROD_FRONTEND_ORIGIN` goes in a pull
+  request like any other change, not a push to `main`.
+- **What users notice:** the app moves to the domain. With `backend`,
+  the `pages.dev` address stops working for API calls and sign-in, so
+  tell the user before they merge.
 
 ## Limited network access
 

@@ -73,7 +73,9 @@ and a CI check so a missed config value can't pass unnoticed.
   - `SETUP.md` says in a line what users of a live app will notice
     when it's merged.
 - **Each `SETUP.md` gets one section, "Adding it to a live app"**,
-  near the top, opening with "Skip this during setup".
+  at the end (before "Limited network access"), opening with
+  "Skip this during setup". (Moved from the top while building it:
+  setup reads a file from the top, and this keeps it out of the way.)
   It says only what differs after setup: which playbook steps apply,
   what's already there to skip, and what users will notice, in a line.
   The existing steps' wording stays as it is,

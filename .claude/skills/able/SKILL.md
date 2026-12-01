@@ -162,9 +162,11 @@ When the user asks for a capability Able offers as a Module:
    the lines marked for that Module in Able's shared files (code, docs,
    workflows, `.github/deploy.env`), adapted as in step 5. `MODULE.md`
    also lists the npm packages to add and the edits markers can't show.
-   Give each of the Module's migrations (they have no number in Able) the
-   app's next number in `backend/migrations/`, keeping their name order
-   among themselves.
+<!-- able:begin postgres -->
+   A Module's database migrations have no number in Able: give each one
+   the next number after the app's own migrations, keeping their name
+   order among themselves.
+<!-- able:end -->
 4. Do the Module's `SETUP.md` with the user: its "Adding it to a live
    app" section first, then the sections it says apply, in order. Skip
    what this app already has, and follow the ground rules at the top of

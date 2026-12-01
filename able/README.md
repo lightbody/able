@@ -112,7 +112,7 @@ Most Modules will reach an app that's already in Production, through the
 every Module must work both ways. When you write or change one:
 
 - **Each `SETUP.md` has a section "Adding it to a live app",** near the
-  top, opening with "Skip this during setup". It says which playbook
+  end, opening with "Skip this during setup". It says which playbook
   steps apply, what the app may already have, and in a line what the
   app's users will notice once it's merged. Keep after-setup notes there,
   not mixed into the steps a new setup reads.
