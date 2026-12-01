@@ -151,6 +151,11 @@ jobs:
     name: Browser tests
     needs: deploy
     runs-on: ubuntu-latest
+    # Smoke runs against Production queue one after another, so two never
+    # act as the smoke user at once.
+    concurrency:
+      group: ${{ github.event_name == 'push' && 'smoke-production' || format('browser-tests-{0}', github.run_id) }}
+      cancel-in-progress: false
     permissions:
       contents: read
       pull-requests: write
@@ -171,7 +176,8 @@ jobs:
             wait_for="$PREVIEW_URL/version.json"
             # able:begin backend
             # The Preview's backend is deployed by preview.yml, alongside.
-            wait_for="$wait_for https://$FLY_BACKEND_APP-pr-$PR_NUMBER.fly.dev/health"
+            api_url="https://$FLY_BACKEND_APP-pr-$PR_NUMBER.fly.dev"
+            wait_for="$wait_for $api_url/health"
             # able:end
             smoke=false
           else
@@ -183,6 +189,7 @@ jobs:
             echo "BASE_URL=$base_url"
             echo "WAIT_FOR=$wait_for"
             echo "SMOKE=$smoke"
+            echo "E2E_API_URL=${api_url:-}"
           } >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/browser-tests
@@ -191,3 +198,5 @@ jobs:
           wait-for: ${{ env.WAIT_FOR }}
           smoke: ${{ env.SMOKE }}
           workos-api-key: ${{ secrets.WORKOS_API_KEY }} # able:only auth
+          smoke-user-email: ${{ secrets.SMOKE_USER_EMAIL }} # able:only auth
+          smoke-user-password: ${{ secrets.SMOKE_USER_PASSWORD }} # able:only auth

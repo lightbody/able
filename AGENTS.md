@@ -95,6 +95,10 @@ example apps get with `postgres`.
 - **Test Users** -- accounts that browser tests make for one run in the
   WorkOS Production environment, with `WORKOS_API_KEY`, sign in without
   the hosted page, and delete afterwards. See "Browser tests".
+- **Smoke User** -- an optional, long-lived real account the owner set up
+  by hand, which signed-in smoke tests use against Production.
+- **Datasets** -- named starting states a test can load for its own Test
+  User on a Preview (`backend/src/e2e/datasets.ts`).
 <!-- able:end -->
 - **Agent Environment** -- the Claude Code cloud environment for this app,
   named "My App" and used for nothing else. It holds the Claude Code Tokens.
@@ -217,6 +221,8 @@ asserts the SQL and params, like the existing `POST /live/:view` test.
   `GRAFANA_OTLP_TOKEN`, <!-- able:only observability -->
   `WORKOS_API_KEY` (browser tests' Test Users only), <!-- able:only auth -->
   and nothing else. See `SECRETS.md` for scopes and rotation.
+  The one exception is the optional Smoke User's sign-in, <!-- able:only auth -->
+  `SMOKE_USER_EMAIL` and `SMOKE_USER_PASSWORD`. <!-- able:only auth -->
 <!-- able:begin backend -->
 - `.github/actions/deploy-backend` deploys the backend, for Production and
   for each Preview. Each feature the backend uses has one step in it,
@@ -451,8 +457,16 @@ apply:
   in through the API (as WorkOS recommends: its hosted page has a human
   check), and deleted afterwards. The app itself has no bypass in any App
   Environment. The key is a CI Token only CI has, so signed-in tests run
-  only in CI: push, and read the run's report. They never run against
-  Production.
+  only in CI: push, and read the run's report. A `@smoke @signed-in` test
+  signs in as the Smoke User instead, wherever it runs, and must leave its
+  state as it found it.
+- **Datasets, not setup steps.** A signed-in test that needs a starting
+  state (an onboarded account, some records) names a dataset,
+  `test.use({ dataset: "…" })`, rather than clicking through setup. It
+  gets a fresh Test User with that dataset loaded, through
+  `POST /e2e/init/:dataset`, which exists only on Previews and only for
+  Test Users. A dataset is code in `backend/src/e2e/`, using the app's own
+  domain functions. A `@smoke` test never uses one.
 <!-- able:end -->
 - **Locate by role, label or text** (`getByRole`, `getByLabel`,
   `getByText`). `getByTestId` only where an element has no stable

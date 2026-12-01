@@ -17,8 +17,11 @@ export class AppError extends Error {
   static badRequest(code: string, detail?: Record<string, unknown>): AppError {
     return new AppError(400, code, detail);
   }
-  static notFound(): AppError {
-    return new AppError(404, "not_found");
+  static notFound(code = "not_found"): AppError {
+    return new AppError(404, code);
+  }
+  static forbidden(code: string): AppError {
+    return new AppError(403, code);
   }
   static unauthorized(message: string): AppError {
     return new AppError(401, message);

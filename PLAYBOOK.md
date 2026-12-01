@@ -79,6 +79,8 @@ instruction you give must work with that.
 | **Module** | One optional part of an app, with its own files, deploy steps and setup: `backend` (Fly), `auth` (WorkOS), `postgres` (Neon), `observability` (Grafana Cloud) and `custom-domain`. The user chooses them in step 1. See "Modules" below. | throughout |
 | **Baseline** | The permissions the Claude Code Tokens keep between tasks, listed in `SECRETS.md`. | step 12 |
 | **Test Users** | Accounts that browser tests make for one run in the WorkOS Production environment, already verified, sign in through WorkOS's API and delete afterwards. They need the CI Token `WORKOS_API_KEY`. Only with `auth`. | step 7 (`auth`'s part), step 10 |
+| **Smoke User** | An optional, long-lived real account in Production that the user sets up by hand, in a state they describe. Signed-in smoke tests sign in as it, with `SMOKE_USER_EMAIL` and `SMOKE_USER_PASSWORD`. Only with `auth`. | step 10 (`auth`'s part) |
+| **Datasets** | Named starting states a browser test loads for its own Test User on a Preview, through `POST /e2e/init/:dataset`: code in `backend/src/e2e/`. Only with `auth`. | after setup |
 | **Spec** | What one of the app's features does and why, with numbered criteria (`GREET-1`) that tests cite: `docs/specs/<feature>.md`, kept on `main`. | after setup |
 | **Plan** | How one pull request will build or change a feature: `docs/plans/<feature>.md`, the PR's first commit, approved before any code, and deleted before the PR is ready for review. Able's own work has Plans in `able/docs/plans/`. | after setup |
 

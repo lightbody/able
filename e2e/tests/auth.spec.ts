@@ -12,7 +12,7 @@ test("asks a signed-out visitor to sign in", { tag: ["@smoke", "@mobile"] }, asy
 // A user of its own: signing out ends a session, and the worker's shared
 // one has to outlive this test.
 test("Sign out ends the session", { tag: "@deployed" }, async ({ browser, baseURL }, testInfo) => {
-  const user = new TestUser(baseURL!, `sign-out-${testInfo.parallelIndex}`);
+  const user = TestUser.make(baseURL!, `sign-out-${testInfo.parallelIndex}`);
   try {
     const context = await browser.newContext({ storageState: await user.signIn() });
     const page = await context.newPage();

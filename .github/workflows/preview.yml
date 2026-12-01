@@ -58,6 +58,7 @@ jobs:
           # Preview-only: swap this for a real per-PR origin check once the
           # app sends credentialed requests.
           allowed-origin: '*'
+          e2e-datasets: "true" # able:only auth
           fly-api-token: ${{ secrets.FLY_API_TOKEN }}
           neon-branch: ${{ env.NEON_BRANCH }} # able:only postgres
           neon-api-key: ${{ secrets.NEON_API_KEY }} # able:only postgres

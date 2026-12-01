@@ -17,6 +17,9 @@ need to check a token, and later the database.
 - `backend/src/auth.ts`
 - `backend/src/context.ts`
 - `backend/src/routes/me.ts`
+- `backend/src/routes/e2e.ts`
+- `backend/src/e2e/datasets.ts`
+- `backend/test/e2e.test.ts`
 - `backend/test/auth.test.ts`
 - `backend/test/support/auth.ts`
 - `frontend/src/auth.tsx`

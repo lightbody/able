@@ -8,7 +8,11 @@ import { withSignIn } from "./support/sign-in"; // able:only auth
 
 export { expect } from "@playwright/test";
 
-let test = base;
-// Tests tagged @signed-in start signed in as a Test User. // able:only auth
+let test = base.extend<{ dataset: string | undefined }>({
+  // A named starting state for a test's own user: test.use({ dataset: "…" }).
+  // See the e2e skill, "Datasets".
+  dataset: [undefined, { option: true }],
+});
+// Tests tagged @signed-in start signed in. // able:only auth
 test = withSignIn(test); // able:only auth
 export { test };

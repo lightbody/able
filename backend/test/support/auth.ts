@@ -9,8 +9,8 @@ const KID = "test-key";
 
 export interface TestKeys {
   jwks: Map<string, KeyLike>;
-  /** A signed access token for the given user id. */
-  token(sub: string): Promise<string>;
+  /** A signed access token for the given user id, with any extra claims. */
+  token(sub: string, claims?: Record<string, unknown>): Promise<string>;
 }
 
 export async function mintKeys(): Promise<TestKeys> {
@@ -23,8 +23,8 @@ export async function mintKeys(): Promise<TestKeys> {
   jwks.set(KID, importedPublic as KeyLike);
   return {
     jwks,
-    token: (sub) =>
-      new SignJWT({})
+    token: (sub, claims = {}) =>
+      new SignJWT(claims)
         .setProtectedHeader({ alg: "RS256", kid: KID })
         .setSubject(sub)
         .setExpirationTime("10y")

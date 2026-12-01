@@ -29,6 +29,14 @@ inputs:
       make a test user per worker with it, and delete it after the run.
     required: false
     default: ""
+  smoke-user-email:
+    description: The smoke user's email (secret SMOKE_USER_EMAIL), for @smoke @signed-in tests
+    required: false
+    default: ""
+  smoke-user-password:
+    description: The smoke user's password (secret SMOKE_USER_PASSWORD)
+    required: false
+    default: ""
   # able:end
 
 runs:
@@ -79,6 +87,8 @@ runs:
         E2E_BASE_URL: ${{ inputs.base-url }}
         SMOKE: ${{ inputs.smoke }}
         WORKOS_API_KEY: ${{ inputs.workos-api-key }} # able:only auth
+        SMOKE_USER_EMAIL: ${{ inputs.smoke-user-email }} # able:only auth
+        SMOKE_USER_PASSWORD: ${{ inputs.smoke-user-password }} # able:only auth
       run: |
         args=()
         if [ "$SMOKE" = "true" ]; then args+=(--grep @smoke); fi

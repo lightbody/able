@@ -29,6 +29,45 @@ session. Signed-in tests never run against Production.
   a GitHub secret. It can manage every user in that environment (WorkOS
   has no narrower key), so only CI gets it.
 
+## 2026-12-01: Datasets for Test Users, and an optional Smoke User
+
+**Datasets.** A signed-in browser test can start from a named state,
+`test.use({ dataset: "…" })`, instead of clicking through setup. It gets a
+fresh Test User of its own, and `POST /e2e/init/:dataset` loads the
+dataset for it: code in `backend/src/e2e/`, run with the user's id, using
+the app's own domain functions. Three things keep the route to Test Users
+on Previews:
+- it exists only where `deploy-backend` sets `E2E_DATASETS=on`, which
+  `preview.yml` does and Production never does;
+- the caller's token must carry `urn:able:e2e: "true"`, which a WorkOS JWT
+  template copies from metadata that only `WORKOS_API_KEY` can set;
+- it seeds only the caller's own account.
+
+**Smoke User.** Smoke tests tagged `@signed-in` sign in as an optional,
+long-lived real account the owner sets up by hand, wherever they run.
+Without one, smoke tests stay signed-out.
+
+- **Why:** tests stop repeating onboarding and seeding, and Production can
+  get signed-in checks without seeding Production.
+- **Touches:**
+  - backend: `backend/src/routes/e2e.ts`, `backend/src/e2e/datasets.ts` and
+    `backend/test/e2e.test.ts` (new); `identify()` in `backend/src/auth.ts`;
+    marked lines in `server.ts`, `main.ts`, `deploy-backend` and `preview.yml`;
+    a `token(sub, claims)` option in `backend/test/support/auth.ts`
+  - tests: `e2e/support/sign-in.ts` (Test Users get metadata, plus datasets
+    and the Smoke User)
+  - CI: two more optional secrets passed to the browser-tests action, and a
+    `concurrency` group so smoke runs never overlap
+  - docs: `AGENTS.md`, `SECRETS.md` ("The smoke user") and the `e2e` skill
+- **Needs from you:**
+  - **The JWT template.** In the WorkOS dashboard (Production environment):
+    **Authentication → Features → JWT Template**. Add
+    `"urn:able:e2e": "{{ user.metadata.e2e || 'false' }}"`, merged into any
+    template already there. Real users' tokens just carry `"false"`.
+  - Optionally, a Smoke User: sign up on Production with a real inbox, set
+    the account up, and add `SMOKE_USER_EMAIL` and `SMOKE_USER_PASSWORD` as
+    GitHub secrets. `SETUP.md` step 10 walks through it.
+
 ## 2026-11-12: Sign-in lives in one place on each side
 
 The frontend's sign-in is one component, `<AuthGate>`, in

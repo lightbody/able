@@ -16,6 +16,8 @@ browser test, "Hello from the API!" appears.
 - **Touches:** `backend/src/routes/health.ts`, `backend/test/server.test.ts`,
   `.github/actions/deploy-backend/action.yml`, `.github/workflows/backend.yml`,
   `e2e/tests/hello.spec.ts` (new).
+- **Also:** `AppError.notFound()` takes an optional code, and there's an
+  `AppError.forbidden(code)` (`backend/src/errors.ts`).
 - **Needs from you:** nothing.
 
 ## 2026-11-12: One deploy step per feature

@@ -82,10 +82,34 @@ run, the session is ended and the user deleted.
   against Production, so they only ever touch a Preview's data. <!-- able:only postgres -->
 - **If one is left behind** (a run that was cancelled midway), it's an
   `e2e+…@example.com` user in the WorkOS dashboard's **Users**: delete it.
+- **Only they can load datasets.** Each is made with private metadata
+  `e2e: "true"`, which only the key can set. The WorkOS JWT template copies
+  it into the access token as `urn:able:e2e`, and `POST /e2e/init/:dataset`
+  refuses any token without it. That route also exists only on Previews.
 - **The key** can manage every user in the WorkOS Production
   environment, which is why only CI has it. Rotate it like any CI Token:
   make a new one in the WorkOS dashboard (**API Keys**), update the
   GitHub secret, then revoke the old one.
+
+## The smoke user
+
+Optional. Smoke tests run against Production after every deploy. Those
+tagged `@signed-in` sign in as the **smoke user**: a real account the
+owner made and set up by hand, in a state the tests rely on (described at
+the top of the smoke test files).
+
+| Secret | What it is |
+|---|---|
+| `SMOKE_USER_EMAIL` | The smoke user's email: a real inbox the owner controls. A secret so it isn't in the repo. |
+| `SMOKE_USER_PASSWORD` | Its password, from the owner's password manager. |
+
+- CI signs it in through WorkOS's API (with `WORKOS_API_KEY`), never by
+  typing the password into a page, so the password can't appear in a
+  report or a trace.
+- Nothing ever deletes it or resets its password: the owner can still
+  sign in as it to look, or to fix its state.
+- **To rotate the password:** change it while signed in as the smoke user
+  (or with "Forgot password"), then update `SMOKE_USER_PASSWORD`.
 
 <!-- able:end -->
 ## The Claude Code Tokens (the Agent Environment)

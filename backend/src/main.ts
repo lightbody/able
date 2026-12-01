@@ -53,7 +53,11 @@ async function main(): Promise<void> {
   const app = buildApp(
     ctx, // able:only auth
     allowedOrigin,
-    { logger: log },
+    {
+      logger: log,
+      // Browser tests' datasets: deploy-backend turns this on for Previews only.
+      e2eDatasets: process.env.E2E_DATASETS === "on", // able:only auth
+    },
   );
 
   // Dual-stack by default, required by Fly.io; overridable via HOST for

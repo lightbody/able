@@ -33,3 +33,19 @@ test("[GREET-2] can't add an empty greeting", { tag: ["@deployed", "@signed-in"]
   await input.fill("   ");
   await expect(page.getByRole("button", { name: "Add" })).toBeDisabled();
 });
+
+test.describe("starting from a dataset", () => {
+  // A fresh Test User of this test's own, with three greetings already
+  // posted (backend/src/e2e/greetings.ts), instead of typing them in.
+  test.use({ dataset: "greetings" });
+
+  test("[GREET-6] the feed lists greetings oldest first", { tag: ["@deployed", "@signed-in"] }, async ({ page }) => {
+    await page.goto("/");
+    const items = page.getByRole("listitem");
+    await expect(items.filter({ hasText: "Welcome back!" })).toBeVisible();
+    // The feed is shared, so other tests' greetings may sit in between.
+    const texts = await items.allTextContents();
+    const order = ["Good morning!", "Hello from the dataset!", "Welcome back!"].map((t) => texts.lastIndexOf(t));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+});

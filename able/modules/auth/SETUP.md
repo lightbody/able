@@ -135,6 +135,28 @@ It never goes in chat or a card. You can't read it back: the Preview's
 browser tests in step 10 prove it, since its signed-in tests pass only if
 the key works.
 
+**Part 5: the JWT template, so the backend can tell a Test User.** Tests
+can give their Test User a starting state through `POST /e2e/init/:dataset`
+(Previews only). The backend lets only Test Users use it, by a claim in
+their access token: Test Users are made with private metadata
+`e2e: "true"`, and a WorkOS **JWT template** copies it into every token.
+Explain that the template applies to every sign-in in the WorkOS
+Production environment, and that real users' tokens simply carry
+`"urn:able:e2e": "false"`. Then, still in the **Production** environment:
+**Authentication → Features → JWT Template**. If it's empty, paste this
+(from its own code block in your message) and save:
+
+```json
+{
+  "urn:able:e2e": "{{ user.metadata.e2e || 'false' }}"
+}
+```
+
+If a template is already there, add the `"urn:able:e2e"` line to it
+instead: there's one template per environment. Step 10's browser tests
+prove it: a test with a dataset fails with `not_a_test_user` if the claim
+is missing.
+
 ## Step 9: Check Production
 
 - `/hello` and `/me` on the backend, without a token, return 401.
@@ -154,6 +176,34 @@ default Sign-out URI is Production's. That's expected.
 The Preview's **Browser tests** check makes Test Users with
 `WORKOS_API_KEY`. If its signed-in tests fail with "WORKOS_API_KEY isn't
 set" or a WorkOS 401, the key is missing or wrong: redo step 7's Part 4.
+If a test with a dataset fails with `not_a_test_user`, the JWT template
+is missing its line: redo Part 5.
+
+**The smoke user (optional, offer it).** Smoke tests run against
+Production after every deploy. Signed out, they can only check the app is
+up. With a **smoke user**, they can also check signed-in screens. Explain
+it, and if the user wants one:
+
+1. They sign up on the Production Origin as a new user, with a real inbox
+   they control (a plus address works), and a password from their
+   password manager.
+2. They set the account up the way smoke tests should find it: whatever
+   onboarding the app has, and any data the tests will look at. Ask them
+   to describe it: that description is what the tests rely on.
+3. They describe the smoke tests they want: what a signed-in check of
+   Production should prove ("my chores page loads", "the wishlist shows
+   my three items").
+4. Two GitHub secrets, one at a time, as in step 6: `SMOKE_USER_EMAIL`,
+   then `SMOKE_USER_PASSWORD`. The email is a secret too, so it never
+   appears in the repo. Neither goes in chat.
+5. Write the tests they described, tagged `@smoke` and `@signed-in`, in a
+   pull request, with the account's state written down in a comment at
+   the top of the file. Smoke tests sign in as the smoke user wherever
+   they run, on Previews too (a Preview's database starts as a copy of
+   Production's). They should only read. One that changes anything must
+   undo it in a `finally`, so the next run finds the same state.
+
+Without a smoke user, smoke tests stay signed-out. That's fine.
 
 ## Limited network access
 

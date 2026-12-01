@@ -24,10 +24,46 @@ signs it in through WorkOS's API, and deletes it afterwards
 (`e2e/support/sign-in.ts`). Nothing automates WorkOS's hosted sign-in
 page: it asks a browser in CI to prove it's human. The key is a CI Token
 only CI has, so in a session signed-in tests can't run: push, and let CI
-run them. Never ask the user for the key, never add a sign-in bypass to
-the app, and never make a signed-in test `@smoke` (the fixture refuses:
-Production only gets signed-out tests). A test that needs its own
-session, such as one that signs out, makes its own `TestUser`.
+run them. Never ask the user for the key, and never add a sign-in bypass
+to the app. A test that needs its own session, such as one that signs
+out, makes its own (`TestUser.make`).
+
+A test tagged both `@smoke` and `@signed-in` signs in as the **Smoke
+User** instead: the real account the owner set up by hand
+(`SMOKE_USER_EMAIL` and `SMOKE_USER_PASSWORD`, `SECRETS.md`), wherever the
+test runs. The state that account is in is written at the top of the
+smoke test files. Rely only on that, and leave it as you found it: a
+smoke test that changes anything undoes it in a `finally`. If the app has
+no Smoke User yet, smoke tests stay signed-out.
+
+### Datasets
+
+A signed-in test that needs a starting state names a **dataset** instead
+of clicking through setup:
+
+```ts
+test.describe("with a family", () => {
+  test.use({ dataset: "family-with-kids" });
+  test("…", { tag: ["@deployed", "@signed-in"] }, async ({ page }) => { … });
+});
+```
+
+It gets a fresh Test User of its own, with the dataset loaded through
+`POST /e2e/init/:dataset` on the Preview's backend. The registry,
+`backend/src/e2e/datasets.ts`, lists each dataset with a one-line
+description: pick from it before writing a new one. A dataset is a
+function run in the backend with the Test User's id. Build it from the
+app's own domain functions, so seeded data follows the app's rules, and
+write SQL only where no function exists. Give each new one a backend
+test that loads it and checks what it made. People a dataset adds
+besides the Test User (a family's kids, say) are data only: nobody signs
+in as them. A test that must act as a second person makes a second
+`TestUser` and has it join through a dataset.
+
+The route exists only on Previews, and accepts only Test Users (a claim
+WorkOS's JWT template copies from their metadata). So a dataset can't
+run here, in Development or against Production, and a `@smoke` test
+never uses one.
 <!-- able:end -->
 
 In Claude Code cloud sessions, Chromium is preinstalled and
@@ -46,9 +82,9 @@ npm test --workspace=e2e -- tests/home.spec.ts --trace on  # one file, with a tr
 - **Tag it** (`test("…", { tag: ["@deployed"] }, …)`):
   - `@deployed`: needs something only a deployed app has, so it can't
     run on localhost.
-  - `@signed-in`: starts signed in as the worker's Test User. Always add `@deployed` with it, never `@smoke`. <!-- able:only auth -->
-  - `@smoke`: also runs against Production after each deploy. Only
-    read-only tests: never one that writes.
+  - `@signed-in`: starts signed in (see "Where they run"). Always add `@deployed` with it. <!-- able:only auth -->
+  - `@smoke`: also runs against Production after each deploy. It reads,
+    and anything it changes, it undoes.
   - `@mobile`: also runs at a phone's size (the `mobile` project).
 - **Cite the Spec.** A test that covers a criterion starts its title with
   it: `test("[NOTES-2] shows the author's name", …)`.
