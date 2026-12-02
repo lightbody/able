@@ -29,7 +29,14 @@ This Module makes it run by itself:
    and files new bugs as `from-telemetry` issues.
 
 It's one Claude Code **scheduled task** (formerly "routine"),
-fired by one GitHub Actions workflow in the repo.
+"My App Software Factory Trigger", with two triggers:
+- **a schedule**, a few times a day, which the owner tunes
+  to control token use. Each run catches up on all three jobs;
+- **its API trigger**, for work that shouldn't wait.
+  A scheduled task can't watch GitHub itself
+  (its own GitHub triggers allow one action each),
+  so a small workflow in the repo calls the API trigger
+  when a GitHub event matters.
 The owner still decides what gets built, approves each Plan,
 and merges. Nothing merges by itself.
 
@@ -47,7 +54,7 @@ GitHub event ──> .github/workflows/factory.yml
                        in the routine-fire-payload."
               repo: the app's · env: the Factory Environment
               auto-fix: on · connectors: none
-              schedule: the sweep's (with observability)
+              schedule: a few times a day (catch-up)
                          │
                          v
             .claude/skills/factory/SKILL.md
@@ -195,17 +202,17 @@ printed what they received, and two throwaway PRs (#57, #58).
 ### One task, one workflow
 
 - **The task** (the owner makes it once, in the form):
-  - name "My App factory";
+  - name "My App Software Factory Trigger";
   - the app's repository;
   - the Factory Environment;
   - prompt: "Follow the `factory` skill
     for the event in the routine-fire-payload.
-    With no payload, run its Telemetry sweep.";
-  - an API trigger, and with `observability`,
-    a schedule trigger for the sweep;
+    With no payload, run its catch-up.";
+  - a schedule trigger and an API trigger;
   - auto-fix on, no connectors.
 - **The workflow**, `.github/workflows/factory.yml`,
-  owned by the Module. Everything about which events fire,
+  owned by the Module, is only the API trigger's caller.
+  Everything about which events fire,
   and who may fire them, is in the repo, reviewed like code,
   and reaches apps through "pull latest Able".
 - **Config:** the task's ID in `.github/deploy.env`
@@ -225,7 +232,7 @@ never titles, bodies or comment text.
 |---|---|---|
 | `issues.labeled` | the label is `ready` | Build: start |
 | `pull_request` opened, reopened, ready_for_review, synchronize | not a draft; author is `OWNER`, `MEMBER` or `COLLABORATOR`; head is in this repo | Review |
-| schedule (on the task) | no payload | Telemetry sweep |
+| schedule (on the task) | no payload | Catch-up |
 
 - Everything else never reaches a run.
 - Only people with triage access can add a label,
@@ -289,13 +296,23 @@ never titles, bodies or comment text.
   (convert to draft, then ready), so the owner can ask for more.
   Decided in review: tentatively, to revisit after real use.
 
-### Telemetry sweep
+### Catch-up, on the schedule
 
 - On the task's schedule. Setup asks when,
-  in the owner's time zone.
+  in the owner's time zone, and explains that fewer runs
+  means fewer tokens.
   Default: weekdays at 8:07, 12:07 and 16:07
   (decided in review).
   Tasks run at most hourly.
+- Each run catches up on whatever an event missed
+  (a delayed or dropped workflow run, a token that expired):
+  - an open `ready` issue with no factory PR: Build starts it;
+  - a PR, not a draft, whose head has no review-agent review
+    (within Review's limit): Review reviews it;
+  - with `observability`, the Telemetry sweep below.
+- It stops early when there's nothing to do.
+
+### Telemetry sweep
 - It looks back to its previous run,
   and files an issue only for a problem
   no open or recently closed issue covers,
