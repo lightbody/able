@@ -37,6 +37,9 @@ It's one Claude Code **scheduled task** (formerly "routine"),
   (its own GitHub triggers allow one action each),
   so a small workflow in the repo calls the API trigger
   when a GitHub event matters.
+  Decided in review: keep the workflow, for fast turnaround
+  (Build and Review start within about a minute,
+  not at the next scheduled run).
 The owner still decides what gets built, approves each Plan,
 and merges. Nothing merges by itself.
 
