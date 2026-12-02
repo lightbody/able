@@ -327,7 +327,9 @@ never titles, bodies or comment text.
 - `AGENTS.md`'s Issues rule against filing on your own
   gets a marked exception for the sweep.
 
-### A Factory Environment with no deploy tokens
+### A Factory Environment: reads, and opens PRs
+
+Decided in review.
 
 - #37 says agent jobs get no deploy secrets.
   The Agent Environment holds the Claude Code Tokens
@@ -335,10 +337,47 @@ never titles, bodies or comment text.
 - It runs on a second cloud environment,
   the **Factory Environment** (a new Term),
   "My App factory", with Limited network access.
-  It holds only the Grafana Viewer token, for the sweep.
+  What it can do:
+  - read GitHub: issues, PRs, Actions runs and their logs,
+    through the session's own GitHub access
+    (the Factory Owner's, for the app's repository only);
+  - push `claude/…` branches and open and comment on PRs,
+    the same way;
+  - read the Grafana Stack, with its own Viewer token,
+    when the app has `observability`;
+  - install packages, so it can build and run tests.
+- What it can't: **no WorkOS, Fly, Neon or Cloudflare access
+  in any form**: no token, and none of their API hosts
+  (`api.workos.com`, `api.fly.io`, `api.machines.dev`,
+  `console.neon.tech`, `api.cloudflare.com`) on its allowlist.
   Previews and deploys stay in CI, as now.
-- Claude creates it with the environment tools,
-  which ask the owner to approve.
+  The skill says so, and that a missing permission is reported,
+  never worked around.
+- That gives up some useful flows,
+  such as reading production data while looking into a bug.
+  Worth it: a hijacked run has no direct path
+  to delete a Fly app or the Neon project, or read every WorkOS user,
+  without a PR, CI and git history.
+- Code-level attacks, a hijacked run pushing bad code,
+  are left to what already guards `main`:
+  - the skill never merges, and Auto mode refuses
+    a merge nobody asked for;
+  - the ruleset from PLAYBOOK step 10:
+    no PR merges until its Browser tests pass;
+  - a person merges every PR (#37: no auto-merge).
+  Requiring an approving review on `main` would also stop a merge,
+  but only works with a dedicated Factory Owner account:
+  GitHub won't let the lead approve PRs their own account opened.
+  `SETUP.md` offers it as an option for that case.
+  Merging by agents, such as for fixes of bugs seen in Production,
+  is a later decision, not this PR's.
+- Production data: none, for now.
+  A follow-up Able feature request, filed after this PR,
+  covers a read-only view of it for these agents,
+  only through Neon's anonymization.
+- Claude creates the environment with the environment tools,
+  which ask the owner to approve,
+  and asks for the Grafana token with `request_credential`.
 
 ### Budget and a record of spend
 
@@ -357,7 +396,8 @@ never titles, bodies or comment text.
 ### Setup, now or later
 
 1. Who the Factory Owner is, and what that means.
-2. Claude creates the Factory Environment (the owner approves).
+2. Claude creates the Factory Environment (the owner approves),
+   and asks for its Grafana token, if the app has `observability`.
 3. The owner creates the task in the form, field by field,
    **in a web browser** at claude.ai/code/routines
    (the iOS and iPad apps don't have these settings),
@@ -399,7 +439,8 @@ never titles, bodies or comment text.
   a marked line that `ready` starts Build.
 - `SECRETS.md`: `FACTORY_FIRE_TOKEN` (scope, rotation:
   regenerate in the task's form),
-  and the Factory Environment holding no deploy tokens.
+  and the Factory Environment: what it reaches, and that it holds
+  no WorkOS, Fly, Neon or Cloudflare access.
 - `README.md`: a marked paragraph on what runs by itself,
   as whom, and who it suits.
 - `PLAYBOOK.md`: Terms, the Modules list, step 1's suggestions.
@@ -441,15 +482,6 @@ never titles, bodies or comment text.
 
 ## Open questions
 
-2. A separate Factory Environment, or the Agent Environment?
-   Recommended: separate. It doesn't make a hijacked run safe:
-   anything it can merge, CI deploys with the CI Tokens.
-   What it removes is the direct, unreviewed path:
-   deleting Fly apps or the Neon project, or reading
-   every WorkOS user, with no PR, no CI and no git history.
-   The cost is one approval, plus one Grafana token
-   with `observability`.
-   Under discussion in review.
 4. Include Build in this PR,
    or start with Review and the sweep?
    Recommended: include it. It's the loop #37 describes.
