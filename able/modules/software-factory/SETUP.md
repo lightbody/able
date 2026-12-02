@@ -99,8 +99,9 @@ as a network secret for the stack's host:
    `Authorization: Bearer`, the form's default.
 
 Then check with `list_environments` that it exists, and with
-`get_environment` that its network matches. Don't move this session to
-it.
+`get_environment` that its network matches and that it holds no
+Cloudflare, Fly, Neon or WorkOS credentials: its only network secret is
+the Grafana one, if any. Don't move this session to it.
 
 **2. The task** (you). With `create_trigger`:
 
@@ -134,10 +135,11 @@ so the link is the way in.
 4. **Save changes**, and confirm the task shows the repo, the Factory
    Environment, both triggers and auto-fix.
 
-You can't see the repository or auto-fix from here (`get_trigger`
-shows only the triggers), so take the user's word for it: Step 10's
-first run is the real check. Then turn the task back on with
-`update_trigger` (`enabled: true`).
+Check with `get_trigger` that the API trigger exists: it shows
+`api_token_created_at` once a token was generated. You can't see the
+repository, the environment or auto-fix from here, so take the user's
+word for those: the first fired run is the real check. Then turn the
+task back on with `update_trigger` (`enabled: true`).
 
 The task's id is the `trig_…` in its link: record it as
 `FACTORY_TASK_ID` for `.github/deploy.env`.
@@ -177,6 +179,11 @@ The playbook's test pull request also starts Review: check
 the run posted a review with the `Review agent` footer, or nothing if it
 found nothing.
 
+A run reads the skills on the default branch, not the pull request's.
+So on the pull request that adds this Module to a live app, check only
+that the fire worked: its run has no `factory` skill to follow yet, and
+should say so and stop. The trial run below checks the rest.
+
 ## Done
 
 Tell the user, briefly, as well as the playbook's list:
@@ -198,18 +205,44 @@ Tell the user, briefly, as well as the playbook's list:
 
 Skip this during setup. When the `able` skill adds this Module to an app
 that's already in Production, do Step 1, Step 6 (all of it), then Step 10
-on the pull request's Preview, and Step 9 once it's merged.
+on the pull request's Preview (the fire only), and once it's merged,
+Step 9, the trial run below, and "Done".
 
 - **Step 6:** the Factory Environment, the task, or the secret may
-  already exist from an earlier try: check with `list_environments` and
-  `list_triggers`, ask the user about the secret (you can't read
-  GitHub secrets), and adopt what's there.
-  `FACTORY_TASK_ID` goes into `.github/deploy.env` in this Module's pull
-  request.
+  already exist from an earlier try. Ask the user, and check
+  `list_environments` for the Factory Environment's name and
+  `.github/deploy.env` for a `FACTORY_TASK_ID`. Don't browse
+  `list_triggers`: it shows every scheduled task on their account.
+  Adopt what's there: you can't read GitHub secrets, so take their word
+  for the secret.
+- **Order:** finish Step 6 before you push the pull request.
+  `FACTORY_TASK_ID` goes into `.github/deploy.env` in it, and while it's
+  empty, the deploy config check fails the pull request.
 - **Labels:** run the `issues` skill's "Make sure they exist" for
   `factory:working`.
 - **What users notice:** nothing. The factory works on the repo, not the
   app.
+
+### The trial run
+
+Once the Module's pull request is merged, check each procedure once,
+with the user:
+
+1. **Review:** open a small pull request with one deliberate slip that
+   the `review` skill should catch (a test that's skipped, say). Check
+   the run posted a `COMMENT` review with the `Review agent` footer
+   that names it. Close the pull request afterwards.
+2. **Build:** have the user file a throwaway issue (a one-line copy
+   change) and label it `ready`. Check a draft pull request with a Plan
+   appears. The user approves it with a review, and the run builds it.
+   They close or merge it, as they like.
+3. **Claims:** during each run, `factory:working` appears on the issue
+   or pull request and goes when the run ends, and
+   `claude/factory-claims` gets a claim and a release commit
+   (`git log origin/claude/factory-claims`).
+
+If any of these fails, read the run's session (its link is in
+`factory.yml`'s log) and fix the cause before the user relies on it.
 
 ## Limited network access
 

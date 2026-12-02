@@ -134,7 +134,9 @@ until then.
 
 ## 5. Apply what was taken
 
-Work on a new branch from the app's default branch.
+Work on a new branch from the app's default branch, with a name no
+earlier branch used (add the date, like `claude/able-2026-12-02`): a
+reused name brings up the old branch's CI runs and pull requests.
 
 - Replace Able's placeholders with this app's names: `My App` is the App
   Name (the title of `AGENTS.md`) and `myapp` is the App Handle

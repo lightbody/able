@@ -15,6 +15,16 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-02: "Pull latest Able" uses a fresh branch name
+
+The `able` skill now names its branch uniquely (with the date), so a
+pull doesn't reuse an earlier pull's branch name.
+
+- **Why:** a reused name brings up the old branch's CI runs and pull
+  requests next to the new one.
+- **Touches:** `.claude/skills/able/SKILL.md`.
+- **Needs from you:** nothing.
+
 ## 2026-12-02: A `review` skill, and the software factory
 
 A new core skill, `review`, for "review #14": it checks the pull request

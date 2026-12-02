@@ -22,6 +22,6 @@ deploy tokens. A person still merges every pull request.
   `AGENTS.md`, `README.md`, `SECRETS.md` and the `issues` and
   `spec-writing` skills.
 - **Needs from you:** everything in its `SETUP.md`'s "Adding it to a live
-  app": a Factory Environment and a Grafana token for it, the scheduled
+  app", including a trial run once it's merged: a Factory Environment and a Grafana token for it, the scheduled
   task (finished in a web browser), the `FACTORY_FIRE_TOKEN` secret, and
   the `factory:working` label.
