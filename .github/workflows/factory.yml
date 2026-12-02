@@ -45,6 +45,9 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Fire the task
+        # bash, so the step runs with pipefail: a refused fire (a rotated
+        # token, a wrong task id) fails the check instead of passing.
+        shell: bash
         env:
           TOKEN: ${{ secrets.FACTORY_FIRE_TOKEN }}
         run: |
@@ -80,4 +83,4 @@ jobs:
             -H "anthropic-beta: experimental-cc-routine-2026-04-01" \
             -H "anthropic-version: 2023-06-01" \
             -H "content-type: application/json" \
-            -d "$body" | jq -r '"Run: \(.claude_code_session_url)"'
+            -d "$body" | jq -er '"Run: \(.claude_code_session_url // error("no run link in the response"))"'

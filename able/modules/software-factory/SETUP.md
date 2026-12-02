@@ -35,11 +35,16 @@ it once the app is live. If they want it now, settle two things:
    write access, and its own Claude plan). Say plainly that it suits one
    person or a small team who trust each other: anyone who can label an
    issue `ready` or push a branch is steering an agent with the Factory
-   Owner's access. Able doesn't support agents under a bot identity with
+   Owner's access. Runs can also create, change and fire the Factory
+   Owner's scheduled tasks: the `factory` skill forbids it, but nothing
+   else stops it. Able doesn't support agents under a bot identity with
    their own Anthropic API key.
 2. **When catch-up runs.** Fewer runs use less of the plan. Suggest
-   weekdays at 8:07, 12:07 and 16:07 in the user's time zone, and ask
-   for that time zone.
+   weekdays at 10:07, 13:07 and 16:07 in the user's time zone, and ask
+   for that time zone. Move any time that lands between 6 and 9 AM
+   Pacific, when scheduled runs can be delayed.
+3. **Notifications.** The Factory Owner can get a push notification
+   when a run finishes. Ask if they want them (most do, at first).
 
 ## Step 6: The Factory Environment, the task, and its token
 
@@ -50,32 +55,48 @@ form at `https://claude.ai/code/routines`, with the settings from step 2
 
 **1. The Factory Environment** (the user, in the web UI). A second cloud
 environment for the factory's runs, so they never run on the Agent
-Environment and its deploy tokens. Give the settings, each in its own
-code block where they'll copy it:
+Environment and its deploy tokens. To make one: open
+`https://claude.ai/code`, tap the environment menu at the bottom of the
+prompt box, then **+ New environment**. Give each setting in its own
+code block, so it's easy to copy:
 
-- **Name:** `<App Name> factory`.
-- **Network access:** Limited, with package managers allowed.
-- **Allowed hosts** (only with `observability`): the Grafana Stack's host
-  (`<stack slug>.grafana.net`), `github.com` and
-  `release-assets.githubusercontent.com` (for `scripts/gcx`).
-- **Nothing else:** no Cloudflare, Fly, Neon or WorkOS hosts or secrets,
-  ever. GitHub needs nothing here: runs reach it through the session's
-  own access.
+- **Name:** `<App Name> Factory`.
+- **Network access:** the same as the Agent Environment's.
+  - **Full:** Full. Its hosts are reachable, but it holds no
+    credentials for them.
+  - **Limited:** Limited, with package managers allowed. Copy the Agent
+    Environment's allowed hosts, minus every Cloudflare, Fly, Neon and
+    WorkOS host. With `observability`, make sure the Grafana Stack's
+    host, `github.com` and `release-assets.githubusercontent.com` (for
+    `scripts/gcx`) are there.
+- **Nothing else:** no Cloudflare, Fly, Neon or WorkOS secrets, ever.
+  GitHub needs nothing here: runs reach it through the session's own
+  access.
 
 With `observability`, it also needs a **Grafana token** for the sweep,
 as a network secret for the stack's host:
 
 1. Open `https://<stack slug>.grafana.net/org/serviceaccounts` and tap
-   **Add service account**. **Display name:** `<App Handle>-factory`,
-   **Create**.
+   **Add service account**. **Display name:**
+
+   ```
+   <App Handle>-factory
+   ```
+
+   then **Create**.
 2. Change its role from **None** to **Viewer**, and tap **Update**
    (Grafana doesn't save a role change otherwise).
-3. **Add service account token**, name `<App Handle>-factory`, **No
+3. **Add service account token**, with the same name, **No
    expiration**, **Generate token**. It's shown once: copy it.
 4. In the Factory Environment's settings, add a network secret for the
-   host `<stack slug>.grafana.net` and paste the token as its value.
-   If the form asks how to send it: the `Authorization` header, as a
-   `Bearer` token.
+   host
+
+   ```
+   <stack slug>.grafana.net
+   ```
+
+   and paste the token as its value. Leave it sent as
+   `Authorization: Bearer`, the form's default.
 
 Then check with `list_environments` that it exists, and with
 `get_environment` that its network matches. Don't move this session to
@@ -89,7 +110,14 @@ it.
 - `prompt`: "Follow the `factory` skill for the event in the
   routine-fire-payload. With no payload, run its catch-up.";
 - `cron_expression`: the catch-up times from step 1, with `CRON_TZ`;
-- `create_new_session_on_fire`: true. Leave connectors out.
+- `create_new_session_on_fire`: true;
+- `notifications`: `{"push": true}`, or `{}` if they said no;
+- no `connectors` parameter at all: `[]` may be refused. The result
+  warns that runs have no connectors: that's expected, they need none.
+
+Its schedule is live as soon as it exists, before it has a repository,
+so turn it off straight away with `update_trigger` (`enabled: false`).
+You turn it back on after step 3.
 
 Give the user its link, `https://claude.ai/code/routines/<trigger id>`.
 A task you create is hidden in their list ("1 hidden scheduled task"),
@@ -101,24 +129,39 @@ so the link is the way in.
 2. **Auto-fix pull requests:** on. It lets Build's run wake when the
    owner reviews its pull request.
 3. **Triggers → Add → API.** Adding a trigger is also what turns
-   **Save changes** on. **Generate token**: it's shown once, so leave
-   that tab open for step 4.
+   **Save changes** on. **Generate token**: it's shown once, so copy it
+   and keep that tab open for step 4.
 4. **Save changes**, and confirm the task shows the repo, the Factory
    Environment, both triggers and auto-fix.
+
+You can't see the repository or auto-fix from here (`get_trigger`
+shows only the triggers), so take the user's word for it: Step 10's
+first run is the real check. Then turn the task back on with
+`update_trigger` (`enabled: true`).
 
 The task's id is the `trig_…` in its link: record it as
 `FACTORY_TASK_ID` for `.github/deploy.env`.
 
-**4. The CI Token** (the user), as in the playbook's step 6:
-**`FACTORY_FIRE_TOKEN`** at
-`https://github.com/<owner>/<repo>/settings/secrets/actions/new`, with
-the token from step 3.
+**4. The CI Token** (the user), as in the playbook's step 6, at
+`https://github.com/<owner>/<repo>/settings/secrets/actions/new`.
+The token from step 3 is on the clipboard, so **paste it into Secret
+first**. Then fill in the name, which copying would overwrite the
+token with:
+
+```
+FACTORY_FIRE_TOKEN
+```
+
+and **Add secret**. You can't read GitHub secrets from here: ask the
+user whether it's saved.
 
 **Optional, for a dedicated Factory Owner account:** a ruleset on the
 default branch that requires an approving review. It stops a factory run
 from merging even if something tricked it into trying. It doesn't work
 when the Factory Owner is the lead, since GitHub won't let them approve
-pull requests their own account opened.
+pull requests their own account opened. Keep it to the default branch:
+runs must be able to push `claude/factory-claims` and their own
+branches.
 
 ## Step 9: Check Production
 
@@ -146,7 +189,10 @@ Tell the user, briefly, as well as the playbook's list:
 - catch-up runs at the times they chose, and they can change them in the
   task's form, to use less of their plan;
 - runs use the Factory Owner's plan and its 5-hour and weekly limits;
-- a person still merges everything.
+- a person still merges everything;
+- a branch, `claude/factory-claims`, records which run is working on
+  what. Leave it out of any branch rule that blocks pushes; deleting it
+  is safe, and the next run makes it again.
 
 ## Adding it to a live app
 
@@ -155,8 +201,9 @@ that's already in Production, do Step 1, Step 6 (all of it), then Step 10
 on the pull request's Preview, and Step 9 once it's merged.
 
 - **Step 6:** the Factory Environment, the task, or the secret may
-  already exist from an earlier try: check with `list_environments`,
-  `list_triggers` and the user, and adopt what's there.
+  already exist from an earlier try: check with `list_environments` and
+  `list_triggers`, ask the user about the secret (you can't read
+  GitHub secrets), and adopt what's there.
   `FACTORY_TASK_ID` goes into `.github/deploy.env` in this Module's pull
   request.
 - **Labels:** run the `issues` skill's "Make sure they exist" for
@@ -166,5 +213,5 @@ on the pull request's Preview, and Step 9 once it's merged.
 
 ## Limited network access
 
-Nothing for the Agent Environment. The Factory Environment's allowlist
-is in Step 6.
+Nothing for the Agent Environment. The Factory Environment copies its
+allowlist, minus the deploy services' hosts: see Step 6.

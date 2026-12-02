@@ -122,7 +122,7 @@ example apps get with `postgres`.
   software factory's scheduled task. Every factory run acts through their
   GitHub account and uses their Claude plan.
 - **Factory Environment** -- the cloud environment factory runs use,
-  "My App factory": it reads GitHub and opens pull requests, and holds
+  "My App Factory": it reads GitHub and opens pull requests, and holds
   none of the Claude Code Tokens (`SECRETS.md`, "The Factory Environment").
 <!-- able:end -->
 

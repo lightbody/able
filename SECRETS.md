@@ -202,7 +202,7 @@ secret: it ships in the frontend bundle.
 ## The Factory Environment
 
 The software factory's runs use their own cloud environment, "My App
-factory", never the Agent Environment, so they hold none of the Claude
+Factory", never the Agent Environment, so they hold none of the Claude
 Code Tokens. It has:
 
 - the session's own GitHub access, as the Factory Owner, for this repo:
@@ -214,12 +214,21 @@ Code Tokens. It has:
   added. Rotate it like the Claude Code Token, in the Factory
   Environment's settings;
 <!-- able:end -->
-- package registries, to build and test.
+- the same network access as the Agent Environment: Full, or Limited
+  with its allowlist minus the hosts of the services the app runs on.
 
-**It has no access to the services the app runs on, in any form:** none
-of the Claude Code Tokens, and none of their hosts on its allowlist. Keep it that way: a run
-that could be misled by text in an issue or a pull request then has no
-direct path to Production, only a pull request that a person merges.
+**It has no credentials for the services the app runs on, in any
+form:** none of the Claude Code Tokens. With Limited access, their hosts
+aren't on its allowlist either; with Full, they're reachable, but with
+no credentials to use. Keep it that way: a run that could be misled
+by text in an issue or a pull request then has no direct path to
+Production, only a pull request that a person merges.
+
+**Runs can manage the Factory Owner's scheduled tasks.** Every cloud
+session gets the tools to create, change, fire and delete them, and a
+scheduled task's form can't take them away. The `factory` skill
+forbids it, and that rule is the only guard. It's one more reason the
+factory suits people who trust each other.
 
 <!-- able:end -->
 ## Rotating a CI Token

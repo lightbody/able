@@ -83,7 +83,7 @@ instruction you give must work with that.
 | **Datasets** | Named starting states a browser test loads for its own Test User on a Preview, through `POST /e2e/init/:dataset`: code in `backend/src/e2e/`. Only with `auth`. | after setup |
 | **Spec** | What one of the app's features does and why, with numbered criteria (`GREET-1`) that tests cite: `docs/specs/<feature>.md`, kept on `main`. | after setup |
 | **Factory Owner** | The one person whose claude.ai account owns the `software-factory` Module's scheduled task, "<App Name> Software Factory Trigger". Every factory run acts through their GitHub account and uses their Claude plan. Recommended: the app's lead; a coworker or a dedicated account also works. | step 1 (`software-factory`'s part), step 6 |
-| **Factory Environment** | The cloud environment factory runs use, "<App Name> factory": it reads GitHub and the Grafana Stack and opens pull requests, and has no Cloudflare, Fly, Neon or WorkOS access. Never the Agent Environment. | step 6 (`software-factory`'s part) |
+| **Factory Environment** | The cloud environment factory runs use, "<App Name> Factory": it reads GitHub and the Grafana Stack and opens pull requests, and has no Cloudflare, Fly, Neon or WorkOS access. Never the Agent Environment. | step 6 (`software-factory`'s part) |
 | **Plan** | How one pull request will build or change a feature: `docs/plans/<feature>.md`, the PR's first commit, approved before any code, and deleted before the PR is ready for review. Able's own work has Plans in `able/docs/plans/`. | after setup |
 
 Two words from the services mean something else, so always qualify them:
