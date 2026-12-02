@@ -133,9 +133,20 @@ printed what they received, and two throwaway PRs (#57, #58).
   "lightbody/able is not in this session's authorized repository set".
 - So the owner creates the task in the form (below).
   It's visible, and it has the repo.
-- "Auto-fix pull requests" (on by default) watches CI
+- Editing the Claude-made probe task in the form didn't work:
+  the owner changed the repository and auto-fix,
+  but **Save changes** stayed greyed out.
+  An earlier edit to the first probe task had saved.
+  Another reason for the owner to create the task.
+- **The form is only on claude.ai in a web browser**
+  (claude.ai/code/routines).
+  The iOS and iPad apps don't offer these settings,
+  so setup tells the owner to use a browser for this step.
+- "Auto-fix pull requests" watches CI
   and review comments on PRs the task opens,
   and lets Claude push fixes.
+  The Claude-made task's runs reported it on
+  (`autofix_on_pr_create: true`), while its form showed it off.
   Whether it wakes the run on an approving review is untested
   (the probe that would show it couldn't push; see Q8).
 - The fire token is shown once, in the task's form.
@@ -301,6 +312,8 @@ never titles, bodies or comment text.
 1. Who the Factory Owner is, and what that means.
 2. Claude creates the Factory Environment (the owner approves).
 3. The owner creates the task in the form, field by field,
+   **in a web browser** at claude.ai/code/routines
+   (the iOS and iPad apps don't have these settings),
    generates its token,
    and tells Claude the fire URL (not secret).
 4. The owner adds the token as `FACTORY_FIRE_TOKEN`
