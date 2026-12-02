@@ -6,7 +6,7 @@ name: Factory probe
 
 on:
   pull_request:
-    types: [opened, reopened, ready_for_review, converted_to_draft, synchronize, labeled]
+    types: [opened, reopened, closed, ready_for_review, converted_to_draft, synchronize, labeled]
   pull_request_review:
     types: [submitted]
 
