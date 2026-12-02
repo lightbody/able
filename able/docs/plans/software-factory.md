@@ -81,15 +81,20 @@ printed what they received, and two throwaway PRs (#57, #58).
   The prompt has to say to read it.
   No `CCR_TRIGGER_*` variables on API fires.
 - Tested and working: `pull_request` opened (draft),
-  converted to draft, synchronize, labeled;
+  ready_for_review, converted to draft, synchronize, labeled;
   `pull_request_review` submitted (a comment review),
   with `review_state` and the reviewer's association.
+- `closed` and `reopened` on #58 started no run
+  within a few minutes. The factory doesn't need `closed`;
+  `reopened` should be checked again when building.
 - Events made by Claude sessions start workflows too:
   a `git push`, a label added through the API,
-  and converting to draft through the API all fired.
+  and marking ready or draft through the API all fired.
   So Build marking its own PR ready will start Review.
-- GitHub Actions took from seconds to about 3½ minutes
-  to start a run after the event.
+- GitHub Actions took from 8 seconds to about 6 minutes
+  to start a run after the event,
+  so a run can arrive after a later event on the same PR.
+  The skill reads the PR's current state, not the payload's.
 - Fork PRs get no secrets, so they can't fire.
   The workflow also checks the head repo, so they don't try.
 - Not testable from a branch: `issues` and `issue_comment`
