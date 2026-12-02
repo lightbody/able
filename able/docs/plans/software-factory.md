@@ -147,8 +147,22 @@ printed what they received, and two throwaway PRs (#57, #58).
   and lets Claude push fixes.
   The Claude-made task's runs reported it on
   (`autofix_on_pr_create: true`), while its form showed it off.
-  Whether it wakes the run on an approving review is untested
-  (the probe that would show it couldn't push; see Q8).
+- Tested on a throwaway PR (#61) that a task's run opened:
+  - Opening the PR **subscribed the run to it automatically**.
+  - A comment review saying "Approved" **woke the idle run
+    6 seconds later**, with the reviewer, their association
+    (`OWNER`), the review's state (`commented`) and its text.
+    The run has to read the text: the state isn't `approved`.
+  - A plain PR comment did **not** wake it
+    (nothing after several minutes).
+- So approving a Plan needs no workflow event:
+  the owner submits a review, and the run that opened the PR
+  wakes and builds.
+- Editing a task in the form: **Save changes** stays greyed out
+  until a trigger changes. Adding an API trigger
+  (without generating a token) was enough.
+  A schedule of "Manual" can't be chosen again
+  once changed to something else.
 - The fire token is shown once, in the task's form.
   The fire URL contains the task's ID, which isn't secret.
 
@@ -211,8 +225,6 @@ never titles, bodies or comment text.
 |---|---|---|
 | `issues.labeled` | the label is `ready` | Build: start |
 | `pull_request` opened, reopened, ready_for_review, synchronize | not a draft; author is `OWNER`, `MEMBER` or `COLLABORATOR`; head is in this repo | Review |
-| `pull_request_review.submitted` | state `approved` or a comment review from `OWNER`/`MEMBER`/`COLLABORATOR`; head branch is a factory branch (`claude/factory-…`) | Build: continue (see Q8) |
-| `issue_comment.created` | on a PR; from `OWNER`/`MEMBER`/`COLLABORATOR`; the PR's head is a factory branch (the workflow looks it up with its `GITHUB_TOKEN`, `pull-requests: read`) | Build: continue (see Q8) |
 | schedule (on the task) | no payload | Telemetry sweep |
 
 - Everything else never reaches a run.
@@ -240,10 +252,19 @@ never titles, bodies or comment text.
   a branch `claude/factory-<issue>-<slug>`,
   a draft PR with a Spec and/or Plan, `Refs #<issue>`,
   questions as line comments in one review.
-- **Continue** (the owner approves the Plan):
-  build in the same PR, run the tests,
-  mark it ready, which starts Review.
-- Auto-fix watches its PR's CI and review comments.
+- **Continue:** auto-fix keeps the run subscribed to its PR.
+  When the owner approves the Plan **with a review**
+  (on their own PR, a comment review saying so),
+  the run wakes, builds in the same PR, runs the tests,
+  and marks it ready, which starts Review.
+  CI failures and review comments wake it the same way.
+- A plain PR comment doesn't wake it,
+  so `SETUP.md`, the skill and the Plan PR's own description
+  tell the owner to approve with a review.
+- If the run has ended by then, the owner removes `ready`
+  from the issue and adds it again.
+  The new run finds the draft PR, sees the approving review,
+  and carries on.
 
 ### Review
 
@@ -410,13 +431,3 @@ never titles, bodies or comment text.
 7. Which app to try it on before merge?
    Recommended: a throwaway app made from this branch,
    with `observability`, deleted afterwards.
-8. How does the owner's Plan approval reach Build?
-   Recommended: the workflow fires Build on an approving review,
-   or a comment review from the owner, on a factory branch
-   (a solo Factory Owner can't approve their own PR on GitHub),
-   and auto-fix handles the rest
-   (CI and review comments on its PR).
-   To settle before building:
-   does auto-fix also wake the run on an approval?
-   If it does, firing Build too would double the work,
-   and the workflow should leave approvals to auto-fix.
