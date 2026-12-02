@@ -256,6 +256,8 @@ never titles, bodies or comment text.
 
 ### Build
 
+Decided in review: in this PR.
+
 - **Start** (`ready` added): check the label was added
   by someone with triage access and no factory PR exists for it.
   Then follow `spec-writing`:
@@ -381,6 +383,8 @@ Decided in review.
 
 ### Budget and a record of spend
 
+Decided in review: no budget mechanism in this PR.
+
 - Runs use the Factory Owner's plan; nothing caps one run.
   The controls:
   - the workflow's filters, so most events never fire;
@@ -389,9 +393,32 @@ Decided in review.
   - the sweep's schedule, and its early stop;
   - 30 API fires an hour per task,
     and the plan's own limits.
-- The record: the task's run history on claude.ai/code,
+- What testing showed about usage data:
+  - Each session's transcript records its tokens by model,
+    its turns, and a list-price cost
+    (the auto-fix probe: $0.50 over three wake-ups).
+  - It also records the plan's usage:
+    the share used of the 5-hour and 7-day windows,
+    and when each resets.
+    That's the whole account's, not the factory's.
+  - A fired run can't read either:
+    it has no tool to read sessions' transcripts.
+    An owner's interactive session can.
+- So, in this PR, the record: the task's run history on claude.ai/code,
   each run's link in its workflow log,
   and the plan's usage page. `SETUP.md` links them.
+- Proposed, small: the skill's "Spend" section, for an
+  interactive session when the owner asks what the factory costs.
+  It reads run links from the workflow's logs,
+  sums each run's cost and tokens from its transcript,
+  and reports the plan's current 5-hour and 7-day usage.
+  Nothing is stored.
+- Later, not this PR: a Grafana metric of factory spend,
+  or a run that stops when the plan is nearly used.
+  The first needs a write token for telemetry,
+  which the Factory Environment doesn't have;
+  the second needs a run to see its plan's usage,
+  which it can't today.
 
 ### Setup, now or later
 
@@ -482,11 +509,5 @@ Decided in review.
 
 ## Open questions
 
-4. Include Build in this PR,
-   or start with Review and the sweep?
-   Recommended: include it. It's the loop #37 describes.
-6. #37 asks for a budget per run and per month.
-   Nothing caps a run's cost.
-   Recommended: accept the plan's limits as the budget,
-   with the workflow's filters and the limits above,
-   and the run history and usage page as the record.
+None left: Q1 was answered in chat, Q8 by testing,
+and Q2 to Q7 in review.
