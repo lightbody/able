@@ -1,0 +1,53 @@
+# Temporary probe for the software-factory Plan (PR #57).
+# Fires a Claude Code scheduled task through its API trigger on pull
+# request and review events, sending only structured fields (no titles,
+# bodies or comment text). Deleted before the PR is ready for review.
+name: Factory probe
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, converted_to_draft, synchronize, labeled]
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  fire:
+    runs-on: ubuntu-latest
+    # Fork PRs get no secrets, so they can't fire; skip them outright.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Fire the task
+        env:
+          TOKEN: ${{ secrets.FACTORY_FIRE_TOKEN }}
+          TRIGGER_ID: trig_01YRv7SULtToT4ovMt4Mm9s1
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::FACTORY_FIRE_TOKEN is not set; nothing fired."
+            exit 0
+          fi
+          text=$(jq -c '{
+            event: env.GITHUB_EVENT_NAME,
+            action: .action,
+            repo: .repository.full_name,
+            pr: .pull_request.number,
+            draft: .pull_request.draft,
+            head_sha: .pull_request.head.sha,
+            head_ref: .pull_request.head.ref,
+            pr_author: .pull_request.user.login,
+            pr_author_association: .pull_request.author_association,
+            sender: .sender.login,
+            label: .label.name,
+            review_state: .review.state,
+            review_author_association: .review.author_association
+          } | with_entries(select(.value != null))' "$GITHUB_EVENT_PATH")
+          echo "Sending: $text"
+          body=$(jq -n --arg text "$text" '{text: $text}')
+          curl -sS --fail-with-body -X POST \
+            "https://api.anthropic.com/v1/claude_code/routines/$TRIGGER_ID/fire" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "anthropic-beta: experimental-cc-routine-2026-04-01" \
+            -H "anthropic-version: 2023-06-01" \
+            -H "content-type: application/json" \
+            -d "$body" | jq '{claude_code_session_url}'
