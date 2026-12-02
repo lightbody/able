@@ -413,8 +413,8 @@ Decided in review: no budget mechanism in this PR.
   sums each run's cost and tokens from its transcript,
   and reports the plan's current 5-hour and 7-day usage.
   Nothing is stored.
-- Later, not this PR: a Grafana metric of factory spend,
-  or a run that stops when the plan is nearly used.
+- Later, not this PR: a Grafana metric of factory spend (#62),
+  or a run that stops when the plan is nearly used (#63).
   The first needs a write token for telemetry,
   which the Factory Environment doesn't have;
   the second needs a run to see its plan's usage,
