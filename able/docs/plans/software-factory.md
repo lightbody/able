@@ -283,12 +283,18 @@ never titles, bodies or comment text.
   and each push starts Review again.
   So Review posts nothing when it finds nothing new,
   and stops after three reviews of one PR.
+  Three is one number in the skill, easy to change.
+  Review's last one says it's the last,
+  and the count starts again when the PR is marked ready again
+  (convert to draft, then ready), so the owner can ask for more.
+  Decided in review: tentatively, to revisit after real use.
 
 ### Telemetry sweep
 
 - On the task's schedule. Setup asks when,
   in the owner's time zone.
-  Default: weekdays at 8:07, 12:07 and 16:07.
+  Default: weekdays at 8:07, 12:07 and 16:07
+  (decided in review).
   Tasks run at most hourly.
 - It looks back to its previous run,
   and files an issue only for a problem
@@ -395,8 +401,12 @@ never titles, bodies or comment text.
   plus what `able/combinations.mjs` adds for the
   `software-factory,observability` marker.
 - `actionlint` on the workflow, if it installs.
-- By hand, on a test app made from this branch
-  (Able's own `deploy.env` is empty, so nothing deploys here):
+- By hand, on `lightbody/family-hub`, a live app,
+  after this PR merges (decided in review).
+  Able's own `deploy.env` is empty, so nothing deploys here.
+  The owner pulls the latest Able into it
+  and adds the Module through "Adding a Module",
+  and fixes found there come back to Able as follow-up PRs:
   - label an issue `ready`: a draft PR with a Plan appears;
   - approve the Plan: it gets built and marked ready;
   - Review comments once, then once more after a push,
@@ -405,29 +415,26 @@ never titles, bodies or comment text.
     no run at all (the workflow log says skipped);
   - "Run now" on the task: the sweep reads telemetry,
     and files nothing when nothing's new.
-- The PR description records each run's link.
+- The PR description records each run's link
+  from the tests that need no app: lint, checks,
+  and the workflow's filters on this repo.
 
 ## Open questions
 
 2. A separate Factory Environment, or the Agent Environment?
-   Recommended: separate, so runs no one is watching
-   hold no deploy tokens (#37's must-have).
-3. When does Review run?
-   Recommended: opened, reopened or marked ready,
-   and each push while not a draft,
-   only new commits, at most three times a PR.
-   Alternatives: only when marked ready; or no limit.
+   Recommended: separate. It doesn't make a hijacked run safe:
+   anything it can merge, CI deploys with the CI Tokens.
+   What it removes is the direct, unreviewed path:
+   deleting Fly apps or the Neon project, or reading
+   every WorkOS user, with no PR, no CI and no git history.
+   The cost is one approval, plus one Grafana token
+   with `observability`.
+   Under discussion in review.
 4. Include Build in this PR,
    or start with Review and the sweep?
    Recommended: include it. It's the loop #37 describes.
-5. The sweep's default schedule.
-   Recommended: weekdays at 8:07, 12:07 and 16:07,
-   the owner's time.
 6. #37 asks for a budget per run and per month.
    Nothing caps a run's cost.
    Recommended: accept the plan's limits as the budget,
    with the workflow's filters and the limits above,
    and the run history and usage page as the record.
-7. Which app to try it on before merge?
-   Recommended: a throwaway app made from this branch,
-   with `observability`, deleted afterwards.
