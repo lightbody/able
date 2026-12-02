@@ -97,10 +97,19 @@ printed what they received, and two throwaway PRs (#57, #58).
   The skill reads the PR's current state, not the payload's.
 - Fork PRs get no secrets, so they can't fire.
   The workflow also checks the head repo, so they don't try.
-- Not testable from a branch: `issues` and `issue_comment`
-  workflows only run from the default branch.
-  Pushing a probe workflow to `main` was blocked in this session,
-  so the Build trigger (`issues.labeled`) is untested.
+- `issues` and `issue_comment` workflows only run
+  from the default branch, so their probe went in through #59.
+  Tested and working on a throwaway issue (#60):
+  opened, labeled, unlabeled, a comment on the issue,
+  and a comment on a PR.
+  - `labeled` and `unlabeled` name the one label changed
+    (`label`), as well as all the issue's labels.
+  - The sender and the issue's and comment's author associations
+    are in the event. The sender's own association isn't,
+    but only people with triage access can change a label.
+  - A comment on a PR arrives as `issue_comment`
+    with `issue.pull_request` set,
+    so "a comment saying so" can approve a Plan.
 
 **The run itself:**
 
@@ -192,6 +201,7 @@ never titles, bodies or comment text.
 | `issues.labeled` | the label is `ready` | Build: start |
 | `pull_request` opened, reopened, ready_for_review, synchronize | not a draft; author is `OWNER`, `MEMBER` or `COLLABORATOR`; head is in this repo | Review |
 | `pull_request_review.submitted` | state `approved` or a comment review from `OWNER`/`MEMBER`/`COLLABORATOR`; head branch is a factory branch (`claude/factory-…`) | Build: continue (see Q8) |
+| `issue_comment.created` | on a PR; from `OWNER`/`MEMBER`/`COLLABORATOR`; the PR's head is a factory branch (the workflow looks it up with its `GITHUB_TOKEN`, `pull-requests: read`) | Build: continue (see Q8) |
 | schedule (on the task) | no payload | Telemetry sweep |
 
 - Everything else never reaches a run.
