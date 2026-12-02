@@ -25,8 +25,13 @@ This Module makes it run by itself:
    A fresh session reviews it and posts line comments.
 3. **Telemetry sweep** (only with `observability`).
    On a schedule the owner picks,
-   a session reads recent telemetry
+   a session follows the `health-check` skill
    and files new bugs as `from-telemetry` issues.
+
+Two new skills that are useful without the factory,
+and that the factory follows (decided in review):
+`review` (core) and `health-check` (`observability`).
+Both start skinny and grow after this PR lands (#64).
 
 It's one Claude Code **scheduled task** (formerly "routine"),
 "My App Software Factory Trigger", with two triggers:
@@ -61,7 +66,11 @@ GitHub event ──> .github/workflows/factory.yml
                          │
                          v
             .claude/skills/factory/SKILL.md
-              Build · Review · Telemetry sweep
+              claims · Build · Review · Telemetry sweep
+                │            │            │
+                │      skills/review  skills/health-check
+                v
+            .claude/skills/spec-writing (Build's Spec and Plan)
 ```
 
 ## What testing showed
@@ -129,9 +138,9 @@ printed what they received, and two throwaway PRs (#57, #58).
 - It runs in Auto mode, with read-only memory.
 - It has the scheduled-task tools (create, update, delete, fire).
   The skill must never use them.
-- A run that does almost nothing costs about $0.17 at list price
-  (about 40k tokens of context, mostly cached).
-  So most events must stop in the workflow, not in a run.
+- Even a run that does almost nothing loads about 40k tokens
+  of context, so most events must stop in the workflow,
+  not in a run.
 
 **Making the task:**
 
@@ -141,13 +150,12 @@ printed what they received, and two throwaway PRs (#57, #58).
   and has **no repository**, which Claude can't set.
   Its runs couldn't push:
   "lightbody/able is not in this session's authorized repository set".
-- So the owner creates the task in the form (below).
-  It's visible, and it has the repo.
-- Editing the Claude-made probe task in the form didn't work:
-  the owner changed the repository and auto-fix,
-  but **Save changes** stayed greyed out.
-  An earlier edit to the first probe task had saved.
-  Another reason for the owner to create the task.
+- The owner can finish it in the form, at its own link,
+  `https://claude.ai/code/routines/<task id>`:
+  that's how the auto-fix probe got its repository.
+- Editing the Claude-made probe task in the form:
+  **Save changes** stayed greyed out at first
+  (see the quirk below).
 - **The form is only on claude.ai in a web browser**
   (claude.ai/code/routines).
   The iOS and iPad apps don't offer these settings,
@@ -204,15 +212,22 @@ printed what they received, and two throwaway PRs (#57, #58).
 
 ### One task, one workflow
 
-- **The task** (the owner makes it once, in the form):
-  - name "My App Software Factory Trigger";
-  - the app's repository;
-  - the Factory Environment;
-  - prompt: "Follow the `factory` skill
+- **The task**, made once (decided in review):
+  - Claude creates it with its tools,
+    on the Factory Environment, which the owner made first:
+    name "My App Software Factory Trigger";
+    prompt: "Follow the `factory` skill
     for the event in the routine-fire-payload.
     With no payload, run its catch-up.";
-  - a schedule trigger and an API trigger;
-  - auto-fix on, no connectors.
+    the schedule; no connectors.
+  - The owner finishes it in the form, at its link:
+    the app's repository, auto-fix on,
+    and an API trigger, whose token they generate.
+  - The environment comes first because
+    `create_trigger` otherwise attaches the task to the
+    calling session's, the Agent Environment,
+    which holds the deploy tokens.
+    A scheduled run could fire there before it was moved.
 - **The workflow**, `.github/workflows/factory.yml`,
   owned by the Module, is only the API trigger's caller.
   Everything about which events fire,
@@ -250,9 +265,41 @@ never titles, bodies or comment text.
 - `.claude/skills/factory/SKILL.md`, owned by the Module:
   shared rules first (who it runs as, trust, never merge,
   never touch scheduled tasks, staying quiet, the footer),
-  then *Build*, *Review* and *Telemetry sweep*.
+  then *Claims*, *Build*, *Review* and *Telemetry sweep*.
 - Each procedure opens with its checks,
   and the run ends at the first that fails, saying why in a line.
+- In its own docs and in setup, cost is described against
+  the Factory Owner's plan: runs use its quota,
+  so they can use up the 5-hour and weekly limits faster,
+  and cost extra if usage credits are on.
+  No token counts or dollars (decided in review).
+
+### Claims: one run per issue or PR
+
+Decided in review. Runs can overlap:
+an event run and catch-up, or two pushes close together.
+
+- **A visible claim:** the label `factory:working`
+  on the issue or PR while a run works on it.
+  A run that finds it gives way,
+  and a run removes it when it ends.
+  A claim older than 2 hours (a number in the skill) is stale,
+  so a crashed run can't block things for good.
+- **A tie-break GitHub enforces:** a label can't settle a true tie
+  (adding one twice doesn't fail, and every run
+  acts as the same user). Creating a ref that exists does fail.
+  - Build's branch is fixed, `claude/factory-<issue>`,
+    and creating it is Build's claim.
+  - Review creates a short-lived claim ref for the PR
+    and deletes it when it ends.
+    To probe when building: that the API accepts it,
+    and that the ruleset doesn't get in the way.
+    If not, Review relies on the label alone.
+  - The run that's refused stops.
+- **In the workflow:** a `concurrency` group per issue or PR,
+  so a burst of pushes sends one fire.
+- **Catch-up gives way:** it skips anything claimed,
+  or anything the factory touched in the last 30 minutes.
 
 ### Build
 
@@ -260,8 +307,8 @@ Decided in review: in this PR.
 
 - **Start** (`ready` added): check the label was added
   by someone with triage access and no factory PR exists for it.
-  Then follow `spec-writing`:
-  a branch `claude/factory-<issue>-<slug>`,
+  Then claim it, and follow `spec-writing`:
+  a branch `claude/factory-<issue>`,
   a draft PR with a Spec and/or Plan, `Refs #<issue>`,
   questions as line comments in one review.
 - **Continue:** auto-fix keeps the run subscribed to its PR.
@@ -280,6 +327,7 @@ Decided in review: in this PR.
 
 ### Review
 
+- Follow the `review` skill; what's here is only the factory's part.
 - Check out the PR's head.
   On a push, look only at commits since its last review,
   and skip a push that changes only docs.
@@ -301,6 +349,28 @@ Decided in review: in this PR.
   (convert to draft, then ready), so the owner can ask for more.
   Decided in review: tentatively, to revisit after real use.
 
+### The `review` skill (core)
+
+Decided in review: core, not gated by the Module, and skinny.
+`.claude/skills/review/SKILL.md`, for any session asked to review a PR:
+
+- Read the PR's Spec, Plan and linked issue,
+  and check each criterion it touches has a test that cites it.
+- Use Claude Code's built-in code review for general bugs,
+  rather than repeating it.
+- Then a short list of Able's own pitfalls,
+  each a marked line for its Module,
+  mostly rules `AGENTS.md` already states:
+  `authenticate()` first on every route (`auth`);
+  live views bind the userId as `$1`, parameterized SQL only
+  (`postgres`); nothing sensitive in logs,
+  metric attributes from small fixed sets (`observability`);
+  browser tests locate by role, label or text,
+  and nothing is skipped (core).
+- Each finding names the rule it breaks and where.
+- It grows by adding lines after this PR (#64),
+  and an app adds its own the same way.
+
 ### Catch-up, on the schedule
 
 - On the task's schedule. Setup asks when,
@@ -318,8 +388,10 @@ Decided in review: in this PR.
 - It stops early when there's nothing to do.
 
 ### Telemetry sweep
-- It looks back to its previous run,
-  and files an issue only for a problem
+
+- Follow the `health-check` skill below;
+  what's here is only the factory's part.
+- It files an issue only for a problem
   no open or recently closed issue covers,
   with `bug`, `triage` and `from-telemetry`.
 - Telemetry can carry user input in log lines and errors.
@@ -328,6 +400,33 @@ Decided in review: in this PR.
   the owner labels the issue `ready`, and Build takes over.
 - `AGENTS.md`'s Issues rule against filing on your own
   gets a marked exception for the sweep.
+
+### The `health-check` skill (`observability`)
+
+Decided in review: a skeleton in this PR,
+for a session asked "is anything wrong?",
+by hand first; the sweep follows it.
+`.claude/skills/health-check/SKILL.md`, owned by `observability`:
+
+- **Errors:** one query for error logs, grouped by route and error,
+  over a fixed window (the schedule's gap plus a margin).
+  Frontend errors from Faro the same way.
+- **Key metrics:** a short fixed list, each with its query,
+  the last 24 hours against the same hours the week before,
+  and a threshold. It never explores the metric tree.
+  Seeded per Module: request error rate and p95 latency by route,
+  Fly machine memory and restarts,
+  Postgres query latency and pool waits, live-query renewals,
+  frontend JS errors and Web Vitals.
+  The app adds its own as marked lines.
+- **Before filing:** one GitHub search per problem
+  for an issue that already covers it.
+- It reports in a few lines, and proposes issues;
+  run by hand, it files only when the user says yes,
+  as the `issues` skill already says.
+- Not in this PR (#64): error fingerprints,
+  so that matching an error to its issue is exact
+  and a closed one coming back is seen as a regression.
 
 ### A Factory Environment: reads, and opens PRs
 
@@ -377,9 +476,16 @@ Decided in review.
   A follow-up Able feature request, filed after this PR,
   covers a read-only view of it for these agents,
   only through Neon's anonymization.
-- Claude creates the environment with the environment tools,
-  which ask the owner to approve,
-  and asks for the Grafana token with `request_credential`.
+- The owner creates it in the web UI (decided in review),
+  with exact settings from Claude:
+  its name, Limited network, its allowed hosts,
+  and one network secret: the Grafana Stack's host,
+  from `deploy.env`, with a Grafana Viewer token as its value.
+  Claude walks them through making that token,
+  with a deep link to the stack's service accounts,
+  and says never to paste it in chat.
+  To confirm on family-hub: what the form asks for a secret
+  (a header, a prefix).
 
 ### Budget and a record of spend
 
@@ -394,9 +500,8 @@ Decided in review: no budget mechanism in this PR.
   - 30 API fires an hour per task,
     and the plan's own limits.
 - What testing showed about usage data:
-  - Each session's transcript records its tokens by model,
-    its turns, and a list-price cost
-    (the auto-fix probe: $0.50 over three wake-ups).
+  - Each session's transcript records its tokens by model
+    and its turns.
   - It also records the plan's usage:
     the share used of the 5-hour and 7-day windows,
     and when each resets.
@@ -407,11 +512,11 @@ Decided in review: no budget mechanism in this PR.
 - So, in this PR, the record: the task's run history on claude.ai/code,
   each run's link in its workflow log,
   and the plan's usage page. `SETUP.md` links them.
-- Proposed, small: the skill's "Spend" section, for an
-  interactive session when the owner asks what the factory costs.
+- Proposed, small: the skill's "Usage" section, for an
+  interactive session when the owner asks what the factory uses.
   It reads run links from the workflow's logs,
-  sums each run's cost and tokens from its transcript,
-  and reports the plan's current 5-hour and 7-day usage.
+  counts the runs by procedure,
+  and reports the plan's current 5-hour and weekly usage.
   Nothing is stored.
 - Later, not this PR: a Grafana metric of factory spend (#62),
   or a run that stops when the plan is nearly used (#63).
@@ -422,19 +527,29 @@ Decided in review: no budget mechanism in this PR.
 
 ### Setup, now or later
 
+All of the owner's steps are **in a web browser** on claude.ai
+(the iOS and iPad apps don't have these settings).
+There's a lot here with secrets, so Claude goes one step at a time,
+with a deep link wherever there is one.
+The wording gets refined on family-hub (decided in review).
+
 1. Who the Factory Owner is, and what that means.
-2. Claude creates the Factory Environment (the owner approves),
-   and asks for its Grafana token, if the app has `observability`.
-3. The owner creates the task in the form, field by field,
-   **in a web browser** at claude.ai/code/routines
-   (the iOS and iPad apps don't have these settings),
-   generates its token,
+2. The owner creates the Factory Environment in the web UI,
+   with Claude's exact settings, and, with `observability`,
+   the Grafana token as the network secret for the stack's host.
+3. Claude creates the task on that environment
+   and gives its link, `https://claude.ai/code/routines/<task id>`
+   (a Claude-made task is hidden in the list).
+4. The owner, at that link: attaches the repository,
+   turns auto-fix on, adds the API trigger and generates its token
+   (adding the trigger is also what enables Save),
    and tells Claude the fire URL (not secret).
-4. The owner adds the token as `FACTORY_FIRE_TOKEN`
-   (Claude gives the deep link).
-5. Claude sets `FACTORY_TASK_ID` in `deploy.env`,
+5. The owner adds the token as the `FACTORY_FIRE_TOKEN`
+   repository secret, at
+   `https://github.com/<owner>/<repo>/settings/secrets/actions/new`.
+6. Claude sets `FACTORY_TASK_ID` in `deploy.env`,
    in the same PR as the workflow and skill.
-6. Once merged, Claude tests each path:
+7. Once merged, Claude tests each path:
    labels a test issue `ready`, reads the run,
    and closes the test issue and its PR.
 
@@ -455,8 +570,14 @@ Decided in review: no budget mechanism in this PR.
 - `able/modules/software-factory/CHANGES.md`: its first entry.
 - `.github/workflows/factory.yml`: the events table.
 - `.claude/skills/factory/SKILL.md`: the procedures.
+- `.claude/skills/review/SKILL.md`: core, with marked lines
+  for `auth`, `postgres` and `observability`.
+- `.claude/skills/health-check/SKILL.md`: owned by `observability`,
+  with marked lines for `backend`, `postgres` and `auth` as needed.
 - `.github/deploy.env`: `FACTORY_TASK_ID`, marked.
-- `AGENTS.md`: a marked "Software factory" section,
+- `AGENTS.md`: a line pointing to the `review` skill (core),
+  one to `health-check` (marked `observability`),
+  a marked "Software factory" section,
   the Factory Owner and Factory Environment in Terms,
   `FACTORY_FIRE_TOKEN` in "Deploys",
   and the sweep's exception to the Issues rule.
@@ -502,7 +623,9 @@ Decided in review: no budget mechanism in this PR.
   - edit an issue, label it `bug`, open a draft:
     no run at all (the workflow log says skipped);
   - "Run now" on the task: the sweep reads telemetry,
-    and files nothing when nothing's new.
+    and files nothing when nothing's new;
+  - fire the task twice at once for one PR: one run works, one gives way;
+  - by hand, ask a session to review a PR, and to check health.
 - The PR description records each run's link
   from the tests that need no app: lint, checks,
   and the workflow's filters on this repo.
@@ -510,4 +633,4 @@ Decided in review: no budget mechanism in this PR.
 ## Open questions
 
 None left: Q1 was answered in chat, Q8 by testing,
-and Q2 to Q7 in review.
+and the rest in review.
