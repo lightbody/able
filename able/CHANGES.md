@@ -15,6 +15,28 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-02: A `review` skill, and the software factory
+
+A new core skill, `review`, for "review #14": it checks the pull request
+against its Spec (each criterion it touches has a test), uses Claude
+Code's built-in code review for general bugs, then checks a short list of
+Able's own rules for the Modules your app has, such as `authenticate()`
+first on every route and parameterized SQL. It ends with "This app's
+checks", for your own: when you change it, "pull latest Able" brings
+Able's new lines in alongside yours.
+
+Able also has a new Module, `software-factory`: agents that build issues
+you label `ready`, review pull requests and, with `observability`, file
+bugs from telemetry, on a Claude Code scheduled task. "Pull latest Able"
+lists it with the Modules you could add.
+
+- **Why:** a review that knows the app's rules catches what general code
+  review misses. It's a first version, and will improve
+  (lightbody/able#64).
+- **Touches:** `.claude/skills/review/` (new), and a paragraph in
+  `AGENTS.md`'s "Specs and Plans" and `README.md`'s "Issues".
+- **Needs from you:** nothing.
+
 ## 2026-12-01: "Pull latest Able" suggests Modules for your plans
 
 When you pull what's new in Able, the `able` skill now ends by asking

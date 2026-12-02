@@ -1,0 +1,83 @@
+# The software factory's trigger. When a GitHub event matters, this calls
+# the Factory Owner's Claude Code scheduled task through its API trigger,
+# and the task's run follows the `factory` skill. The task's own schedule
+# covers anything this misses (catch-up).
+#
+# Which events fire, and who may fire them, is decided here, so most events
+# never start a run. The task gets only structured fields: never titles,
+# bodies or comment text. The skill checks everything again before acting.
+#
+# Needs FACTORY_TASK_ID in .github/deploy.env and the FACTORY_FIRE_TOKEN
+# secret (SECRETS.md). Skips itself, with a warning, while either is missing.
+name: Factory
+
+on:
+  issues:
+    types: [labeled]
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions:
+  contents: read
+
+# One fire at a time per issue or pull request: a burst of pushes queues
+# one more, not one each.
+concurrency:
+  group: factory-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  fire:
+    name: Fire the factory
+    runs-on: ubuntu-latest
+    # Build: the owner's `ready` label (only people with triage access can
+    # label). Review: a pull request that isn't a draft, by someone with
+    # write access, from a branch in this repo (fork PRs get no secrets).
+    if: >-
+      (github.event_name == 'issues' && github.event.label.name == 'ready' && !github.event.issue.pull_request) ||
+      (github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/deploy.env
+          sparse-checkout-cone-mode: false
+
+      - name: Fire the task
+        env:
+          TOKEN: ${{ secrets.FACTORY_FIRE_TOKEN }}
+        run: |
+          task_id="$(sed -n 's/^FACTORY_TASK_ID=//p' .github/deploy.env | tr -d '[:space:]')"
+          if [ -z "$task_id" ] || [ -z "$TOKEN" ]; then
+            echo "::warning::The software factory isn't set up (FACTORY_TASK_ID in .github/deploy.env, or the FACTORY_FIRE_TOKEN secret, is missing). Nothing fired."
+            exit 0
+          fi
+          if ! printf '%s' "$task_id" | grep -Eq '^trig_[A-Za-z0-9]+$'; then
+            echo "::error file=.github/deploy.env::FACTORY_TASK_ID should look like trig_…"
+            exit 1
+          fi
+          text="$(jq -c '{
+            event: env.GITHUB_EVENT_NAME,
+            action: .action,
+            repo: .repository.full_name,
+            issue: .issue.number,
+            label: .label.name,
+            pr: .pull_request.number,
+            draft: .pull_request.draft,
+            head_ref: .pull_request.head.ref,
+            head_sha: .pull_request.head.sha,
+            author: (.pull_request.user.login // .issue.user.login),
+            author_association: (.pull_request.author_association // .issue.author_association),
+            sender: .sender.login
+          } | with_entries(select(.value != null))' "$GITHUB_EVENT_PATH")"
+          echo "Sending: $text"
+          body="$(jq -n --arg text "$text" '{text: $text}')"
+          # The run's link, for the record.
+          curl -sS --fail-with-body -X POST \
+            "https://api.anthropic.com/v1/claude_code/routines/$task_id/fire" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "anthropic-beta: experimental-cc-routine-2026-04-01" \
+            -H "anthropic-version: 2023-06-01" \
+            -H "content-type: application/json" \
+            -d "$body" | jq -r '"Run: \(.claude_code_session_url)"'

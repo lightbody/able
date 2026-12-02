@@ -76,12 +76,14 @@ instruction you give must work with that.
 | **Claude Code Tokens** | Claude's own API tokens for Neon, Fly, Cloudflare, Grafana and WorkOS, each named `<App Handle>-claude-code` and saved on the Agent Environment. WorkOS's comes in step 7, once its project exists. | steps 4, 5, 6, 7, 12 |
 | **CI Tokens** | GitHub Actions' API tokens for the same services, each named `<App Handle>-ci` and saved as GitHub secrets. | step 6 |
 | **Observability** | The app's telemetry (traces, metrics and logs from the backend, real-user data from the frontend) in a **Grafana Stack**: a Grafana Cloud instance, `GRAFANA_STACK_URL`, usually shared by all of the user's apps. Each app's telemetry is labelled with its App Handle. | steps 2, 4, 5, 6, 9, 10 |
-| **Module** | One optional part of an app, with its own files, deploy steps and setup: `backend` (Fly), `auth` (WorkOS), `postgres` (Neon), `observability` (Grafana Cloud) and `custom-domain`. The user chooses them in step 1. See "Modules" below. | throughout |
+| **Module** | One optional part of an app, with its own files, deploy steps and setup: `backend` (Fly), `auth` (WorkOS), `postgres` (Neon), `observability` (Grafana Cloud), `custom-domain` and `software-factory` (Claude Code scheduled tasks). The user chooses them in step 1, or adds them later. See "Modules" below. | throughout |
 | **Baseline** | The permissions the Claude Code Tokens keep between tasks, listed in `SECRETS.md`. | step 12 |
 | **Test Users** | Accounts that browser tests make for one run in the WorkOS Production environment, already verified, sign in through WorkOS's API and delete afterwards. They need the CI Token `WORKOS_API_KEY`. Only with `auth`. | step 7 (`auth`'s part), step 10 |
 | **Smoke User** | An optional, long-lived real account in Production that the user sets up by hand, in a state they describe. Signed-in smoke tests sign in as it, with `SMOKE_USER_EMAIL` and `SMOKE_USER_PASSWORD`. Only with `auth`. | step 10 (`auth`'s part) |
 | **Datasets** | Named starting states a browser test loads for its own Test User on a Preview, through `POST /e2e/init/:dataset`: code in `backend/src/e2e/`. Only with `auth`. | after setup |
 | **Spec** | What one of the app's features does and why, with numbered criteria (`GREET-1`) that tests cite: `docs/specs/<feature>.md`, kept on `main`. | after setup |
+| **Factory Owner** | The one person whose claude.ai account owns the `software-factory` Module's scheduled task, "<App Name> Software Factory Trigger". Every factory run acts through their GitHub account and uses their Claude plan. Recommended: the app's lead; a coworker or a dedicated account also works. | step 1 (`software-factory`'s part), step 6 |
+| **Factory Environment** | The cloud environment factory runs use, "<App Name> factory": it reads GitHub and the Grafana Stack and opens pull requests, and has no Cloudflare, Fly, Neon or WorkOS access. Never the Agent Environment. | step 6 (`software-factory`'s part) |
 | **Plan** | How one pull request will build or change a feature: `docs/plans/<feature>.md`, the PR's first commit, approved before any code, and deleted before the PR is ready for review. Able's own work has Plans in `able/docs/plans/`. | after setup |
 
 Two words from the services mean something else, so always qualify them:
@@ -106,6 +108,7 @@ Everything beyond that is a **Module**:
 | `postgres` | a database, with live updates in the browser | Neon | `backend`, `auth` |
 | `observability` | traces, logs and metrics, which later sessions read to fix bugs | Grafana Cloud | |
 | `custom-domain` | Production on the user's own domain | the domain's DNS, ideally on Cloudflare | |
+| `software-factory` | agents that build issues labelled `ready`, review pull requests and, with `observability`, file bugs from telemetry, on one person's Claude plan | Claude Code scheduled tasks | |
 
 `postgres` requires `auth` so stored data is never reachable without
 sign-in. Step 1 settles which Modules this app has.
@@ -117,7 +120,7 @@ step number. At each step:
 
 1. Do the core part.
 2. Then, for each Module the app has, in this order: `backend`, `auth`,
-   `postgres`, `observability`, `custom-domain`, do that Module's section
+   `postgres`, `observability`, `custom-domain`, `software-factory`, do that Module's section
    for the step, if it has one.
 
 Skip every Module the app doesn't have, and don't mention its service to
@@ -419,6 +422,9 @@ a time:
    enough. Ask only if the app has `backend`, or `observability` with a
    new Grafana Stack: it picks where the backend and database run. A
    static site has no region to choose.
+6. **Agents that work by themselves?** That's the `software-factory`
+   Module: do its "Step 1" section, which mentions it and settles who
+   owns it if they want it now. Most people add it once the app is live.
 
 The **App Handle** is derived from the App Name: lowercase letters,
 digits and hyphens only, e.g. `todoable`. It should be short, since

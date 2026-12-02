@@ -20,6 +20,7 @@ use to query it.
 - `observability/`
 - `scripts/`
 - `.claude/skills/observability/`
+- `.claude/skills/health-check/`
 - `.github/actions/observability-stage/`
 
 ## npm dependencies

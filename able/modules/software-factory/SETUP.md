@@ -1,0 +1,170 @@
+# Setting up `software-factory`
+
+**For Claude Code.** This is the `software-factory` Module's part of
+`PLAYBOOK.md`. Each heading below names the playbook step it belongs to:
+when the playbook reaches that step, and the app has this Module, do that
+section. The playbook's ground rules and Terms apply here too.
+
+The factory is one Claude Code **scheduled task**, "<App Name> Software
+Factory Trigger", which runs the `factory` skill: Build from issues
+labelled `ready`, Review of pull requests, a catch-up on a schedule, and,
+with `observability`, a telemetry sweep. `.github/workflows/factory.yml`
+fires it through its API trigger when a GitHub event matters.
+
+**Everything the user does here is on claude.ai in a web browser,** on a
+computer or a tablet's browser: the Claude iOS and iPad apps don't have
+these settings. Say so before the first step.
+
+There's a lot here with secrets. Go one step at a time, give every link
+filled in, and wait for the user to say each step is done. Never ask for a
+token in chat.
+
+## Step 1: Ask
+
+Mention the factory as something the app can have now or add later:
+"agents that build issues you label `ready`, review pull requests, and
+(with Observability) file bugs they see in Production". Most people add
+it once the app is live. If they want it now, settle two things:
+
+1. **Who the Factory Owner is.** The task belongs to one person's
+   claude.ai account. Every run acts through their GitHub account and
+   uses their Claude plan, so it can use up their 5-hour and weekly
+   limits faster (and cost extra, if usage credits are on). Recommend the
+   app's lead: the user, usually. It can also be a coworker, or a
+   dedicated account that isn't a real person (its own GitHub user with
+   write access, and its own Claude plan). Say plainly that it suits one
+   person or a small team who trust each other: anyone who can label an
+   issue `ready` or push a branch is steering an agent with the Factory
+   Owner's access. Able doesn't support agents under a bot identity with
+   their own Anthropic API key.
+2. **When catch-up runs.** Fewer runs use less of the plan. Suggest
+   weekdays at 8:07, 12:07 and 16:07 in the user's time zone, and ask
+   for that time zone.
+
+## Step 6: The Factory Environment, the task, and its token
+
+Do this after the playbook's core step 6. If the Factory Owner isn't the
+user in this session, they do steps 2 and 3 below themselves, in the
+form at `https://claude.ai/code/routines`, with the settings from step 2
+(scheduled tasks you create here belong to the user of this session).
+
+**1. The Factory Environment** (the user, in the web UI). A second cloud
+environment for the factory's runs, so they never run on the Agent
+Environment and its deploy tokens. Give the settings, each in its own
+code block where they'll copy it:
+
+- **Name:** `<App Name> factory`.
+- **Network access:** Limited, with package managers allowed.
+- **Allowed hosts** (only with `observability`): the Grafana Stack's host
+  (`<stack slug>.grafana.net`), `github.com` and
+  `release-assets.githubusercontent.com` (for `scripts/gcx`).
+- **Nothing else:** no Cloudflare, Fly, Neon or WorkOS hosts or secrets,
+  ever. GitHub needs nothing here: runs reach it through the session's
+  own access.
+
+With `observability`, it also needs a **Grafana token** for the sweep,
+as a network secret for the stack's host:
+
+1. Open `https://<stack slug>.grafana.net/org/serviceaccounts` and tap
+   **Add service account**. **Display name:** `<App Handle>-factory`,
+   **Create**.
+2. Change its role from **None** to **Viewer**, and tap **Update**
+   (Grafana doesn't save a role change otherwise).
+3. **Add service account token**, name `<App Handle>-factory`, **No
+   expiration**, **Generate token**. It's shown once: copy it.
+4. In the Factory Environment's settings, add a network secret for the
+   host `<stack slug>.grafana.net` and paste the token as its value.
+   If the form asks how to send it: the `Authorization` header, as a
+   `Bearer` token.
+
+Then check with `list_environments` that it exists, and with
+`get_environment` that its network matches. Don't move this session to
+it.
+
+**2. The task** (you). With `create_trigger`:
+
+- `name`: `<App Name> Software Factory Trigger`;
+- `environment_id`: the Factory Environment's, so the task never
+  touches the Agent Environment, even for a moment;
+- `prompt`: "Follow the `factory` skill for the event in the
+  routine-fire-payload. With no payload, run its catch-up.";
+- `cron_expression`: the catch-up times from step 1, with `CRON_TZ`;
+- `create_new_session_on_fire`: true. Leave connectors out.
+
+Give the user its link, `https://claude.ai/code/routines/<trigger id>`.
+A task you create is hidden in their list ("1 hidden scheduled task"),
+so the link is the way in.
+
+**3. Finish it** (the user, at that link). In **Edit**:
+
+1. **Repository:** the app's repo.
+2. **Auto-fix pull requests:** on. It lets Build's run wake when the
+   owner reviews its pull request.
+3. **Triggers → Add → API.** Adding a trigger is also what turns
+   **Save changes** on. **Generate token**: it's shown once, so leave
+   that tab open for step 4.
+4. **Save changes**, and confirm the task shows the repo, the Factory
+   Environment, both triggers and auto-fix.
+
+The task's id is the `trig_…` in its link: record it as
+`FACTORY_TASK_ID` for `.github/deploy.env`.
+
+**4. The CI Token** (the user), as in the playbook's step 6:
+**`FACTORY_FIRE_TOKEN`** at
+`https://github.com/<owner>/<repo>/settings/secrets/actions/new`, with
+the token from step 3.
+
+**Optional, for a dedicated Factory Owner account:** a ruleset on the
+default branch that requires an approving review. It stops a factory run
+from merging even if something tricked it into trying. It doesn't work
+when the Factory Owner is the lead, since GitHub won't let them approve
+pull requests their own account opened.
+
+## Step 9: Check Production
+
+Have the user tap **Run now** on the task. It's a catch-up with nothing
+to do (and, with `observability`, a sweep of a quiet Production). Check
+the run's session from the task's page: it should read the `factory`
+skill and stop early, posting nothing.
+
+## Step 10: Check a Preview
+
+The playbook's test pull request also starts Review: check
+`factory.yml`'s run on it fired (its log has the run's link), and that
+the run posted a review with the `Review agent` footer, or nothing if it
+found nothing.
+
+## Done
+
+Tell the user, briefly, as well as the playbook's list:
+
+- labelling an issue `ready` starts Build: a draft pull request with a
+  Spec or Plan appears, and they **approve it with a review** (a comment
+  review saying so), not a plain comment, which doesn't wake it;
+- pull requests get a review from the review agent, at most three per
+  pull request until it's marked ready again;
+- catch-up runs at the times they chose, and they can change them in the
+  task's form, to use less of their plan;
+- runs use the Factory Owner's plan and its 5-hour and weekly limits;
+- a person still merges everything.
+
+## Adding it to a live app
+
+Skip this during setup. When the `able` skill adds this Module to an app
+that's already in Production, do Step 1, Step 6 (all of it), then Step 10
+on the pull request's Preview, and Step 9 once it's merged.
+
+- **Step 6:** the Factory Environment, the task, or the secret may
+  already exist from an earlier try: check with `list_environments`,
+  `list_triggers` and the user, and adopt what's there.
+  `FACTORY_TASK_ID` goes into `.github/deploy.env` in this Module's pull
+  request.
+- **Labels:** run the `issues` skill's "Make sure they exist" for
+  `factory:working`.
+- **What users notice:** nothing. The factory works on the repo, not the
+  app.
+
+## Limited network access
+
+Nothing for the Agent Environment. The Factory Environment's allowlist
+is in Step 6.

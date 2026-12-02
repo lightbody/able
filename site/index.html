@@ -86,6 +86,7 @@
           <li><strong>Browser tests that heal, not skip</strong>Tests find elements by name, so redesigns don't break them. When one fails, Claude checks the requirements, fixes the bug or the outdated test, and never skips it.</li>
           <li><strong>A live Preview for every pull request</strong>Each one that changes code gets its own Fly app, its own Neon branch forked from Production, and a URL to try. It's deleted when the pull request closes.</li>
           <li><strong>Telemetry your agent can read</strong>One trace follows a click from the browser through the backend into Postgres. A built-in skill teaches Claude to query it, so bugs get fixed from evidence.</li>
+          <li><strong>Agents that work while you're away</strong>Optionally, label an issue "ready" and an agent opens a pull request with its plan, then builds it once you approve. Every pull request gets a review from a separate agent, and a scheduled sweep files new bugs it sees in Production's telemetry. You still merge everything.</li>
           <li><strong>Keys kept narrow</strong>The Claude Code Tokens and the CI Tokens that deploy are separate, and the Claude Code Tokens are kept to minimal permissions between tasks. An agent working on your app can't reach beyond it.</li>
         </ul>
         <p class="fine">Able sets everything up for AI-driven development in the cloud. But ultimately you're in control and can evolve the code however you want, including with an IDE and classic development workflows.</p>
@@ -296,6 +297,11 @@
             <p>They have a reputation for it, mostly from tests that find elements by fragile CSS selectors, wait fixed amounts of time, and get skipped when they break. Able's tests find elements by what a person sees (a button's name, a field's label), wait for the page instead of the clock, and run against a Preview that's confirmed to be serving the right commit. A test that passes only on a retry is reported as flaky, not quietly let through. When a test breaks, your agent checks it against the feature's requirements: if the app is wrong it fixes the app, and if the test is out of date it fixes the test, in the same pull request. A built-in check fails any attempt to skip a test instead.</p>
           </details>
           <details>
+            <summary>Does it run by itself?</summary>
+            <p>If you want it to. The optional software factory is one Claude Code scheduled task: it turns issues you label "ready" into pull requests with a plan for you to approve, reviews every pull request, and on a schedule you set, catches up and checks Production's telemetry for new bugs. It never merges: you do.</p>
+            <p>It runs as one person, the lead by default, or a coworker or a dedicated account: every run acts through their GitHub account and uses their Claude plan's limits. That suits a solo builder or a small team who trust each other. It isn't built for a large team, or for agents with their own API keys. Its runs use their own cloud environment, with no access to your hosting, database or sign-in services.</p>
+          </details>
+          <details>
             <summary>Do I need a laptop?</summary>
             <p>No. A phone, a tablet or any browser is enough. Claude Code on the web runs every session in the cloud, and setup is a checklist Claude walks you through, so there's nothing to install and no terminal to open.</p>
           </details>
@@ -307,7 +313,7 @@
           </details>
           <details>
             <summary>Do I have to use the whole stack?</summary>
-            <p>No. Every app gets a React frontend on Cloudflare Pages, with a Preview for every pull request. The rest is optional: a backend on Fly.io, sign-in with WorkOS, a Postgres database with live updates on Neon (which needs sign-in), observability in Grafana Cloud, and a custom domain. Setup asks what you want, and what you skip never lands in your repo. A static site needs only GitHub and Cloudflare.</p>
+            <p>No. Every app gets a React frontend on Cloudflare Pages, with a Preview for every pull request. The rest is optional: a backend on Fly.io, sign-in with WorkOS, a Postgres database with live updates on Neon (which needs sign-in), observability in Grafana Cloud, a custom domain, and agents that work by themselves. Setup asks what you want, and what you skip never lands in your repo. A static site needs only GitHub and Cloudflare.</p>
             <p>It isn't a one-way choice. Later you can ask your agent to add a part from Able, and it brings in the code and walks you through the accounts and tokens.</p>
           </details>
           <details>

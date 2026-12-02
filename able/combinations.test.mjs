@@ -77,18 +77,21 @@ test("template files and files that describe markers are left out", () => {
   assert.deepEqual(names(modules, files), ["none", "all", "a", "b"]);
 });
 
-test("today's repo gives the same 8 combinations CI ran before they were computed", () => {
+test("today's repo gives the combinations CI builds", () => {
   const files = trackedFiles()
     .filter(isText)
     .map((file) => ({ path: file, text: readFileSync(path.join(root, file), "utf8") }));
   assert.deepEqual(names(loadModules(), files).sort(), [
-    "all", // backend,auth,postgres,observability (and custom-domain, which has nothing to build)
+    "all", // every module (custom-domain has nothing to build)
     "auth,backend",
     "auth,backend,observability",
+    "auth,backend,observability,postgres", // all but software-factory
     "auth,backend,postgres",
     "backend",
     "backend,observability",
     "none",
     "observability",
+    "observability,software-factory",
+    "software-factory",
   ]);
 });

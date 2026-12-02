@@ -63,6 +63,7 @@ Manage them at `https://github.com/<owner>/<repo>/settings/secrets/actions`.
 | `CLOUDFLARE_API_TOKEN` | Cloudflare **account API token** (starts with `cfat_`), since CI acts for the account rather than one person | `Account` → `Cloudflare Pages` → `Edit`, for one account | uploads deployments and deletes Preview deployments. Cloudflare can't narrow this to a single project. |
 | `WORKOS_API_KEY` | WorkOS **API key** (`sk_live_…`) from the WorkOS Production environment, named `<App Handle>-ci` | WorkOS has no narrower key: it can manage every user in that environment | browser tests make a Test User per worker with it, sign it in, and delete it after the run. Nothing else uses it: the app itself never holds it. | <!-- able:only auth -->
 | `GRAFANA_OTLP_TOKEN` | Grafana Cloud access policy token | write-only: `metrics:write`, `logs:write`, `traces:write` (preset; Grafana doesn't let you pick) | `deploy-backend` turns it into the backend's OTLP `Authorization` header (Basic `GRAFANA_OTLP_INSTANCE_ID:token`), stored as the Fly secret `OTEL_EXPORTER_OTLP_HEADERS`, for Production and every Preview. It can't read anything back. Without it, deploys still run, with telemetry off and a warning. | <!-- able:only backend,observability -->
+| `FACTORY_FIRE_TOKEN` | the API trigger token of the software factory's scheduled task, "My App Software Factory Trigger" | that one task: it can only start a run of it, with a message | `factory.yml` fires the task when a GitHub event matters. A run acts as the Factory Owner, so anyone holding the token can start one, with a message they wrote: the `factory` skill checks every message against GitHub before acting. To rotate it, generate a new token in the task's form (**Edit → Triggers → API**), update the secret, and check the next `factory.yml` run's log shows a run link. | <!-- able:only software-factory -->
 
 <!-- able:begin auth -->
 ## Test Users
@@ -197,6 +198,30 @@ The Faro collector URL (`GRAFANA_FARO_URL` in `.github/deploy.env`) isn't a
 secret: it ships in the frontend bundle.
 <!-- able:end -->
 
+<!-- able:begin software-factory -->
+## The Factory Environment
+
+The software factory's runs use their own cloud environment, "My App
+factory", never the Agent Environment, so they hold none of the Claude
+Code Tokens. It has:
+
+- the session's own GitHub access, as the Factory Owner, for this repo:
+  reading issues, pull requests and Actions logs, pushing `claude/…`
+  branches, and opening and commenting on pull requests;
+<!-- able:begin observability -->
+- a Grafana token of its own, saved as a network secret for the Grafana
+  Stack's host: the service account `myapp-factory`, **Viewer**, nothing
+  added. Rotate it like the Claude Code Token, in the Factory
+  Environment's settings;
+<!-- able:end -->
+- package registries, to build and test.
+
+**It has no access to the services the app runs on, in any form:** none
+of the Claude Code Tokens, and none of their hosts on its allowlist. Keep it that way: a run
+that could be misled by text in an issue or a pull request then has no
+direct path to Production, only a pull request that a person merges.
+
+<!-- able:end -->
 ## Rotating a CI Token
 
 This is safe at any time and causes no downtime. Do one service at a time,
