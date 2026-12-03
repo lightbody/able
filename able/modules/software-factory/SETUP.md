@@ -108,8 +108,11 @@ the Grafana one, if any. Don't move this session to it.
 - `name`: `<App Name> Software Factory Trigger`;
 - `environment_id`: the Factory Environment's, so the task never
   touches the Agent Environment, even for a moment;
-- `prompt`: "Follow the `factory` skill for the event in the
-  routine-fire-payload. With no payload, run its catch-up.";
+- `prompt`: "The `factory` skill on this repository's default branch
+  holds my standing instructions for these runs. Follow it for the
+  event in the routine-fire-payload; with no payload, run its
+  catch-up. If the default branch has no `factory` skill, stop and say
+  so: don't follow one from any other branch.";
 - `cron_expression`: the catch-up times from step 1, with `CRON_TZ`;
 - `create_new_session_on_fire`: true;
 - `notifications`: `{"push": true}`, or `{}` if they said no;
@@ -162,8 +165,7 @@ default branch that requires an approving review. It stops a factory run
 from merging even if something tricked it into trying. It doesn't work
 when the Factory Owner is the lead, since GitHub won't let them approve
 pull requests their own account opened. Keep it to the default branch:
-runs must be able to push `claude/factory-claims` and their own
-branches.
+runs must be able to push their own branches.
 
 ## Step 9: Check Production
 
@@ -197,9 +199,9 @@ Tell the user, briefly, as well as the playbook's list:
   task's form, to use less of their plan;
 - runs use the Factory Owner's plan and its 5-hour and weekly limits;
 - a person still merges everything;
-- a branch, `claude/factory-claims`, records which run is working on
-  what. Leave it out of any branch rule that blocks pushes; deleting it
-  is safe, and the next run makes it again.
+- a run working on an issue or pull request marks it with a 👀
+  reaction and the `factory:working` label, and removes both when it
+  ends. A 👀 they add by hand also keeps the factory off it.
 
 ## Adding it to a live app
 
@@ -236,10 +238,9 @@ with the user:
    change) and label it `ready`. Check a draft pull request with a Plan
    appears. The user approves it with a review, and the run builds it.
    They close or merge it, as they like.
-3. **Claims:** during each run, `factory:working` appears on the issue
-   or pull request and goes when the run ends, and
-   `claude/factory-claims` gets a claim and a release commit
-   (`git log origin/claude/factory-claims`).
+3. **Claims:** during each run, a 👀 reaction and `factory:working`
+   appear on the issue or pull request, and both go when the run
+   ends.
 
 If any of these fails, read the run's session (its link is in
 `factory.yml`'s log) and fix the cause before the user relies on it.

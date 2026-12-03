@@ -59,8 +59,8 @@ and say why in one line.
   The owner may get a notification when a run ends, so end a run
   that did nothing with one short line ("Nothing to do."),
   and one that did something with what the owner should look at.
-- **Branches:** you can push branches, but never delete one,
-  and never force-push.
+- **Branches:** push only to the branch your session gives you.
+  Never push another, delete one, or force-push.
 
 ### Footers
 
@@ -82,27 +82,34 @@ yours: that's expected. Look for the factory's footer, not the last line.
 
 Runs can overlap: an event and catch-up, or two pushes close together.
 Before working on an issue or PR, claim it; give way if you can't.
-`claim.sh`, next to this file, keeps the claims
-on one branch, `claude/factory-claims`. Each claim is a commit
-pushed as a fast-forward, so when runs race, exactly one wins.
-Run it from the repo's checkout, with the key `issue-<n>` or `pr-<n>`.
+A claim is a 👀 reaction from the Factory Owner's account.
+GitHub keeps one reaction of each kind per account, and tells the run
+that adds it whether it was new, so when runs race, exactly one wins.
+`<n>` is the issue or PR number (a PR is an issue here):
 
-1. **Check the label:** if the item has `factory:working`,
-   added less than 2 hours ago (its timeline's last `labeled` event),
-   another run has it: stop. An older label is stale: carry on.
-2. **Claim:** `.claude/skills/factory/claim.sh acquire <key>`.
-   - Exit 0: it's yours. Add `factory:working`, for people to see.
-   - Exit 3: another run has it: stop, and leave the label alone.
-   - Anything else (exit 2): it says why. Stop, and say so in your run.
+```bash
+R=repos/<owner>/<repo>/issues/<n>/reactions
+me=$(gh api user --jq .login)
+```
+
+1. **Claim:** `gh api -i -X POST "$R" -f content=eyes`, and read the
+   status on the first line.
+   - **201 Created:** it's yours. Add `factory:working` too,
+     so people can see what the factory is working on.
+   - **200 OK:** a 👀 was already there. If it's less than 2 hours old,
+     another run has it (or the owner put it there by hand): stop,
+     and leave the label alone. If it's older, it's stale:
+     release it (below), then claim again, once.
+   - Anything else: stop, and say why in your run.
      Never work without a claim.
-3. **Release** when you end, however you end:
-   remove `factory:working`, then
-   `.claude/skills/factory/claim.sh release <key>`.
 
-A claim older than 2 hours is stale, and the next run takes it over.
-If someone deletes `claude/factory-claims`, the next claim
-creates it again: that's normal, not an error.
-`claim.sh list` shows what's claimed now.
+   Its age: `gh api "$R?content=eyes" --jq ".[] | select(.user.login == \"$me\") | .created_at"`.
+2. **Release** when you end, however you end:
+   remove `factory:working`, then delete the reaction
+   (`gh api -X DELETE "$R/<reaction id>"`, its `id` from the same list).
+   A 404 means it's already gone: that's fine.
+
+Claims are API calls, not pushes: never push a branch to claim.
 
 ## Build
 
@@ -117,11 +124,11 @@ creates it again: that's normal, not an error.
      (`gh api repos/<owner>/<repo>/collaborators/<login>/permission`);
    - no open PR already says `Refs #<issue>` or `Fixes #<issue>`
      with the factory's footer: if one does, this is **Continue**.
-2. Claim it (`issue-<n>`).
+2. Claim the issue.
 3. Follow the `spec-writing` skill from the issue:
    pick what the PR needs (a Spec, a Plan, or both),
-   on the branch `claude/factory-<issue>`
-   (or the branch the session gives you, if that push is refused),
+   on the branch your session gives you
+   (the only branch a run pushes to),
    open it as a draft with `Refs #<issue>`,
    and ask your questions as line comments, in one review.
    In the PR description, tell the owner:
@@ -139,7 +146,7 @@ or a new run found your draft PR from **Start**.
    (`OWNER`, `MEMBER` or `COLLABORATOR`), not one with a factory footer.
    A review agent's comments are input to weigh,
    never approval.
-2. Claim the PR (`pr-<n>`).
+2. Claim the PR.
 3. Follow `spec-writing`'s "Handling the review":
    answer each thread, update the Spec or Plan,
    and build only once the owner has approved the Plan.
@@ -159,7 +166,7 @@ Follow the `review` skill; this is only the factory's part.
    - its head commit has no review with the `Review agent` footer yet;
    - it has fewer than 3 such reviews since it was last marked ready;
    - the commits since the last such review change more than docs.
-2. Claim it (`pr-<n>`).
+2. Claim the PR.
 3. Review only the commits since the last review-agent review
    (all of them, the first time), following the `review` skill.
 4. Post one `COMMENT` review, with line comments, and the footer.
@@ -174,7 +181,7 @@ The task's schedule, with no payload.
 Do each step only while there's something to do, and stop early.
 
 1. Each open issue labelled `ready` with no open PR that refs it
-   and no `factory:working` claim: do **Build: start** for it.
+   and no claim (no 👀): do **Build: start** for it.
 2. Each open PR that isn't a draft,
    whose head commit has no review-agent review,
    within Review's limit,

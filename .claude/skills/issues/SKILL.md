@@ -62,7 +62,7 @@ only people with triage access or more can set a label,
 so later automation can trust it.
 <!-- able:begin software-factory -->
 Adding `ready` starts the software factory's Build
-(the `factory` skill), and `factory:working` is its claim:
+(the `factory` skill), and `factory:working` shows it's working on it:
 leave both to the owner and the factory.
 <!-- able:end -->
 

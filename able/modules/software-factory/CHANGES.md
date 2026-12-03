@@ -14,9 +14,9 @@ deploy tokens. A person still merges every pull request.
 - **Why:** so the loop of issue, Spec or Plan, build and review moves
   without the owner starting each session. It suits a solo owner or a
   small team who trust each other: every run acts as the Factory Owner
-  and uses their Claude plan. Runs claim what they work on with commits
-  to one branch, `claude/factory-claims` (`.claude/skills/factory/claim.sh`),
-  because a run can push a branch but can't delete one.
+  and uses their Claude plan. A run claims what it works on with a 👀
+  reaction, which GitHub lets only one run add, and pushes only to the
+  branch its session gives it.
 - **Touches:** `.github/workflows/factory.yml`, `.claude/skills/factory/`,
   `FACTORY_TASK_ID` in `.github/deploy.env`, and marked lines in
   `AGENTS.md`, `README.md`, `SECRETS.md` and the `issues` and
