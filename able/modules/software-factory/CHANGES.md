@@ -15,8 +15,9 @@ deploy tokens. A person still merges every pull request.
   without the owner starting each session. It suits a solo owner or a
   small team who trust each other: every run acts as the Factory Owner
   and uses their Claude plan. A run claims what it works on with a 👀
-  reaction, which GitHub lets only one run add, and pushes only to the
-  branch its session gives it.
+  reaction, which GitHub lets only one run add. It pushes to the branch
+  its session gives it and, when it picks up the factory's own draft
+  pull request, to that PR's branch, which the task's prompt allows.
 - **Touches:** `.github/workflows/factory.yml`, `.claude/skills/factory/`,
   `FACTORY_TASK_ID` in `.github/deploy.env`, and marked lines in
   `AGENTS.md`, `README.md`, `SECRETS.md` and the `issues` and

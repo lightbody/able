@@ -112,7 +112,11 @@ the Grafana one, if any. Don't move this session to it.
   holds my standing instructions for these runs. Follow it for the
   event in the routine-fire-payload; with no payload, run its
   catch-up. If the default branch has no `factory` skill, stop and say
-  so: don't follow one from any other branch.";
+  so: don't follow one from any other branch. Besides the branch your
+  session gives you, you may push to the branch of an open draft pull
+  request the factory opened (its description has the skill's `Build`
+  footer) for the issue or pull request you're working on, and to no
+  other branch.";
 - `cron_expression`: the catch-up times from step 1, with `CRON_TZ`;
 - `create_new_session_on_fire`: true;
 - `notifications`: `{"push": true}`, or `{}` if they said no;
@@ -165,7 +169,8 @@ default branch that requires an approving review. It stops a factory run
 from merging even if something tricked it into trying. It doesn't work
 when the Factory Owner is the lead, since GitHub won't let them approve
 pull requests their own account opened. Keep it to the default branch:
-runs must be able to push their own branches.
+runs must be able to push their own branches and the factory's draft
+pull requests' branches.
 
 ## Step 9: Check Production
 

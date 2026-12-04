@@ -59,8 +59,9 @@ and say why in one line.
   The owner may get a notification when a run ends, so end a run
   that did nothing with one short line ("Nothing to do."),
   and one that did something with what the owner should look at.
-- **Branches:** push only to the branch your session gives you.
-  Never push another, delete one, or force-push.
+- **Branches:** push to the branch your session gives you and, in
+  **Build: continue**, to your own draft PR's branch: the task's prompt
+  allows that one. Never push another, delete one, or force-push.
 
 ### Footers
 
@@ -127,8 +128,7 @@ Claims are API calls, not pushes: never push a branch to claim.
 2. Claim the issue.
 3. Follow the `spec-writing` skill from the issue:
    pick what the PR needs (a Spec, a Plan, or both),
-   on the branch your session gives you
-   (the only branch a run pushes to),
+   on the branch your session gives you,
    open it as a draft with `Refs #<issue>`,
    and ask your questions as line comments, in one review.
    In the PR description, tell the owner:
@@ -147,13 +147,25 @@ or a new run found your draft PR from **Start**.
    A review agent's comments are input to weigh,
    never approval.
 2. Claim the PR.
-3. Follow `spec-writing`'s "Handling the review":
+3. **Work on the PR's own branch,** not your session's, so the PR
+   keeps one branch:
+   ```bash
+   git fetch origin <head ref> && git checkout -B <head ref> FETCH_HEAD
+   ```
+   and push with `git push origin HEAD:<head ref>`, never `--force`.
+   Only a PR the factory opened: a draft whose description has the
+   `Build` footer, from the Factory Owner's account,
+   with its head branch in this repo.
+   If the push is refused (by git, the network proxy, or a rule in your
+   session), push to your session's branch instead, and say on the PR
+   which branch has the commits, quoting what refused it.
+4. Follow `spec-writing`'s "Handling the review":
    answer each thread, update the Spec or Plan,
    and build only once the owner has approved the Plan.
-4. Once built and green, delete the Plan
+5. Once built and green, delete the Plan
    and mark the PR ready, as `spec-writing` says.
    That starts Review.
-5. Release the claim.
+6. Release the claim.
 
 ## Review
 
