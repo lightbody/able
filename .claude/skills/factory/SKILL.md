@@ -127,7 +127,8 @@ Claims are API calls, not pushes: never push a branch to claim.
      with the factory's footer: if one does, this is **Continue**.
 2. Claim the issue.
 3. Follow the `spec-writing` skill from the issue:
-   pick what the PR needs (a Spec, a Plan, or both),
+   pick what the PR needs (a Spec, a Plan, or both;
+   whatever the issue asks for, even for a small change),
    on the branch your session gives you,
    open it as a draft with `Refs #<issue>`,
    and ask your questions as line comments, in one review.

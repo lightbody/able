@@ -239,9 +239,18 @@ with the user:
    the `review` skill should catch (a test that's skipped, say). Check
    the run posted a `COMMENT` review with the `Review agent` footer
    that names it. Close the pull request afterwards.
-2. **Build:** have the user file a throwaway issue (a one-line copy
-   change) and label it `ready`. Check a draft pull request with a Plan
-   appears. The user approves it with a review, and the run builds it.
+2. **Build,** from issue to Plan to code: have the user file a
+   throwaway issue for a one-line copy change, whose description ends:
+   "Write a Plan first, and change no code until I approve it." A
+   change that small needs no Plan, so without that line there's
+   nothing to approve. They label it `ready`. Check:
+   - a draft pull request appears with only the Plan, and `Refs #<n>`;
+   - the user approves the Plan with a review, and the run builds it on
+     the same pull request: its commits land on the PR's own branch, not
+     another. If they land elsewhere, the run's PR comment quotes what
+     refused the push;
+   - the Plan is deleted, the PR is marked ready, and that starts a
+     Review.
    They close or merge it, as they like.
 3. **Claims:** during each run, a 👀 reaction and `factory:working`
    appear on the issue or pull request, and both go when the run
