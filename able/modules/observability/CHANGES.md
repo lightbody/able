@@ -3,6 +3,23 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-02: A `health-check` skill
+
+A new skill for "is anything wrong in Production?": a fixed set of
+questions (errors grouped by where they happen, and a short list of key
+metrics against the same hours a week earlier) and one issue search per
+problem before proposing a bug. It doesn't explore the whole stack, so a
+check costs about the same each time. It ends with "This app's key
+metrics", for your own. The `software-factory` Module's sweep follows it.
+
+- **Why:** the `observability` skill is for digging into a problem you
+  already know about; this is for finding one. It's a first version, and
+  will improve (lightbody/able#64).
+- **Touches:** `.claude/skills/health-check/` (new), a paragraph in
+  `AGENTS.md`'s "Querying it from a session", and a line in `README.md`.
+- **Needs from you:** nothing. If a query's labels don't match what your
+  app sends, the skill says so in its report, so you can fix it.
+
 ## 2026-11-30: Issues from telemetry
 
 With the core's GitHub issues: the `issues` skill's "From telemetry"

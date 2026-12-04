@@ -1,7 +1,8 @@
 name: Deploy config
 
-# Reusable check: deploy jobs run only once every value in
-# .github/deploy.env is filled in. Keeps the empty template, and a new app
+# Reusable check: deploy jobs run only once every required value in
+# .github/deploy.env is filled in. A key whose comment just above it
+# says "(optional)" may stay empty: nothing deploys from it. Keeps the empty template, and a new app
 # mid-setup, from attempting (and failing) deploys.
 #
 # Once an app is live (the base branch's deploy.env is complete), a pull
@@ -27,7 +28,8 @@ jobs:
         env:
           BASE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || '' }}
         run: |
-          empty() { { grep -E '^[A-Z_]+=\s*$' || true; } | cut -d= -f1 | paste -sd' '; }
+          # Empty keys, except one right under a comment saying "(optional)".
+          empty() { awk '/^[A-Z_]+=[[:space:]]*$/ && prev !~ /^#.*\(optional\)/ { sub(/=.*/, ""); print } { prev = $0 }' | paste -sd' '; }
           missing="$(empty < .github/deploy.env)"
           if [ -z "$missing" ]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
