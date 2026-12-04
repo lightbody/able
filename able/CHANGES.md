@@ -15,6 +15,20 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-04: `deploy.env` values can be optional
+
+A value in `.github/deploy.env` whose comment just above it says
+`(optional)` may stay empty: the deploy config check no longer skips
+deploys, or fails a pull request, because of it.
+
+- **Why:** the software factory's `FACTORY_TASK_ID` is optional. Left
+  empty, it used to skip every Production deploy and fail every pull
+  request on a live app.
+- **Touches:** `.github/workflows/deploy-config.yml`,
+  `.github/deploy.env`'s header, `AGENTS.md` ("Deploys") and
+  `PLAYBOOK.md`.
+- **Needs from you:** nothing.
+
 ## 2026-12-02: "Pull latest Able" uses a fresh branch name
 
 The `able` skill now names its branch uniquely (with the date), so a

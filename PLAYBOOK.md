@@ -55,8 +55,8 @@ instruction you give must work with that.
    what they should do.
 10. **Committing as you go is fine.** You may commit and push progress to
     `main` before step 8. Deploys skip themselves while any value in
-    `.github/deploy.env` is empty, so leave at least one empty until
-    step 8's commit.
+    `.github/deploy.env` is empty, so leave at least one that isn't
+    marked `(optional)` empty until step 8's commit.
 
 ## Terms
 

@@ -24,15 +24,18 @@ and look at single lines only for the few groups worth reporting.
 
 ```bash
 # Frontend errors that Faro caught, counted by message
-scripts/gcx logs query -d grafanacloud-logs \
-  'sum by (value) (count_over_time({service_name="myapp-frontend", deployment_environment_name="myapp"} | logfmt | kind="exception" [24h]))' --since 24h
+scripts/gcx logs metrics -d grafanacloud-logs \
+  'sum by (value) (count_over_time({service_name="myapp-frontend", deployment_environment_name="myapp"} | logfmt | kind="exception" [24h]))'
 
 # able:begin backend
 # Backend errors, counted by route and message
-scripts/gcx logs query -d grafanacloud-logs \
-  'sum by (http_route, msg) (count_over_time({service_name="myapp-backend", deployment_environment_name="myapp"} | detected_level=~"error|fatal" | json [24h]))' --since 24h
+scripts/gcx logs metrics -d grafanacloud-logs \
+  'sum by (http_route, msg) (count_over_time({service_name="myapp-backend", deployment_environment_name="myapp"} | detected_level=~"error|fatal" | json [24h]))'
 # able:end
 ```
+
+These are `logs metrics`, not `logs query`: they count, rather than
+return lines. With no `--since`, each is one total over its `[24h]`.
 
 If a query's labels don't match what the app sends
 (`scripts/gcx logs labels -d grafanacloud-logs` shows them),
@@ -45,13 +48,14 @@ Only these. Each compares the last 24 hours
 with the same 24 hours a week earlier (`offset 7d`),
 and flags a change past its threshold.
 Low traffic makes ratios noisy: ignore a flag with only a handful of requests behind it.
+Skip a row whose data source the app doesn't have, and say so in one line.
 
 | Metric | Query | Flag when |
 |---|---|---|
 | Frontend errors | the frontend count in "Errors", against a week earlier | doubled, and more than 10 |
 | Request error rate | `sum(increase(http_server_request_duration_seconds_count{job="myapp/myapp-backend", http_response_status_code=~"5.."}[24h])) / sum(increase(http_server_request_duration_seconds_count{job="myapp/myapp-backend"}[24h]))` | above 1%, or doubled | <!-- able:only backend -->
 | p95 latency by route | `histogram_quantile(0.95, sum by (le, http_route) (increase(http_server_request_duration_seconds_bucket{job="myapp/myapp-backend"}[24h])))` | up by half on any route | <!-- able:only backend -->
-| Machine memory | `max by (app) (max_over_time(fly_instance_memory_mem_total[24h]))` on `myapp-fly-prometheus` | over 90% of the machine's | <!-- able:only backend -->
+| Machine memory, only if the app has the optional `myapp-fly-prometheus` data source | `max by (app) (max_over_time(fly_instance_memory_mem_total[24h]))` on `myapp-fly-prometheus` | over 90% of the machine's | <!-- able:only backend -->
 
 ### This app's key metrics
 

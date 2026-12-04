@@ -9,6 +9,8 @@
 #
 # Needs FACTORY_TASK_ID in .github/deploy.env and the FACTORY_FIRE_TOKEN
 # secret (SECRETS.md). Skips itself, with a warning, while either is missing.
+# To pause the factory, turn the task off in claude.ai rather than
+# emptying FACTORY_TASK_ID.
 name: Factory
 
 on:
@@ -39,7 +41,7 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository &&
        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           sparse-checkout: .github/deploy.env
           sparse-checkout-cone-mode: false

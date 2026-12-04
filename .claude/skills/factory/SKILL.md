@@ -132,9 +132,14 @@ Claims are API calls, not pushes: never push a branch to claim.
    on the branch your session gives you,
    open it as a draft with `Refs #<issue>`,
    and ask your questions as line comments, in one review.
-   In the PR description, tell the owner:
-   **approve the Plan with a review** (a comment review saying so),
-   since a plain PR comment won't wake this run.
+   In the PR description, tell the owner how to approve:
+   **a line comment on the Plan saying so** (in "Files changed", a
+   comment on any line, then "Add single comment"), or a comment review.
+   GitHub won't let them use "Approve" on a draft, or on a PR their own
+   account opened, which this one is. A review or line comment is what
+   reliably wakes this run; a plain PR comment may not.
+   If the issue needs neither a Spec nor a Plan, build it straight
+   away instead, and go on from **Continue**'s step 5.
 4. Release the claim, and end your turn.
    You'll wake on the owner's review.
 
@@ -163,9 +168,11 @@ or a new run found your draft PR from **Start**.
 4. Follow `spec-writing`'s "Handling the review":
    answer each thread, update the Spec or Plan,
    and build only once the owner has approved the Plan.
-5. Once built and green, delete the Plan
-   and mark the PR ready, as `spec-writing` says.
-   That starts Review.
+5. Once built and green, delete the Plan, change the description's
+   `Refs #<issue>` to `Fixes #<issue>` (so merging closes the issue),
+   and mark the PR ready, as `spec-writing` says: it's the factory's
+   own PR, so that's yours to do. That starts Review.
+   A Spec-only PR stays `Refs #<issue>`: the issue isn't done.
 6. Release the claim.
 
 ## Review
@@ -195,13 +202,17 @@ Do each step only while there's something to do, and stop early.
 
 1. Each open issue labelled `ready` with no open PR that refs it
    and no claim (no 👀): do **Build: start** for it.
-2. Each open PR that isn't a draft,
+2. Each of the factory's own draft PRs (the `Build` footer) with no
+   claim, where the owner's newest review or comment is newer than the
+   factory's newest commit or comment: its run missed the wake-up,
+   so do **Build: continue** for it.
+3. Each open PR that isn't a draft,
    whose head commit has no review-agent review,
    within Review's limit,
    and not claimed or touched by the factory in the last 30 minutes:
    do **Review** for it.
 <!-- able:begin observability -->
-3. The **Telemetry sweep**.
+4. The **Telemetry sweep**.
 <!-- able:end -->
 
 <!-- able:begin observability -->

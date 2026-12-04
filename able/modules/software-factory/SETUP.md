@@ -17,7 +17,8 @@ these settings. Say so before the first step.
 
 There's a lot here with secrets. Go one step at a time, give every link
 filled in, and wait for the user to say each step is done. Never ask for a
-token in chat.
+token in chat. Give each step as a message and end your turn: don't put
+it beside a question dialog, which hides the text around it.
 
 ## Step 1: Ask
 
@@ -57,8 +58,9 @@ form at `https://claude.ai/code/routines`, with the settings from step 2
 environment for the factory's runs, so they never run on the Agent
 Environment and its deploy tokens. To make one: open
 `https://claude.ai/code`, tap the environment menu at the bottom of the
-prompt box, then **+ New environment**. Give each setting in its own
-code block, so it's easy to copy:
+prompt box, then **+ New environment**. Give each text the user types
+(a name, a host) in its own code block, so it's easy to copy, and each
+choice from a menu in bold, not in a code block:
 
 - **Name:** `<App Name> Factory`.
 - **Network access:** the same as the Agent Environment's.
@@ -69,9 +71,10 @@ code block, so it's easy to copy:
     WorkOS host. With `observability`, make sure the Grafana Stack's
     host, `github.com` and `release-assets.githubusercontent.com` (for
     `scripts/gcx`) are there.
-- **Nothing else:** no Cloudflare, Fly, Neon or WorkOS secrets, ever.
-  GitHub needs nothing here: runs reach it through the session's own
-  access.
+- **Nothing else:** no network secrets or variables beyond the
+  Grafana token below, even ones the Agent Environment has. Never
+  Cloudflare, Fly, Neon or WorkOS. GitHub needs nothing here: runs reach
+  it through the session's own access.
 
 With `observability`, it also needs a **Grafana token** for the sweep,
 as a network secret for the stack's host:
@@ -99,9 +102,11 @@ as a network secret for the stack's host:
    `Authorization: Bearer`, the form's default.
 
 Then check with `list_environments` that it exists, and with
-`get_environment` that its network matches and that it holds no
-Cloudflare, Fly, Neon or WorkOS credentials: its only network secret is
-the Grafana one, if any. Don't move this session to it.
+`get_environment` that its network matches. You can't see the secrets
+of an environment this session doesn't run on, so ask the user to
+confirm in its settings that the Grafana token is its only network
+secret (or that it has none, without `observability`). Don't move this
+session to it.
 
 **2. The task** (you). With `create_trigger`:
 
@@ -148,6 +153,12 @@ repository, the environment or auto-fix from here, so take the user's
 word for those: the first fired run is the real check. Then turn the
 task back on with `update_trigger` (`enabled: true`).
 
+On a live app, tell the user what to expect until the Module's pull
+request merges: every fire (each push to that pull request) and every
+scheduled catch-up starts a run that finds no `factory` skill on the
+default branch and stops at once, and, with notifications on, each sends
+them one. That's expected.
+
 The task's id is the `trig_…` in its link: record it as
 `FACTORY_TASK_ID` for `.github/deploy.env`.
 
@@ -174,10 +185,16 @@ pull requests' branches.
 
 ## Step 9: Check Production
 
-Have the user tap **Run now** on the task. It's a catch-up with nothing
-to do (and, with `observability`, a sweep of a quiet Production). Check
-the run's session from the task's page: it should read the `factory`
-skill and stop early, posting nothing.
+Have the user tap **Run now** on the task. On a new app it's a
+catch-up with nothing to do (and, with `observability`, a sweep of a
+quiet Production). Check the run's session from the task's page: it
+should read the `factory` skill and stop early, posting nothing.
+
+On a live app it may not be quiet: catch-up reviews every open pull
+request that isn't a draft and has no review-agent review yet,
+collaborators' included, under the Factory Owner's name. Tell the user
+before they tap it, so they can mark as draft any they don't want
+reviewed.
 
 ## Step 10: Check a Preview
 
@@ -196,8 +213,10 @@ should say so and stop. The trial run below checks the rest.
 Tell the user, briefly, as well as the playbook's list:
 
 - labelling an issue `ready` starts Build: a draft pull request with a
-  Spec or Plan appears, and they **approve it with a review** (a comment
-  review saying so), not a plain comment, which doesn't wake it;
+  Spec or Plan appears, and they approve it with **a line comment on the
+  Plan saying so** (GitHub's "Approve" isn't offered on a draft, or on
+  their own account's pull request), not a plain PR comment, which may
+  not wake it;
 - pull requests get a review from the review agent, at most three per
   pull request until it's marked ready again;
 - catch-up runs at the times they chose, and they can change them in the
@@ -233,7 +252,10 @@ Step 9, the trial run below, and "Done".
 ### The trial run
 
 Once the Module's pull request is merged, check each procedure once,
-with the user:
+with the user. Watch by polling with `gh api`, not with
+`subscribe_pr_activity`: only one session gets a pull request's events,
+so subscribing takes them from the factory's run for good (unsubscribing
+doesn't give them back), and Build never wakes.
 
 1. **Review:** open a small pull request with one deliberate slip that
    the `review` skill should catch (a test that's skipped, say). Check

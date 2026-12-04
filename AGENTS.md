@@ -225,8 +225,8 @@ asserts the SQL and params, like the existing `POST /live/:view` test.
 - Non-secret deploy config (the Cloudflare account and Pages project, the
   prod origin, and each other service's IDs) lives in
   `.github/deploy.env`. Change it there, not in workflow files. Deploy jobs
-  skip themselves while any value in it is empty
-  (`.github/workflows/deploy-config.yml`).
+  skip themselves while any value in it is empty, except one marked
+  `(optional)` (`.github/workflows/deploy-config.yml`).
 - The only GitHub secrets are a few API tokens, this app's narrowly scoped
   CI Tokens: `CLOUDFLARE_API_TOKEN`,
   `FLY_API_TOKEN`, <!-- able:only backend -->
@@ -431,7 +431,7 @@ trigger; its own schedule runs a catch-up. A run follows the **`factory`
 skill** (`.claude/skills/factory/SKILL.md`):
 
 - **Build:** an issue the owner labels `ready` gets a draft PR with a Spec
-  or Plan, built once the owner approves it with a review.
+  or Plan, built once the owner approves it in a line comment or review.
 - **Review:** a PR that's opened, marked ready or pushed to gets a
   `COMMENT` review from the "Review agent", following the `review` skill,
   at most three per PR until it's marked ready again.
