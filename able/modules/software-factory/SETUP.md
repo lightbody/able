@@ -184,8 +184,9 @@ pull requests' branches.
 
 Have the user tap **Run now** on the task. On a new app it's a
 catch-up with nothing to do (and, with `observability`, a sweep of a
-quiet Production). Check the run's session from the task's page: it
-should read the `factory` skill and stop early, posting nothing.
+quiet Production). Check the run's session (the task's page lists it; from
+here, `get_trigger`'s `last_run` names it): it should read the `factory`
+skill and stop early, posting nothing.
 
 On a live app it may not be quiet: catch-up reviews every open pull
 request that isn't a draft and has no review-agent review yet,
