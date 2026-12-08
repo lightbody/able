@@ -180,13 +180,23 @@ pull requests their own account opened. Keep it to the default branch:
 runs must be able to push their own branches and the factory's draft
 pull requests' branches.
 
+## Checking a run
+
+Steps 9 and 10 and the trial run each check what a run did. Don't wait
+for a review or ask the user to look: a run that finds nothing posts
+nothing. Find the run (a fired run's link is the "Run:" line in
+`factory.yml`'s log for that event; the latest run is `get_trigger`'s
+`last_run`), read its session with `list_events` until it ends, and
+tell the user once what it did: the review it posted, with its link,
+or why it posted nothing, in its own last line.
+
 ## Step 9: Check Production
 
 Have the user tap **Run now** on the task. On a new app it's a
 catch-up with nothing to do (and, with `observability`, a sweep of a
-quiet Production). Check the run's session (the task's page lists it; from
-here, `get_trigger`'s `last_run` names it): it should read the `factory`
-skill and stop early, posting nothing.
+quiet Production). Check the run (above; the task's page lists it
+too): it should read the `factory` skill and stop early, posting
+nothing.
 
 On a live app it may not be quiet: catch-up reviews every open pull
 request that isn't a draft and has no review-agent review yet,
@@ -196,10 +206,9 @@ reviewed.
 
 ## Step 10: Check a Preview
 
-The playbook's test pull request also starts Review: check
-`factory.yml`'s run on it fired (its log has the run's link), and that
-the run posted a review with the `Review agent` footer, or nothing if it
-found nothing.
+The playbook's test pull request also starts Review: check that
+`factory.yml` fired, and check the run (above). It posts a review with
+the `Review agent` footer, or nothing if it found nothing.
 
 A run reads the skills on the default branch, not the pull request's.
 So on the pull request that adds this Module to a live app, check only
@@ -262,8 +271,9 @@ doesn't give them back), and Build never wakes.
 
 1. **Review:** open a small pull request with one deliberate slip that
    the `review` skill should catch (a test that's skipped, say). Check
-   the run posted a `COMMENT` review with the `Review agent` footer
-   that names it. Close the pull request afterwards.
+   the run (see "Checking a run"): it should post a `COMMENT` review
+   with the `Review agent` footer that names the slip. Finding nothing
+   here is a failure. Close the pull request afterwards.
 2. **Build,** from issue to Plan to code: have the user file a
    throwaway issue for a one-line copy change, whose description ends:
    "Write a Plan first, and change no code until I approve it." A
