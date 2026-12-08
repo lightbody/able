@@ -78,11 +78,17 @@ jobs:
           } | with_entries(select(.value != null))' "$GITHUB_EVENT_PATH")"
           echo "Sending: $text"
           body="$(jq -n --arg text "$text" '{text: $text}')"
-          # The run's link, for the record.
-          curl -sS --fail-with-body -X POST \
+          # On a refusal, print the API's reason (a 401 means the secret
+          # holds the wrong token). It never contains the token.
+          if ! response="$(curl -sS --fail-with-body -X POST \
             "https://api.anthropic.com/v1/claude_code/routines/$task_id/fire" \
             -H "Authorization: Bearer $TOKEN" \
             -H "anthropic-beta: experimental-cc-routine-2026-04-01" \
             -H "anthropic-version: 2023-06-01" \
             -H "content-type: application/json" \
-            -d "$body" | jq -er '"Run: \(.claude_code_session_url // error("no run link in the response"))"'
+            -d "$body")"; then
+            echo "::error::The fire was refused: $response"
+            exit 1
+          fi
+          # The run's link, for the record.
+          printf '%s' "$response" | jq -er '"Run: \(.claude_code_session_url // error("no run link in the response"))"'
