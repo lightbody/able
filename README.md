@@ -264,8 +264,8 @@ Some of that runs by itself, on one Claude Code scheduled task, "My App
 Software Factory Trigger":
 
 - Label an issue **`ready`**, and a draft pull request with a Spec or
-  Plan appears. Approve it **with a review** (a comment review saying
-  so), and it gets built.
+  Plan appears. Approve it in **a line comment on the Plan** saying so,
+  and it gets built.
 - Every pull request that's opened, marked ready or pushed to gets a
   review from the review agent, at most three until it's marked ready
   again.

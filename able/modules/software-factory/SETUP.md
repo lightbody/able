@@ -25,7 +25,7 @@ it beside a question dialog, which hides the text around it.
 Mention the factory as something the app can have now or add later:
 "agents that build issues you label `ready`, review pull requests, and
 (with Observability) file bugs they see in Production". Most people add
-it once the app is live. If they want it now, settle two things:
+it once the app is live. If they want it now, settle three things:
 
 1. **Who the Factory Owner is.** The task belongs to one person's
    claude.ai account. Every run acts through their GitHub account and
@@ -102,11 +102,8 @@ as a network secret for the stack's host:
    `Authorization: Bearer`, the form's default.
 
 Then check with `list_environments` that it exists, and with
-`get_environment` that its network matches. You can't see the secrets
-of an environment this session doesn't run on, so ask the user to
-confirm in its settings that the Grafana token is its only network
-secret (or that it has none, without `observability`). Don't move this
-session to it.
+`get_environment` that its network matches, and that its only network
+secret is the Grafana one, if any. Don't move this session to it.
 
 **2. The task** (you). With `create_trigger`:
 
@@ -230,9 +227,14 @@ Tell the user, briefly, as well as the playbook's list:
 ## Adding it to a live app
 
 Skip this during setup. When the `able` skill adds this Module to an app
-that's already in Production, do Step 1, Step 6 (all of it), then Step 10
-on the pull request's Preview (the fire only), and once it's merged,
-Step 9, the trial run below, and "Done".
+that's already in Production, the steps come in a different order from
+their numbers (which follow a new app's playbook). Tell the user the
+order before you start:
+
+1. Step 1.
+2. Step 6, all of it.
+3. Push the pull request, and do Step 10 on its Preview (the fire only).
+4. Once it's merged: Step 9, the trial run below, and "Done".
 
 - **Step 6:** the Factory Environment, the task, or the secret may
   already exist from an earlier try. Ask the user, and check
@@ -267,7 +269,7 @@ doesn't give them back), and Build never wakes.
    change that small needs no Plan, so without that line there's
    nothing to approve. They label it `ready`. Check:
    - a draft pull request appears with only the Plan, and `Refs #<n>`;
-   - the user approves the Plan with a review, and the run builds it on
+   - the user approves the Plan in a line comment, and the run builds it on
      the same pull request: its commits land on the PR's own branch, not
      another. If they land elsewhere, the run's PR comment quotes what
      refused the push;
