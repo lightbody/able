@@ -145,6 +145,10 @@ every Module must work both ways. When you write or change one:
   the modules the app doesn't want, strips the markers, edits the JSON
   files markers can't reach, and renames `My App` and `myapp`.
   `PLAYBOOK.md` step 8 runs it.
+- `able/strip.mjs` prints one file as an app with the given modules gets
+  it, using the same code as `configure.mjs` (`strip()` in `lib.mjs`).
+  Apps don't have it: the `able` skill runs it from its clone of Able
+  when it brings a file over.
 - `able/lint.mjs` checks the manifests and markers.
 - `able/check.sh` proves one combination.
 - `able/combinations.mjs` lists the combinations CI builds

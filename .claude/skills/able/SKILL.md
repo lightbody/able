@@ -144,9 +144,29 @@ reused name brings up the old branch's CI runs and pull requests.
 - Leave Able's marker comments out. A line or block marked for a Module
   this app doesn't have, `template` included (Able's own files), is left
   out entirely: only markers for Modules the app has are stripped and
-  their lines kept.
-- Where this app has changed a file itself, make Able's change against
-  the app's version. Keep the app's own edits.
+  their lines kept. Don't write your own stripper: Able's
+  `able/strip.mjs`, run from your clone, does it the same way setup did.
+  It takes one file, a path in Able, and prints it as this app gets it:
+
+  ```bash
+  node <scratch>/able/able/strip.mjs --modules <the Modules in ABLE.md, or none> \
+    --name "<App Name>" --handle <app-handle> [--at <commit>] <file> > <scratch>/new
+  ```
+
+  Without `--at` it reads latest; `--at <learned>` reads the file as it
+  was at the learned commit. It exits 3 for a file this app shouldn't
+  have at all (a Module it lacks owns it), and warns on stderr about a
+  line that still looks like a marker. Text that only mentions a marker,
+  such as "they start with `able:`", is left alone.
+- Where this app hasn't changed a file, its copy should match the
+  stripped learned version: diff the two to check, then take the stripped
+  latest. Where this app has changed a file itself, make Able's change
+  against the app's version and keep the app's own edits: strip both
+  commits, then merge, and settle any conflict by hand.
+
+  ```bash
+  git merge-file <app file> <scratch>/old <scratch>/new
+  ```
 - Where a change needs something from the user, do it the way Able's
   change notes and the Module's `SETUP.md` describe, at the point they
   say, with the user's agreement. Never ask for a token in chat.
@@ -182,7 +202,9 @@ When the user asks for a capability Able offers as a Module:
    says).
 3. Bring the code over on a new branch: the files `MODULE.md` lists, and
    the lines marked for that Module in Able's shared files (code, docs,
-   workflows, `.github/deploy.env`), adapted as in step 5. `MODULE.md`
+   workflows, `.github/deploy.env`), adapted as in step 5. For a shared
+   file, run `strip.mjs` with the app's Modules plus the new one, and
+   take the lines it adds. `MODULE.md`
    also lists the npm packages to add and the edits markers can't show.
 <!-- able:begin postgres -->
    A Module's database migrations have no number in Able: give each one
