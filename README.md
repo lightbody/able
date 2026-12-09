@@ -282,8 +282,13 @@ suits one person or a small team who trust each other, not a large one:
 anyone who can label an issue or push a branch is steering an agent with
 the Factory Owner's access. Runs use their own cloud environment, which
 holds none of Claude's tokens for the services the app runs on
-(`SECRETS.md`, "The Factory Environment"). To change when catch-up runs, edit the task's schedule on
-claude.ai, in a web browser.
+(`SECRETS.md`, "The Factory Environment").
+
+A run marks what it's working on with a 👀 reaction and the
+`factory:working` label, and removes both when it ends. To hold the
+factory off an issue or pull request, add a 👀 yourself; to stop it
+altogether, turn the task off on claude.ai. To change when catch-up
+runs, edit the task's schedule there, in a web browser.
 <!-- able:end -->
 
 ## Deploy setup

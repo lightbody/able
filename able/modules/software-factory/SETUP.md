@@ -221,24 +221,33 @@ should say so and stop. The trial run below checks the rest.
 
 ## Done
 
-Tell the user, briefly, as well as the playbook's list:
+The factory now acts on its own, so end with a short card that says
+what's switched on, as well as the playbook's list. Send it as its own
+message, in your own words, and end your turn:
 
-- labelling an issue `ready` starts Build: a draft pull request with a
-  Spec or Plan appears, and they approve it with **a line comment on the
-  Plan saying so** (GitHub's "Approve" isn't offered on a draft, or on
-  their own account's pull request), not a plain PR comment, which may
-  not wake it;
-- pull requests get a review from the review agent, at most three per
-  pull request until it's marked ready again;
-- catch-up runs at the times they chose, and they can change them in the
-  task's form, to use less of their plan. Each catch-up starts at most
-  one Build, so several issues labelled `ready` while nothing fired get
-  built over several catch-ups;
-- runs use the Factory Owner's plan and its 5-hour and weekly limits;
-- a person still merges everything;
-- a run working on an issue or pull request marks it with a 👀
-  reaction and the `factory:working` label, and removes both when it
-  ends. A 👀 they add by hand also keeps the factory off it.
+- **The one label that starts work:** `ready` on an issue starts Build.
+  A draft pull request with a Spec or Plan appears. They approve it in
+  **a line comment on the Plan** (GitHub's "Approve" isn't offered on a
+  draft, or on their own account's pull request; a plain PR comment may
+  not wake it), and the factory builds it on the same pull request and
+  marks it ready.
+- **What runs by itself:** every pull request that's opened, marked
+  ready or pushed to gets a review from the review agent (at most three,
+  until it's marked ready again). On the schedule they chose, a
+  catch-up builds one `ready` issue that nothing started, picks up a
+  stalled draft and reviews what was missed.
+<!-- able:begin observability -->
+  It also checks Production's telemetry, and files new bugs as
+  `from-telemetry` issues for them to label `ready` or not.
+<!-- able:end -->
+- **What they'll see:** a 👀 reaction and `factory:working` on whatever
+  a run is working on, gone when it ends.
+- **How to hold it off:** remove `ready`, add a 👀 by hand, or turn the
+  task off on claude.ai to stop everything. Change the catch-up times in
+  the task's form, to use less of their plan.
+- **What stays theirs:** a person merges everything. Every run uses the
+  Factory Owner's plan and its 5-hour and weekly limits.
+- **Where it's written down:** the README's "The software factory".
 
 ## Adding it to a live app
 
