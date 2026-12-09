@@ -174,7 +174,8 @@ or a new run found your draft PR from **Start**.
 4. Follow `spec-writing`'s "Handling the review":
    answer each thread, update the Spec or Plan,
    and build only once the owner has approved the Plan.
-5. Once built and green, delete the Plan, change the description's
+5. Once built and green (wait until the checks on your last commit
+   with code have finished and passed), delete the Plan, change the description's
    `Refs #<issue>` to `Fixes #<issue>` (so merging closes the issue),
    and mark the PR ready, as `spec-writing` says: it's the factory's
    own PR, so that's yours to do. That starts Review.

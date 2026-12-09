@@ -198,7 +198,8 @@ When the user asks for a capability Able offers as a Module:
    the user add its CI Tokens, in this same pull request. In an app
    that's live, CI fails a pull request that leaves one empty.
 6. Add the Module to "Modules" in `ABLE.md`, then check, record and open
-   the pull request as in step 6. Check the Module on the PR's Preview,
-   as its `SETUP.md` "Step 10" says, before telling the user it's ready
-   to merge. Some setup can only finish once the PR is merged (the
+   the pull request as in step 6. Check what the Module's `SETUP.md`
+   says can be checked on the pull request (for an app that's live,
+   its "Adding it to a live app" says which), before telling the user
+   it's ready to merge. Some setup can only finish once the PR is merged (the
    Production checks of "Step 9", for one): say which, and do them after.

@@ -282,10 +282,16 @@ order before you start:
 
 Once the Module's pull request is merged, check each procedure once,
 with the user. Give them a link to each issue and pull request as it's
-opened, so they can follow along. Watch by polling with `gh api`, not with
-`subscribe_pr_activity`: only one session gets a pull request's events,
-so subscribing takes them from the factory's run for good (unsubscribing
-doesn't give them back), and Build never wakes.
+opened, so they can follow along. Watch by polling with `gh api` every
+minute or so, not with `subscribe_pr_activity`: only one session gets a
+pull request's events, so subscribing takes them from the factory's run
+for good (unsubscribing doesn't give them back), and Build never wakes.
+
+Much of the trial is waiting on CI after each of the factory's pushes,
+so keep the user posted: one short line, with a link, at each step a
+run takes (the claim added, the draft opened, the Plan updated, the
+build pushed, its CI finished, the PR marked ready, the review posted,
+the claim released), and nothing in between.
 
 1. **Review:** open a small pull request with one deliberate slip that
    the `review` skill should catch (a test that's skipped, say). Check
@@ -296,10 +302,11 @@ doesn't give them back), and Build never wakes.
    stays: a cloud session can't delete branches on GitHub, which is
    expected. The user can delete it there, if they like.
 2. **Build,** from issue to Plan to code: have the user file a
-   throwaway issue for a one-line copy change, whose description ends:
-   "Write a Plan first, and change no code until I approve it." A
-   change that small needs no Plan, so without that line there's
-   nothing to approve. They label it `ready`. Check:
+   throwaway issue for a small copy change, a line or a few, with the
+   exact old and new text, whose description ends: "Write a Plan
+   first, and change no code until I approve it." A change that small
+   needs no Plan, so without that line there's nothing to approve. The
+   app's own rules (tests, Specs) may grow it a little: that's fine. They label it `ready`. Check:
    - a draft pull request appears with only the Plan, and `Refs #<n>`;
    - the user approves the Plan in a line comment. When they say
      they've done it, check the comment says they approve, in so many
