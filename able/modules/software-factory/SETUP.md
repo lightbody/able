@@ -183,8 +183,9 @@ pull requests' branches.
 ## Checking a run
 
 Steps 9 and 10 and the trial run each check what a run did. Don't wait
-for a review or ask the user to look: a run that finds nothing posts
-nothing. Find the run (a fired run's link is the "Run:" line in
+for something to appear on GitHub or ask the user to look: a run can
+end without posting anything (a catch-up with nothing to do, or one
+that stopped at a check). Find the run (a fired run's link is the "Run:" line in
 `factory.yml`'s log for that event; the latest run is `get_trigger`'s
 `last_run`), read its session with `list_events` until it ends, and
 tell the user once what it did: the review it posted, with its link,
@@ -212,7 +213,8 @@ reviewed.
 
 The playbook's test pull request also starts Review: check that
 `factory.yml` fired, and check the run (above). It posts a review with
-the `Review agent` footer, or nothing if it found nothing.
+the `Review agent` footer, which says "Reviewed: no findings." if it
+found nothing.
 
 A run reads the skills on the default branch, not the pull request's.
 So on the pull request that adds this Module to a live app, check only
@@ -279,7 +281,8 @@ order before you start:
 ### The trial run
 
 Once the Module's pull request is merged, check each procedure once,
-with the user. Watch by polling with `gh api`, not with
+with the user. Give them a link to each issue and pull request as it's
+opened, so they can follow along. Watch by polling with `gh api`, not with
 `subscribe_pr_activity`: only one session gets a pull request's events,
 so subscribing takes them from the factory's run for good (unsubscribing
 doesn't give them back), and Build never wakes.
@@ -288,7 +291,8 @@ doesn't give them back), and Build never wakes.
    the `review` skill should catch (a test that's skipped, say). Check
    the run (see "Checking a run"): it should post a `COMMENT` review
    with the `Review agent` footer that names the slip. Finding nothing
-   here is a failure. Close the pull request afterwards. Its branch
+   here is a failure. Its CI fails too, because of the slip: that's
+   expected. Close the pull request afterwards. Its branch
    stays: a cloud session can't delete branches on GitHub, which is
    expected. The user can delete it there, if they like.
 2. **Build,** from issue to Plan to code: have the user file a
@@ -297,12 +301,15 @@ doesn't give them back), and Build never wakes.
    change that small needs no Plan, so without that line there's
    nothing to approve. They label it `ready`. Check:
    - a draft pull request appears with only the Plan, and `Refs #<n>`;
-   - the user approves the Plan in a line comment, and the run builds it on
+   - the user approves the Plan in a line comment. When they say
+     they've done it, check the comment says they approve, in so many
+     words: answering the Plan's questions isn't approving it. Then the
+     run builds it on
      the same pull request: its commits land on the PR's own branch, not
      another. If they land elsewhere, the run's PR comment quotes what
      refused the push;
    - the Plan is deleted, the PR is marked ready, and that starts a
-     Review.
+     Review, which posts a review even when it finds nothing.
    They close or merge it, as they like.
 3. **Claims:** during each run, a 👀 reaction and `factory:working`
    appear on the issue or pull request, and both go when the run
