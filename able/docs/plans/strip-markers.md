@@ -100,8 +100,8 @@ from the scratch clone of Able, so apps don't carry it.
 - `able/README.md`: "The scripts" lists `strip.mjs`.
 - `.claude/skills/able/SKILL.md`: step 5 and "Adding a Module" step 3.
 - `able/CHANGES.md`: an entry for the skill change.
-- `.github/workflows/able.yml`: only if `node --test able/*.test.mjs`
-  isn't already run there (it picks up the new test file by glob).
+
+CI needs no change: `able.yml` already runs `node --test able/*.test.mjs`.
 
 ## Verification
 
