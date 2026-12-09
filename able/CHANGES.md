@@ -15,6 +15,23 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-09: A Module can come in the same pull request as latest Able
+
+When the owner asks to pull latest Able and add a Module, the `able`
+skill now asks whether to do both in one pull request or the Module in
+its own. It suggests one PR when the gap is large or the Module needs
+core changes from the same pull, and its own PR when the pull is small.
+Together, the Module's changes go in their own commits, and the PR
+description splits into "From Able's latest" and "Adding <Module>".
+
+- **Why:** owners usually hear about a new Module by pulling latest, and
+  ask for both at once. A Module can also depend on a core change in the
+  same pull (the `software-factory` Module needed optional `deploy.env`
+  values), which a separate PR would have to wait for.
+- **Touches:** `.claude/skills/able/SKILL.md` (end of step 4, and step 3
+  of "Adding a Module").
+- **Needs from you:** nothing.
+
 ## 2026-12-09: "Pull latest Able" strips markers with Able's own tool
 
 The `able` skill now runs Able's `able/strip.mjs`, from its clone of
