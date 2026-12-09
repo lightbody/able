@@ -137,7 +137,8 @@ so the link is the way in.
 
 1. **Repository:** the app's repo.
 2. **Auto-fix pull requests:** on. It lets Build's run wake when the
-   owner reviews its pull request.
+   owner reviews its pull request. It may already be on: that's fine,
+   leave it.
 3. **Triggers → Add → API.** Adding a trigger is also what turns
    **Save changes** on. **Generate token**: it's shown once, so copy it
    and keep that tab open for step 4.
