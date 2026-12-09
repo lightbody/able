@@ -310,7 +310,8 @@ doesn't give them back), and Build never wakes.
      refused the push;
    - the Plan is deleted, the PR is marked ready, and that starts a
      Review, which posts a review even when it finds nothing.
-   They close or merge it, as they like.
+   Then close the pull request and the issue (as not planned). Their
+   branch stays, as in step 1.
 3. **Claims:** during each run, a 👀 reaction and `factory:working`
    appear on the issue or pull request, and both go when the run
    ends.
