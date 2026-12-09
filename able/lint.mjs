@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Checks Able's module manifests and markers. Run from anywhere:
+// Checks Able's module manifests and markers, and that no file apps receive
+// names the placeholders in a way setup's rename would break. Run from anywhere:
 //   node able/lint.mjs
 // See able/README.md for the convention it enforces.
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { ANY, BEGIN, END, ONLY, describesMarkers, isText, loadModules, ownersOf, root, trackedFiles } from "./lib.mjs";
+import { ANY, BEGIN, END, ONLY, describesMarkers, isText, loadModules, ownersOf, parseModules, root, strip, trackedFiles } from "./lib.mjs";
 
 const errors = [];
 const fail = (where, message) => errors.push(`${where}: ${message}`);
@@ -70,6 +71,23 @@ for (const file of trackedFiles()) {
     }
   });
   for (const block of open) fail(block.where, `able:begin ${block.names.join(",")} is never closed`);
+}
+
+// --- Placeholder names in files apps receive ---
+// Setup renames `My App` and `myapp` in every file an app keeps, so a
+// paragraph there that names them *as placeholders* ends up naming the app
+// instead (issue #69). Describe them by where they live in Able instead.
+const allOptional = parseModules(undefined, modules);
+const PLACEHOLDER_NAME = /`(My App|myapp)`/;
+for (const file of trackedFiles()) {
+  if (!isText(file) || describesMarkers(file) || ownersOf(file, modules).includes("template")) continue;
+  const text = strip(readFileSync(path.join(root, file), "utf8"), allOptional);
+  for (const paragraph of text.split(/\n\s*\n/)) {
+    if (/placeholder/i.test(paragraph) && PLACEHOLDER_NAME.test(paragraph)) {
+      const start = paragraph.trim().split("\n")[0].trim().slice(0, 60);
+      fail(file, `names a placeholder that setup will rename, in the paragraph starting "${start}"`);
+    }
+  }
 }
 
 if (errors.length > 0) {

@@ -138,9 +138,11 @@ Work on a new branch from the app's default branch, with a name no
 earlier branch used (add the date, like `claude/able-2026-12-02`): a
 reused name brings up the old branch's CI runs and pull requests.
 
-- Replace Able's placeholders with this app's names: `My App` is the App
-  Name (the title of `AGENTS.md`) and `myapp` is the App Handle
-  (`APP_HANDLE` in `.github/deploy.env`).
+- Replace Able's placeholder names with this app's. Read them from your
+  clone of Able, not from this app (setup renamed them here): the App Name
+  is the title of Able's `AGENTS.md`, and the App Handle is `APP_HANDLE`
+  in Able's `.github/deploy.env`. This app's own are in the same places
+  in this app. `strip.mjs`, below, renames both for you.
 - Leave Able's marker comments out. A line or block marked for a Module
   this app doesn't have, `template` included (Able's own files), is left
   out entirely: only markers for Modules the app has are stripped and
