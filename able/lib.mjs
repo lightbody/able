@@ -188,3 +188,97 @@ export function onlyTemplateChanged(before, after, diff) {
     return range(a, b).every((n) => old.has(n)) && range(c, d).every((n) => now.has(n));
   });
 }
+
+/**
+ * The set of modules an app keeps, from a `--modules` list: comma-separated
+ * names, or "none". Every optional module when the list is undefined.
+ * Throws on an unknown module, or one whose requirements aren't kept too.
+ */
+export function parseModules(list, modules) {
+  const optional = Object.keys(modules).filter((name) => name !== "template");
+  const keep = new Set(
+    list === undefined
+      ? optional
+      : list === "none"
+        ? []
+        : list.split(",").map((s) => s.trim()).filter(Boolean),
+  );
+  for (const name of keep) {
+    if (!optional.includes(name)) throw new Error(`Unknown module "${name}".`);
+    for (const dep of modules[name].requires) {
+      if (!keep.has(dep)) throw new Error(`Module "${name}" requires "${dep}". Add it, or leave "${name}" out.`);
+    }
+  }
+  return keep;
+}
+
+/** Whether a marker's module list is kept: a list needs every module it names. */
+export function keeps(keep, names) {
+  return names.split(",").every((name) => keep.has(name));
+}
+
+/**
+ * A text as an app with the modules in `keep` gets it: drops the blocks and
+ * lines of modules it doesn't keep, and strips the markers of those it does.
+ * configure.mjs runs it on every file, and strip.mjs on one.
+ */
+export function strip(text, keep) {
+  const out = [];
+  const open = []; // one entry per enclosing block: is its module kept?
+  let removedSomething = false;
+  for (const line of text.split("\n")) {
+    const begin = BEGIN.exec(line);
+    if (begin) {
+      open.push(keeps(keep, begin[1]));
+      removedSomething = true;
+      continue;
+    }
+    if (END.test(line)) {
+      open.pop();
+      removedSomething = true;
+      continue;
+    }
+    if (open.includes(false)) continue;
+    const only = ONLY.exec(line);
+    if (only && !keeps(keep, only[1])) {
+      removedSomething = true;
+      continue;
+    }
+    const cleaned = only ? line.slice(0, only.index) : line;
+    // Don't leave a doubled blank line, or a leading one, where something was removed.
+    const previousBlank = out.length === 0 || out[out.length - 1].trim() === "";
+    if (cleaned.trim() === "" && previousBlank && removedSomething) continue;
+    if (cleaned.trim() !== "") removedSomething = false;
+    out.push(cleaned);
+  }
+  return out.join("\n");
+}
+
+/** Problems with a text's blocks: an `able:end` with no block, or a block left open. */
+export function blockProblems(text) {
+  const problems = [];
+  const open = [];
+  text.split("\n").forEach((line, i) => {
+    if (BEGIN.test(line)) open.push(i + 1);
+    else if (END.test(line) && open.pop() === undefined) problems.push(`line ${i + 1}: able:end with no block open`);
+  });
+  for (const n of open) problems.push(`line ${n}: able:begin is never closed`);
+  return problems;
+}
+
+// A comment opener directly followed by a marker word. Prose that names a
+// marker (`able:only <module>`, "they start with `able:`") doesn't match:
+// inline code spans are taken out first.
+const MARKER_COMMENT = new RegExp(String.raw`${OPEN}\s*able:(begin|end|only)\b`);
+
+/**
+ * The 1-based numbers of lines that still look like a marker comment. After
+ * strip(), those are markers the parser didn't accept: malformed ones.
+ */
+export function leftoverMarkers(text) {
+  const lines = [];
+  text.split("\n").forEach((line, i) => {
+    if (MARKER_COMMENT.test(line.replace(/`[^`]*`/g, ""))) lines.push(i + 1);
+  });
+  return lines;
+}

@@ -19,7 +19,7 @@
 
 import { existsSync, readdirSync, readFileSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { BEGIN, END, ONLY, isText, loadModules, ownersOf, root, trackedFiles } from "./lib.mjs";
+import { isText, keeps, loadModules, ownersOf, parseModules, root, strip as stripFor, trackedFiles } from "./lib.mjs";
 
 const modules = loadModules();
 const optional = Object.keys(modules).filter((name) => name !== "template");
@@ -44,54 +44,15 @@ if (options.handle !== undefined && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(options.han
   usage(`The App Handle "${options.handle}" must be lowercase letters, digits and hyphens.`);
 }
 
-const keep = new Set(
-  options.modules === undefined
-    ? optional
-    : options.modules === "none"
-      ? []
-      : options.modules.split(",").map((s) => s.trim()).filter(Boolean),
-);
-for (const name of keep) {
-  if (!optional.includes(name)) usage(`Unknown module "${name}".`);
-  for (const dep of modules[name].requires) {
-    if (!keep.has(dep)) usage(`Module "${name}" requires "${dep}". Add it, or leave "${name}" out.`);
-  }
+let keep;
+try {
+  keep = parseModules(options.modules, modules);
+} catch (error) {
+  usage(error.message);
 }
 // A marker can name several modules, separated by commas: it needs them all.
-const kept = (names) => names.split(",").every((name) => keep.has(name));
-
-/** Drops removed modules' regions and strips the markers of kept ones. */
-function strip(text) {
-  const out = [];
-  const open = []; // one entry per enclosing block: is its module kept?
-  let removedSomething = false;
-  for (const line of text.split("\n")) {
-    const begin = BEGIN.exec(line);
-    if (begin) {
-      open.push(kept(begin[1]));
-      removedSomething = true;
-      continue;
-    }
-    if (END.test(line)) {
-      open.pop();
-      removedSomething = true;
-      continue;
-    }
-    if (open.includes(false)) continue;
-    const only = ONLY.exec(line);
-    if (only && !kept(only[1])) {
-      removedSomething = true;
-      continue;
-    }
-    const cleaned = only ? line.slice(0, only.index) : line;
-    // Don't leave a doubled blank line, or a leading one, where something was removed.
-    const previousBlank = out.length === 0 || out[out.length - 1].trim() === "";
-    if (cleaned.trim() === "" && previousBlank && removedSomething) continue;
-    if (cleaned.trim() !== "") removedSomething = false;
-    out.push(cleaned);
-  }
-  return out.join("\n");
-}
+const kept = (names) => keeps(keep, names);
+const strip = (text) => stripFor(text, keep);
 
 let deleted = 0;
 let edited = 0;

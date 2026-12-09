@@ -15,6 +15,21 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-09: "Pull latest Able" strips markers with Able's own tool
+
+The `able` skill now runs Able's `able/strip.mjs`, from its clone of
+Able, to turn each file it brings over into this app's version: the
+lines of Modules the app lacks dropped, the markers stripped, the
+placeholders renamed. Where the app has edited a file itself, it strips
+both Able commits and merges them with `git merge-file`.
+
+- **Why:** the agent used to write its own marker stripper on each pull,
+  which was slow and easy to get subtly wrong (comma lists, JSX markers,
+  nested blocks). The tool uses the same code setup did.
+- **Touches:** `.claude/skills/able/SKILL.md` (step 5 and "Adding a
+  Module"). The tool itself stays in Able.
+- **Needs from you:** nothing.
+
 ## 2026-12-04: `deploy.env` values can be optional
 
 A value in `.github/deploy.env` whose comment just above it says
