@@ -203,8 +203,9 @@ Follow the `review` skill; this is only the factory's part.
 The task's schedule, with no payload.
 Do each step only while there's something to do, and stop early.
 
-1. Each open issue labelled `ready` with no open PR that refs it
-   and no claim (no 👀): do **Build: start** for it.
+1. The oldest open issue labelled `ready` with no open PR that refs it
+   and no claim (no 👀): do **Build: start** for it. Only one: a run
+   has one branch. The rest wait for later catch-ups.
 2. Each of the factory's own draft PRs (the `Build` footer) with no
    claim, where the owner's newest review or comment is newer than the
    factory's newest commit or comment: its run missed the wake-up,
@@ -224,7 +225,8 @@ Do each step only while there's something to do, and stop early.
 Follow the `health-check` skill. This is only the factory's part.
 
 - The window: since the task's previous scheduled run,
-  plus an hour's overlap.
+  plus an hour's overlap. On a run started by hand (**Run now**),
+  the last 24 hours.
 - For each new problem with no issue covering it,
   file one, as the `issues` skill's "From telemetry" says,
   with `bug`, `triage` and `from-telemetry`,

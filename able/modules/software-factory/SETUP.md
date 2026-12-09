@@ -188,7 +188,11 @@ nothing. Find the run (a fired run's link is the "Run:" line in
 `factory.yml`'s log for that event; the latest run is `get_trigger`'s
 `last_run`), read its session with `list_events` until it ends, and
 tell the user once what it did: the review it posted, with its link,
-or why it posted nothing, in its own last line.
+or why it posted nothing, in its own last line. Both give a `cse_…`
+id: `list_events` takes the same id with `session_` in place of
+`cse_`. A `kinds` filter applies after the page is read, so a filtered
+read of a run that's still going can come back empty: that's not a
+failure.
 
 ## Step 9: Check Production
 
@@ -227,7 +231,9 @@ Tell the user, briefly, as well as the playbook's list:
 - pull requests get a review from the review agent, at most three per
   pull request until it's marked ready again;
 - catch-up runs at the times they chose, and they can change them in the
-  task's form, to use less of their plan;
+  task's form, to use less of their plan. Each catch-up starts at most
+  one Build, so several issues labelled `ready` while nothing fired get
+  built over several catch-ups;
 - runs use the Factory Owner's plan and its 5-hour and weekly limits;
 - a person still merges everything;
 - a run working on an issue or pull request marks it with a 👀
@@ -253,9 +259,9 @@ order before you start:
   `list_triggers`: it shows every scheduled task on their account.
   Adopt what's there: you can't read GitHub secrets, so take their word
   for the secret.
-- **Order:** finish Step 6 before you push the pull request.
-  `FACTORY_TASK_ID` goes into `.github/deploy.env` in it, and while it's
-  empty, the deploy config check fails the pull request.
+- **Order:** finish Step 6 before you push the pull request, so
+  `FACTORY_TASK_ID` goes into `.github/deploy.env` in it. Left empty,
+  nothing fires.
 - **Labels:** run the `issues` skill's "Make sure they exist" for
   `factory:working`.
 - **What users notice:** nothing. The factory works on the repo, not the
@@ -273,7 +279,9 @@ doesn't give them back), and Build never wakes.
    the `review` skill should catch (a test that's skipped, say). Check
    the run (see "Checking a run"): it should post a `COMMENT` review
    with the `Review agent` footer that names the slip. Finding nothing
-   here is a failure. Close the pull request afterwards.
+   here is a failure. Close the pull request afterwards. Its branch
+   stays: a cloud session can't delete branches on GitHub, which is
+   expected. The user can delete it there, if they like.
 2. **Build,** from issue to Plan to code: have the user file a
    throwaway issue for a one-line copy change, whose description ends:
    "Write a Plan first, and change no code until I approve it." A
