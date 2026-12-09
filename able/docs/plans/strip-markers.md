@@ -55,6 +55,8 @@ from the scratch clone of Able, so apps don't carry it.
     as `configure.mjs` does, so the output can be diffed
     against the app's file directly.
   - The result goes to stdout, exactly; nothing in the clone changes.
+  - One file per run, so stdout is exactly that file
+    and the skill's diff against the app's copy stays simple.
 - **A whole file the app shouldn't have is an error, not empty output.**
   If any Module that owns the file isn't kept,
   it exits 3 and says which Module, on stderr,
@@ -127,11 +129,7 @@ CI needs no change: `able.yml` already runs `node --test able/*.test.mjs`.
 
 ## Open questions
 
-1. Should `strip.mjs` take several files at once?
-   Recommended: no, one file per run, so stdout is exactly one file
-   and the skill's diff is simple.
-   Option: several, writing each into an output folder.
-2. Should `--at` be there, or should the skill check out
+1. Should `--at` be there, or should the skill check out
    each commit in the clone itself?
    Recommended: keep `--at`, since checking out commits back and forth
    would also swap `strip.mjs` itself for an older one, or none.
