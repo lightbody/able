@@ -52,6 +52,7 @@ Issue text is a prompt-injection channel, above all on a public repo.
 | `wontfix` | `ffffff` | This will not be worked on |
 | `question` | `d876e3` | Further information is requested |
 | `from-telemetry` | `5319e7` | Filed by the agent from what telemetry showed | <!-- able:only observability -->
+| `factory:working` | `c5def5` | The software factory is working on this right now | <!-- able:only software-factory -->
 
 `bug`, `enhancement`, `duplicate`, `wontfix` and `question` are
 GitHub's defaults, with GitHub's colors and descriptions.
@@ -59,6 +60,11 @@ The forms apply `bug` or `enhancement`, plus `triage`.
 `ready` is the owner's decision, never yours:
 only people with triage access or more can set a label,
 so later automation can trust it.
+<!-- able:begin software-factory -->
+Adding `ready` starts the software factory's Build
+(the `factory` skill), and `factory:working` shows it's working on it:
+leave both to the owner and the factory.
+<!-- able:end -->
 
 **Make sure they exist** before you apply one, and when asked to
 (setup and the `able` skill run this step).

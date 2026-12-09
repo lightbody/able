@@ -51,7 +51,8 @@ done, so later sessions can debug the app without setup-level access.
 The landing page at **https://able.lightbody.net** lives in `site/` and
 deploys with `.github/workflows/site.yml`. New apps don't get either.
 
-The app's optional parts (`backend`, `auth`, `postgres`, `observability`)
+The app's optional parts (`backend`, `auth`, `postgres`, `observability`,
+`custom-domain`, `software-factory`)
 are **Modules**. `able/README.md` describes how the template marks them,
 for anyone changing Able itself; new apps don't get `able/` either.
 
@@ -243,6 +244,7 @@ form.
   close or bounce one.
 - **`from-telemetry`**: Claude filed it, with your yes, from something it <!-- able:only observability -->
   found in the app's telemetry. <!-- able:only observability -->
+  The software factory's telemetry sweep files them without asking. <!-- able:only observability,software-factory -->
 
 Claude works on issues only when you ask: "file a bug that …", "triage
 the new issues", "take on #12". A feature request becomes a Spec, worked
@@ -250,6 +252,44 @@ out in a pull request; a bug becomes a fix. The PR that finishes it says
 `Fixes #n`, so merging it closes the issue. The `issues` skill
 (`.claude/skills/issues/`) has the details, and creates the labels if
 they're missing.
+
+To have a pull request reviewed, ask: "review #14". Claude follows the
+`review` skill: the PR's Spec, general bugs, then this app's own rules.
+"Is anything wrong in Production?" runs the `health-check` skill. <!-- able:only observability -->
+
+<!-- able:begin software-factory -->
+## The software factory
+
+Some of that runs by itself, on one Claude Code scheduled task, "My App
+Software Factory Trigger":
+
+- Label an issue **`ready`**, and a draft pull request with a Spec or
+  Plan appears. Approve it in **a line comment on the Plan** saying so,
+  and it gets built.
+- Every pull request that's opened, marked ready or pushed to gets a
+  review from the review agent, at most three until it's marked ready
+  again.
+- On the task's schedule, a catch-up handles anything an event missed.
+<!-- able:begin observability -->
+  It also checks Production's telemetry, and files new bugs as
+  `from-telemetry` issues.
+<!-- able:end -->
+
+A person still merges everything. The task belongs to one person, the
+Factory Owner: every run acts through their GitHub account and uses their
+Claude plan, so it can use up its 5-hour and weekly limits faster. That
+suits one person or a small team who trust each other, not a large one:
+anyone who can label an issue or push a branch is steering an agent with
+the Factory Owner's access. Runs use their own cloud environment, which
+holds none of Claude's tokens for the services the app runs on
+(`SECRETS.md`, "The Factory Environment").
+
+A run marks what it's working on with a 👀 reaction and the
+`factory:working` label, and removes both when it ends. To hold the
+factory off an issue or pull request, add a 👀 yourself; to stop it
+altogether, turn the task off on claude.ai. To change when catch-up
+runs, edit the task's schedule there, in a web browser.
+<!-- able:end -->
 
 ## Deploy setup
 
@@ -269,6 +309,7 @@ secrets are a few API tokens, the CI Tokens:
 <!-- able:begin observability -->
 - `GRAFANA_OTLP_TOKEN` (write-only telemetry) <!-- able:only backend -->
 <!-- able:end -->
+- `FACTORY_FIRE_TOKEN` (starts the software factory's runs) <!-- able:only software-factory -->
 
 **[`SECRETS.md`](SECRETS.md)** covers what each token is, where it lives,
 and how to rotate it.

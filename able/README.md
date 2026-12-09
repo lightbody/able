@@ -13,6 +13,7 @@ grouped into **modules**, so a new app can take only the ones it wants:
 | `postgres` | Neon, with Neon Realtime | `backend`, `auth` |
 | `observability` | Grafana Cloud | |
 | `custom-domain` | Cloudflare (setup steps only, no code) | |
+| `software-factory` | Claude Code scheduled tasks | |
 | `template` | Able's own files, removed from every new app | |
 
 The core, which every app has, is whatever no module claims: the React
