@@ -15,6 +15,23 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-09: The `able` skill no longer loses Able's placeholder names
+
+Setup renamed Able's placeholders everywhere, including the `able`
+skill's own sentence about them. So in this app, step 5 of
+`.claude/skills/able/SKILL.md` names this app's own App Name and App
+Handle as the placeholders to replace. Able's placeholders are really
+`My App` (the App Name) and `myapp` (the App Handle). The skill now says
+to read them from Able's own files (the title of `AGENTS.md`,
+`APP_HANDLE` in `.github/deploy.env`), which no rename can break.
+
+- **Why:** with the old wording, the agent can't tell from the skill
+  which names to replace in what it brings over from Able.
+- **Touches:** `.claude/skills/able/SKILL.md` (step 5's first bullet).
+  If this app's copy says its own names are "Able's placeholders", take
+  Able's version of that bullet as it is. Rename nothing in it.
+- **Needs from you:** nothing.
+
 ## 2026-12-09: "Pull latest Able" strips markers with Able's own tool
 
 The `able` skill now runs Able's `able/strip.mjs`, from its clone of
