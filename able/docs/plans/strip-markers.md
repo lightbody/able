@@ -51,6 +51,9 @@ from the scratch clone of Able, so apps don't carry it.
     then three-way merge them into the app's copy
     (`git merge-file <app file> <old> <new>`),
     as the family-hub run did by hand.
+    It reads through git rather than checking commits out,
+    so it's always the latest `strip.mjs` doing the stripping,
+    even for commits from before it existed.
   - `--name` and `--handle` rename `My App` and `myapp`,
     as `configure.mjs` does, so the output can be diffed
     against the app's file directly.
@@ -129,7 +132,4 @@ CI needs no change: `able.yml` already runs `node --test able/*.test.mjs`.
 
 ## Open questions
 
-1. Should `--at` be there, or should the skill check out
-   each commit in the clone itself?
-   Recommended: keep `--at`, since checking out commits back and forth
-   would also swap `strip.mjs` itself for an older one, or none.
+None.
