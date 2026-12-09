@@ -187,9 +187,11 @@ for something to appear on GitHub or ask the user to look: a run can
 end without posting anything (a catch-up with nothing to do, or one
 that stopped at a check). Find the run (a fired run's link is the "Run:" line in
 `factory.yml`'s log for that event; the latest run is `get_trigger`'s
-`last_run`), read its session with `list_events` until it ends, and
-tell the user once what it did: the review it posted, with its link,
-or why it posted nothing, in its own last line. Both give a `cse_…`
+`last_run`), and as soon as you have its link, give it to the user and say they
+can watch the run work there, live. Then follow its session with
+`list_events` until it ends, and finish with what it did: the review it
+posted, with its link, or why it posted nothing, in its own last line.
+Both give a `cse_…`
 id: `list_events` takes the same id with `session_` in place of
 `cse_`. A `kinds` filter applies after the page is read, so a filtered
 read of a run that's still going can come back empty: that's not a
@@ -287,11 +289,19 @@ minute or so, not with `subscribe_pr_activity`: only one session gets a
 pull request's events, so subscribing takes them from the factory's run
 for good (unsubscribing doesn't give them back), and Build never wakes.
 
-Much of the trial is waiting on CI after each of the factory's pushes,
-so keep the user posted: one short line, with a link, at each step a
-run takes (the claim added, the draft opened, the Plan updated, the
-build pushed, its CI finished, the PR marked ready, the review posted,
-the claim released), and nothing in between.
+Much of the trial is waiting, so keep the user posted in every step:
+one short line, with a link, each time something happens, and nothing
+in between. For Review: the PR opened, the run's link, the review
+posted. For Build: the run's link, the draft opened, the Plan updated,
+the build pushed, its CI finished, the PR marked ready, the Review
+run's link, the review posted. For both, the claim added and released.
+
+Write each line as a reply the user sees, before you poll again. Keep
+each poll short: stop at the first change, not at the final state you
+expect, and give up after about two minutes. Then report what changed,
+or say "still waiting on <x>", and poll again. A run's link is in the
+"Run:" line of `factory.yml`'s log within a minute of the event, so
+post it then.
 
 1. **Review:** open a small pull request with one deliberate slip that
    the `review` skill should catch (a test that's skipped, say). Check
