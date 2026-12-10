@@ -27,26 +27,48 @@ All of it belongs to the `observability` Module.
 
 ### The fingerprint
 
-- One function, `errorFingerprint()`, in `shared/`,
-  so the backend and the browser compute it the same way.
+- Two small functions, `errorFingerprint()`,
+  one in the backend and one in the browser,
+  with the same message normalization and the same hash.
+  Not one function in `shared/`: `shared/` belongs to the
+  `backend` Module, and an app with `observability`
+  but no backend still needs the browser's.
+  The two never have to agree on a value,
+  since a backend error and a browser error are never the same bug,
+  so each is tested on its own.
 - Its input, joined and hashed:
   1. the error's type (`TypeError`, `error.name`);
   2. its message, normalized: UUIDs, long hex strings,
-     numbers, URLs, emails and quoted strings
+     numbers of 4 or more digits, URLs, emails and quoted strings
      become placeholders, whitespace is collapsed,
-     and it's cut at 200 characters;
-  3. the top **in-app** stack frame: the first frame
-     not in `node_modules`, `node:` internals or a browser extension.
+     and it's cut at 200 characters.
+     Shorter numbers stay, so React's minified errors
+     (`Minified React error #418`) and HTTP statuses stay apart;
+  3. in the backend, the top **in-app** stack frame:
+     the first frame not in `node_modules` or `node:` internals.
 - From that frame it keeps the file and function, never the line
   or column, which move with every unrelated edit.
   The file drops what changes between builds:
-  `dist/` versus `src/` and `.js` versus `.ts` in the backend,
-  and Vite's content hash (`index-a1b2c3.js` → `index.js`) in the browser.
-- In the browser, function names are minified and change between
-  builds, so there it keeps only the file.
-  That makes browser fingerprints coarser: two bugs with the same
-  type and message in the same chunk share one.
-  Source maps would fix that (see "Not in this PR").
+  `dist/` versus `src/`, and `.js` versus `.ts`.
+
+### The browser's build
+
+- The production build is minified, and Vite bundles the app
+  and its libraries into one `assets/index-<hash>.js`.
+  So the browser can't tell in-app frames from library frames,
+  its function names change on every build,
+  and the file name says nothing (once its hash is removed).
+- So a browser fingerprint is the error's type and its normalized
+  message only. It's stable across deploys,
+  but coarser: the same generic message
+  (`Cannot read properties of undefined (reading 'map')`)
+  from two places is one fingerprint, and one issue.
+  The issue's sample stack trace is what tells them apart.
+- That stack trace is minified. Reading it needs the build's
+  source maps, which no step keeps today.
+  That's a separate change (see "Not in this PR").
+- Previews and Production run the same kind of build,
+  and Development sends no telemetry, so there's no other case.
 - The hash is 12 hex characters of a small non-cryptographic hash
   (cyrb53), with no dependency, and synchronous in both places.
   It identifies a group; it isn't a secret or a security boundary.
@@ -84,7 +106,7 @@ All of it belongs to the `observability` Module.
 ### The same value, two field names
 
 The value is the same kind of thing on both sides:
-12 hex characters from the same function.
+12 hex characters, made the same way.
 The field it travels in differs, because each pipeline names it its own way:
 
 | | Backend | Browser |
@@ -112,7 +134,7 @@ From there on, the name of the field doesn't matter:
 the issue holds the value and its service,
 and the GitHub search is on the value.
 The backend and browser can't share a fingerprint by accident,
-since their stack frames differ.
+since only the backend's includes a stack frame.
 The field names are confirmed on the Preview before the skill
 is written (see "Verification").
 
@@ -159,14 +181,15 @@ is written (see "Verification").
 
 ## Files
 
-- `shared/src/fingerprint.ts` (new, `observability`):
-  `errorFingerprint()` and its normalizers.
-- `shared/src/fingerprint.test.ts` (new, `observability`).
-- `shared/src/index.ts`: one marked export line.
+- `backend/src/fingerprint.ts` and `frontend/src/fingerprint.ts`
+  (new, `observability`): each side's `errorFingerprint()`.
+- `backend/test/fingerprint.test.ts` and
+  `frontend/src/fingerprint.test.ts` (new, `observability`):
+  the normalization cases, the same table in both.
 - `backend/src/observability.ts`: the pino mixin.
 - `backend/src/main.ts`: one marked line registering it.
-- `backend/test/fingerprint.test.ts` (new, `observability`):
-  a route that throws logs a 500 line with `error.fingerprint`.
+- `backend/test/fingerprint.test.ts` also checks
+  that a route that throws logs a 500 line with `error.fingerprint`.
 - `frontend/src/telemetry.ts`: the `beforeSend` hook,
   as an exported function so it can be tested.
 - `frontend/src/telemetry.test.ts` (new, `observability`).
@@ -187,11 +210,10 @@ is written (see "Verification").
 
 ## Verification
 
-- `shared` unit tests: the same error with different ids,
+- Unit tests on both sides: the same error with different ids,
   numbers or line numbers gets the same fingerprint;
   a different type, message shape or function gets a different one;
   `src/x.ts` and `dist/x.js` agree;
-  Vite's chunk hashes are ignored;
   node_modules frames are skipped.
 - A backend test: a route that throws logs `error.fingerprint`,
   the same on two requests.
@@ -210,9 +232,10 @@ is written (see "Verification").
 
 ## Not in this PR
 
-- **Source maps.** Uploading them to Frontend Observability
-  would give browser fingerprints real function names.
-  It needs a Grafana API key in CI: a new CI Token.
+- **Source maps.** They'd make a browser error's stack trace
+  readable, for whoever fixes it. They wouldn't change the
+  fingerprint, which the browser computes without them.
+  See the open question on them.
 - **Grafana's own fingerprint.** Its four-layer grouping is
   good, but nothing documents a way to query it with LogQL.
 - **Sentry.** It groups errors well, but adds a service.
@@ -222,4 +245,13 @@ is written (see "Verification").
 
 ## Open questions
 
-None.
+1. Source maps, in a later PR. Keep each build's source maps
+   as a GitHub Actions artifact (`build.sourcemap: "hidden"`,
+   uploaded by `frontend.yml`, kept 90 days, never deployed),
+   so the agent maps a stack trace with the commit in
+   `service.version` (recommended: no new token or service).
+   Or upload them to Frontend Observability with Faro's Vite plugin,
+   so Grafana's UI shows real frames, which needs a new CI Token.
+   Or rebuild the commit with source maps when one's needed,
+   which needs nothing kept, but only works if the rebuild
+   is byte-for-byte the same.
