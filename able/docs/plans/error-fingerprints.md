@@ -66,15 +66,55 @@ All of it belongs to the `observability` Module.
 
 ### The browser
 
-- Faro's `beforeSend` sets the fingerprint on each exception
+- Faro's `beforeSend` sets our fingerprint on each exception
   in two places:
-  - `payload.fingerprint`, which Grafana's Frontend Observability
-    uses for its own error grouping in place of its built-in one,
-    so its Errors page and the health check agree;
-  - `payload.context.fingerprint`, which reaches Loki as
-    `context_fingerprint` in the logfmt line, so LogQL can group by it.
-    (Grafana's own computed fingerprint isn't documented as queryable.)
+  - `payload.fingerprint`: Grafana's Frontend Observability
+    uses a fingerprint it's given in place of computing its own,
+    so its Errors page groups exactly as the health check does.
+  - `payload.context.fingerprint`: Faro sends an exception's context
+    as `context_<key>` fields in its Loki line,
+    so LogQL can group by `context_fingerprint`.
+    Grafana's own fingerprint isn't documented as queryable,
+    which is why we don't just use it.
+- Faro itself (the SDK) never makes a fingerprint:
+  Grafana computes one on its side, only for errors that arrive without one.
+  With ours on every exception, that never happens.
 - Grafana's free tier covers this: it's Faro's normal exception data.
+
+### The same value, two field names
+
+The value is the same kind of thing on both sides:
+12 hex characters from the same function.
+The field it travels in differs, because each pipeline names it its own way:
+
+| | Backend | Browser |
+|---|---|---|
+| Set by | the pino mixin | Faro's `beforeSend` |
+| Sent as | OTLP log attribute `error.fingerprint` | exception context `fingerprint` |
+| In Loki | structured metadata `error_fingerprint` | logfmt field `context_fingerprint` |
+| Grouped by | `sum by (error_fingerprint)` | `\| logfmt \| sum by (context_fingerprint)` |
+| In Grafana's UI | Logs, by that field | Frontend Observability's Errors page, too |
+
+So the health check runs two queries, one per service:
+
+```
+sum by (error_fingerprint) (count_over_time(
+  {service_name="myapp-backend", deployment_environment_name="myapp"}
+  | error_fingerprint != "" [24h]))
+
+sum by (context_fingerprint) (count_over_time(
+  {service_name="myapp-frontend", deployment_environment_name="myapp"}
+  | logfmt | kind="exception" [24h]))
+```
+
+Each returns a few rows: a fingerprint and its count.
+From there on, the name of the field doesn't matter:
+the issue holds the value and its service,
+and the GitHub search is on the value.
+The backend and browser can't share a fingerprint by accident,
+since their stack frames differ.
+The field names are confirmed on the Preview before the skill
+is written (see "Verification").
 
 ### The health check
 
@@ -95,7 +135,7 @@ All of it belongs to the `observability` Module.
     No comment.
   - **Closed as completed:** a regression.
     Comment on it (counts, window, the deploy it came back in)
-    and reopen it. See open question 3.
+    and reopen it. See the open question on regressions.
   - **Closed as not planned or duplicate:** mention it, leave it closed.
   - **None:** a new problem, filed as today.
 - The window stays as it is: since the last check,
@@ -177,10 +217,6 @@ All of it belongs to the `observability` Module.
 
 ## Open questions
 
-1. Browser fingerprints: compute our own and hand it to Grafana
-   (recommended: one algorithm, queryable in LogQL),
-   or leave Grafana's built-in grouping alone and group
-   browser errors in LogQL by normalized message only?
 2. The stack frame: file and function, no line (recommended),
    or file only everywhere, or include the line?
 3. A regression found by the factory's sweep:
