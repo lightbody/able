@@ -15,6 +15,28 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-10: The `review` skill checks more of Able's rules
+
+The `review` skill's "Able's rules" grew from a handful of lines to the
+pitfalls Able's own guidance already warns about, grouped by area: Specs,
+Plans and issues; browser tests (locators, waits, nothing skipped,
+read-only `@smoke` tests, datasets); backend routes; data (live views,
+migrations that are never edited once merged, columns dropped only after
+the code stops using them); deploys and secrets (`deploy.env`, no new
+GitHub secrets, the Baseline); and observability (`req.log`, metric
+attributes, `UNTRACED_PATHS`). Each section lists only what this app's
+Modules have. A new section, "Where the rules come from", says "Able's
+rules" change only through "pull latest Able", and the app's own go in
+"This app's checks".
+
+- **Why:** reviews, by hand or the software factory's, caught only the
+  few rules the skill named. Keeping Able's rules and the app's apart
+  lets new ones arrive from Able without merging into the app's.
+- **Touches:** `.claude/skills/review/SKILL.md`. If this app added lines
+  to "Able's rules", move them to "This app's checks" before taking
+  Able's version.
+- **Needs from you:** nothing.
+
 ## 2026-12-10: A Module can come in the same pull request as latest Able
 
 When the owner asks to pull latest Able and add a Module, the `able`
