@@ -135,7 +135,11 @@ is written (see "Verification").
     No comment.
   - **Closed as completed:** a regression.
     Comment on it (counts, window, the deploy it came back in)
-    and reopen it. See the open question on regressions.
+    and reopen it, with `triage` added.
+    If it still has `ready`, it loses it,
+    so Build doesn't pick it up before the owner has looked.
+    The factory's sweep does this unasked;
+    run by hand, it's proposed in chat first.
   - **Closed as not planned or duplicate:** mention it, leave it closed.
   - **None:** a new problem, filed as today.
 - The window stays as it is: since the last check,
@@ -172,7 +176,8 @@ is written (see "Verification").
 - `.claude/skills/issues/SKILL.md`, "From telemetry":
   the body's two lines.
 - `.claude/skills/factory/SKILL.md`, "Telemetry sweep":
-  reopening a regression is the one other thing it does unasked.
+  reopening a regression (adding `triage`, removing `ready`)
+  is the one other thing it does unasked.
 - `.claude/skills/observability/SKILL.md`: the two fields,
   and how to look up one fingerprint's lines.
 - `AGENTS.md`, "Observability": one bullet on fingerprints,
@@ -217,11 +222,4 @@ is written (see "Verification").
 
 ## Open questions
 
-2. The stack frame: file and function, no line (recommended),
-   or file only everywhere, or include the line?
-3. A regression found by the factory's sweep:
-   reopen the issue and add `triage` (recommended),
-   or only comment and let the owner reopen it?
-   Reopening an issue that still has `ready`
-   would put it back in front of Build,
-   so the sweep also removes `ready` when it reopens one.
+None.
