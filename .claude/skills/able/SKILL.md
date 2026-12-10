@@ -128,9 +128,21 @@ that fit their plans, each with a sentence on how it serves a plan they
 named. Suggest none if none fit, and don't press: adding a Module is
 their call, and it can always wait.
 
-A Module they want is added in its own pull request, after this one,
-following "Adding a Module" below. Note it under Deferred in `ABLE.md`
-until then.
+A Module they want is added following "Adding a Module" below. Ask
+whether they want it in this pull request or in its own, after this one.
+Suggest this one when the gap since the learned commit is large, or the
+Module needs core changes from this pull (a new setting it relies on, a
+fixed workflow), since a separate PR would have to wait for this one to
+merge first. Suggest its own PR when the pull is small: a Module alone is
+easier to review and to revert. Either way, the user decides.
+
+- **Its own pull request:** note it under Deferred in `ABLE.md` until
+  then.
+- **This pull request:** apply the pull's changes first (step 5), then
+  the Module's on the same branch, in their own commits. Its setup with
+  the user, its values in `.github/deploy.env` and its checks all still
+  happen, as "Adding a Module" says. The description gets two parts:
+  "From Able's latest" and "Adding <Module>".
 
 ## 5. Apply what was taken
 
@@ -202,7 +214,9 @@ When the user asks for a capability Able offers as a Module:
    tokens it needs, what it changes in the app, and what the app's users
    will notice once it's merged (`SETUP.md`'s "Adding it to a live app"
    says).
-3. Bring the code over on a new branch: the files `MODULE.md` lists, and
+3. Bring the code over on a new branch (or, alongside a pull of latest
+   Able, on that pull's branch, in their own commits): the files
+   `MODULE.md` lists, and
    the lines marked for that Module in Able's shared files (code, docs,
    workflows, `.github/deploy.env`), adapted as in step 5. For a shared
    file, run `strip.mjs` with the app's Modules plus the new one, and
