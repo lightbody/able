@@ -262,29 +262,6 @@ and keeps browser telemetry independent of the backend.
   Faro is off without its URL, so neither the Function
   nor the index is involved.
 
-### Grafana's own source maps
-
-So Grafana's Frontend Observability pages show good data too,
-not only the lines the skills read:
-
-- The same build uploads its source maps to Grafana,
-  with Faro's bundler plugin (or its CLI),
-  which tags the bundle so Grafana knows which upload
-  a frame belongs to.
-- That gives Grafana the app's source, which is accepted:
-  browser code is public in any case, only minified.
-- It needs a new CI Token, `GRAFANA_SOURCEMAP_TOKEN`,
-  a Grafana Cloud access policy token with only
-  the source map scopes. The Claude Code Tokens don't change.
-- The proxy already rewrites exception frames before Grafana
-  stores them, so the upload matters where the proxy didn't
-  (an `unmapped` error), and for anything Grafana shows
-  from the source itself. The live test checks how Grafana
-  treats frames the proxy has already mapped.
-- Previews upload too, so a Preview's pages look right.
-  How their maps are removed when the PR closes
-  (Grafana's API, or its own retention) is settled in the live test.
-
 ### One attribute name
 
 - The span attribute is `error.fingerprint` on both sides,
@@ -349,7 +326,8 @@ and in Safari on a phone, and we check in Grafana that:
 
 - the same error gets **the same fingerprint in both browsers**,
   and two `handleSave`s in two files get two;
-- the stored stack shows original files, functions and lines;
+- the stored stack shows original files, functions and lines,
+  in Loki and on Grafana's own error pages;
 - the proxy's span joins the trace, with status ERROR,
   the `exception` event and `error.fingerprint`;
 - an error from a deploy before the latest
@@ -391,13 +369,13 @@ is a later "pull latest Able".
   `frontend/functions/_routes.json` (new)
   and `frontend/wrangler.toml` (new).
 - `frontend/src/telemetry.ts`: the exception transport.
-- `frontend/vite.config.ts`: `sourcemap: "hidden"`
-  and Faro's source map plugin, marked `observability`.
+- `frontend/vite.config.ts`: `sourcemap: "hidden"`,
+  marked `observability`.
 - `.github/workflows/frontend.yml`: build, index,
   check no maps are left, upload, then deploy.
 - `.github/deploy.env`: `TELEMETRY_BUCKET`.
 - `SECRETS.md`, `PLAYBOOK.md`: the R2 upload credential
-  (open question 1) and `GRAFANA_SOURCEMAP_TOKEN`.
+  (open question 1).
 - `able/modules/observability/MODULE.md`, `SETUP.md`:
   the new files, the bucket and its lifecycle rule.
 - `.claude/skills/health-check/SKILL.md`:
@@ -451,6 +429,13 @@ is a later "pull latest Able".
   for telemetry only. When #46 is built, it unifies
   the two approaches and their code, if there's anything to share
   (noted on #46).
+- **Source maps uploaded to Grafana,** with Faro's bundler plugin,
+  so its Frontend Observability pages can use them too.
+  The proxy already rewrites exception frames before Grafana
+  stores them, so those pages should show readable stacks
+  without it. A follow-up if they don't read well in practice.
+  It would need a Grafana access policy token
+  with the source map scopes, as a new CI Token.
 - **Full source maps in R2,** for debugging Production in devtools.
   Nothing here needs them.
 - **Sentry.** It groups errors well, but adds a service.
