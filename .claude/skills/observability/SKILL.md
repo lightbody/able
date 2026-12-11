@@ -132,6 +132,38 @@ scripts/gcx metrics query -d grafanacloud-prom 'sum by (view) (rate(app_live_sea
 # able:end
 ```
 
+### Errors and their fingerprints
+
+Every unexpected error carries a **fingerprint**: a short id, the same
+for every occurrence of one bug (the same function and file, whatever
+the ids in its message). It's on the error's log line and on its trace,
+under `error.fingerprint`, with `error.fingerprint.layer` saying how it
+was made: `stack` (functions and files), `files` (an anonymous function:
+files and message), `type` (no stack: type and message), `given` (the code
+named it), or `unmapped` (a browser stack that couldn't be mapped back
+to the source).
+
+- **Browser exceptions** go through the telemetry proxy, which maps their
+  stacks back to the original files, functions and lines before Grafana
+  stores them. On the Loki line the fingerprint is
+  `context_error_fingerprint`, and the minified stack as the browser
+  sent it is `context_raw_stack`. The trace gets an `exception` span.
+- **Backend errors** (only those that become a 500, or that are logged <!-- able:only backend -->
+  with `log.error(err, …)`) have `error_fingerprint` on the line and <!-- able:only backend -->
+  `error.fingerprint` on the request's span, with the `exception` event. <!-- able:only backend -->
+
+```bash
+# Every occurrence of one bug, by its fingerprint
+scripts/gcx logs query -d grafanacloud-logs --since 7d \
+  '{service_name="myapp-frontend"} | logfmt | context_error_fingerprint="<fingerprint>"'
+scripts/gcx traces query -d grafanacloud-traces --since 24h \
+  '{span.error.fingerprint="<fingerprint>"}'
+# able:begin backend
+scripts/gcx logs query -d grafanacloud-logs --since 7d \
+  '{service_name="myapp-backend"} | error_fingerprint="<fingerprint>"'
+# able:end
+```
+
 Trace *search* (`traces query`) lags ingestion by a few minutes, but
 `traces get <trace_id>` finds a trace immediately. For something that just
 happened, take the `trace_id` from its log line's structured metadata

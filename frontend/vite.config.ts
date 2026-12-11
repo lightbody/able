@@ -34,6 +34,14 @@ export default defineConfig({
     },
     // able:end
   },
+  // able:begin observability
+  // Source maps are written but not linked from the bundle. CI turns them
+  // into the telemetry proxy's indexes and deletes them before deploying
+  // (observability/fingerprint/build-index.mjs).
+  build: {
+    sourcemap: "hidden",
+  },
+  // able:end
   // able:begin backend
   server: {
     proxy: {

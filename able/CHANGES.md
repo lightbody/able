@@ -15,6 +15,23 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-11: Backend stack traces name the TypeScript source, and Pages deploys from `frontend/`
+
+The backend now runs with Node's `--enable-source-maps`, and `tsc` writes
+source maps, so an error's stack names `src/*.ts` and its lines instead of
+the compiled `dist/*.js`. The frontend deploy runs `wrangler pages deploy`
+from `frontend/`, so Pages Functions in `frontend/functions/` deploy with
+the site (the `observability` Module's telemetry proxy is one).
+
+- **Why:** readable stacks, in `fly logs` and wherever logs go. The cost
+  is only when a stack is printed.
+- **Touches:** `backend/tsconfig.json` (`sourceMap`),
+  `backend/package.json`'s `start` script, the `CMD` in
+  `backend/Dockerfile`, and the Deploy step of
+  `.github/workflows/frontend.yml` (`workingDirectory: frontend`,
+  `pages deploy dist`).
+- **Needs from you:** nothing.
+
 ## 2026-12-10: The `review` skill checks more of Able's rules
 
 The `review` skill's "Able's rules" grew from a handful of lines to the

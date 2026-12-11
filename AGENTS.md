@@ -232,6 +232,7 @@ asserts the SQL and params, like the existing `POST /live/:view` test.
   `FLY_API_TOKEN`, <!-- able:only backend -->
   `NEON_API_KEY`, <!-- able:only postgres -->
   `GRAFANA_OTLP_TOKEN`, <!-- able:only observability -->
+  `R2_UPLOAD_SECRET` (the source map indexes' upload), <!-- able:only observability -->
   `WORKOS_API_KEY` (browser tests' Test Users only), <!-- able:only auth -->
   `FACTORY_FIRE_TOKEN` (fires the software factory's task), <!-- able:only software-factory -->
   and nothing else. See `SECRETS.md` for scopes and rotation.
@@ -338,6 +339,19 @@ Development export nothing.
 <!-- able:begin auth -->
   Spans for signed-in requests carry `user.id` (the opaque WorkOS id).
 <!-- able:end -->
+- **Error fingerprints** (`observability/fingerprint/`): every
+  unexpected error gets a short id, the same for every occurrence of one
+  bug, from its stack's original files and functions. It's on the
+  error's log line and its trace (`error.fingerprint`), and issues from
+  telemetry are found by it. Don't change what goes into one:
+  `test/golden.test.js` holds fixed values, because a change makes every
+  known bug look new.
+- **The telemetry proxy** (`frontend/functions/telemetry/collect.ts`, a
+  Cloudflare Pages Function): the browser's exceptions go through it.
+  It maps their minified stacks back to the source with an index of each
+  chunk, which CI builds from hidden source maps and keeps in R2
+  (`TELEMETRY_BUCKET`), then adds the fingerprint and an `exception`
+  span. The source maps themselves are never deployed.
 
 ### Querying it from a session
 
@@ -360,6 +374,9 @@ a fixed set of questions, so it doesn't explore the whole stack.
 - Logs: use `req.log` in handlers (keeps the request's trace id) or the
   pino logger in `main.ts`. Never log tokens, sealed queries, request bodies or
   emails.
+- Errors: log an error as the `err` (`req.log.error(err, "…")`), never
+  only its message, so its line gets the fingerprint and stack. A route
+  that throws needs nothing: `errorHandler` records it.
 - Metrics: add instruments to `appMetrics` in `backend/src/observability.ts`.
   Attribute values must come from small fixed sets (a view name, an
   outcome), never ids or user input. The free tier caps active series at

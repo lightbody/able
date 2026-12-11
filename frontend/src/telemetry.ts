@@ -10,6 +10,11 @@
 // deploy.env's GRAFANA_FARO_URL). The collector URL is public by design: it
 // only accepts data for this one app, and it ships in the bundle. Faro is
 // loaded as a separate chunk so an unconfigured build doesn't pay for it.
+//
+// Exceptions go to the telemetry proxy on our own origin
+// (functions/telemetry/collect.ts) instead: it maps their minified stacks
+// back to the source and adds each one's fingerprint before forwarding them
+// to the same collector. Everything else goes to the collector directly.
 
 import { BASE } from "./api"; // able:only backend
 
@@ -26,6 +31,19 @@ function escapeRegExp(s: string): string {
 }
 // able:end
 
+type TransportItem = import("@grafana/faro-web-sdk").TransportItem;
+type Transport = import("@grafana/faro-web-sdk").Transport;
+
+/** A transport that sends only the items `keep` picks. */
+function onlyItems<T extends Transport>(transport: T, keep: (item: TransportItem) => boolean): T {
+  const send = transport.send.bind(transport);
+  transport.send = (items) => {
+    const kept = (Array.isArray(items) ? items : [items]).filter(keep);
+    return kept.length > 0 ? send(kept) : undefined;
+  };
+  return transport;
+}
+
 export async function initTelemetry(): Promise<void> {
   const url = import.meta.env.VITE_GRAFANA_FARO_URL;
   if (!url) return;
@@ -35,9 +53,13 @@ export async function initTelemetry(): Promise<void> {
     import("@grafana/faro-web-tracing"),
   ]);
   const namespace = import.meta.env.VITE_OTEL_SERVICE_NAMESPACE || "myapp";
+  const isException = (item: TransportItem) => item.type === sdk.TransportItemType.EXCEPTION;
 
   sdk.initializeFaro({
-    url,
+    transports: [
+      onlyItems(new sdk.FetchTransport({ url }), (item) => !isException(item)),
+      onlyItems(new sdk.FetchTransport({ url: new URL("/telemetry/collect", location.origin).href }), isException),
+    ],
     app: {
       name: `${namespace}-frontend`,
       namespace,

@@ -8,6 +8,9 @@ here too.
 
 Telemetry goes to a **Grafana Stack** on Grafana Cloud: Faro from the
 frontend, and OpenTelemetry from the backend when the app has `backend`.
+The browser's exceptions go through a small proxy on the frontend's own
+origin first, which maps their minified stacks back to the source with an
+index kept in a Cloudflare R2 bucket (steps 5 and 6).
 
 ## Step 1: Region
 
@@ -129,14 +132,62 @@ Editor** in its **Role** picker, leaving **Viewer**, and tap **Update**
 fail with `missing grafana-kowalski-app.apps:write`. Don't test with any
 other update.
 
+**Cloudflare: the source map bucket.** An R2 bucket holds the index of
+each deploy's frontend chunks, which the telemetry proxy uses to map a
+browser error's stack back to the source. Claude's Cloudflare token can't
+touch R2, and this is done once, so the user does it in the dashboard.
+Tell them in one line what it's for, then:
+
+1. Open `https://dash.cloudflare.com/<CLOUDFLARE_ACCOUNT_ID>/r2/overview`,
+   filled in (**Storage & databases → R2 Object Storage**). If R2 isn't
+   on yet, Cloudflare asks to turn it on, which needs a payment method
+   on file even for the free tier. This bucket stays far inside the free
+   tier: a few kilobytes per deploy.
+2. Tap **Create bucket**. Name: `<App Handle>-telemetry`. Leave the
+   location on **Automatic** and the storage class on **Standard**.
+   Tap **Create bucket**.
+3. In the bucket, open **Settings → Object lifecycle rules** and add two
+   rules (**Add rule**), each deleting objects after an age:
+   - Name `production`, prefix `production/`: **Delete uploaded
+     objects** after **90 days**.
+   - Name `previews`, prefix `preview/`: after **14 days**.
+   Every deploy uploads its indexes again, so these only remove what no
+   deploy serves any more.
+
+Record `TELEMETRY_BUCKET` (`<App Handle>-telemetry`). The upload's token
+is a CI Token, step 6.
+
 Record `GRAFANA_STACK_URL`, `GRAFANA_OTLP_ENDPOINT`,
 `GRAFANA_OTLP_INSTANCE_ID` and `GRAFANA_FARO_URL` for
 `.github/deploy.env`.
 
-## Step 6: CI Token
+## Step 6: CI Tokens
 
-Only with `backend`: this token lets the backend send its telemetry. A
-static site's telemetry comes from the browser, which needs no token.
+**`R2_UPLOAD_SECRET`**: lets CI upload the source map indexes, and can
+write only to the bucket from step 5. Cloudflare allows a token that
+narrow only for R2's S3-compatible API, so it's an **R2 API token**, not
+one from the account's API tokens page. It comes with two values: the
+**Access Key ID** isn't a secret and goes in `.github/deploy.env`; the
+**Secret Access Key** is the GitHub secret.
+1. Open `https://dash.cloudflare.com/<CLOUDFLARE_ACCOUNT_ID>/r2/api-tokens`,
+   filled in (**R2 Object Storage → Manage API tokens**). Tap **Create
+   Account API token**.
+2. **Token name:** `<App Handle>-ci`.
+3. **Permissions:** **Object Read & Write**. **Specify bucket(s):**
+   **Apply to specific buckets only**, and pick `<App Handle>-telemetry`.
+   **TTL:** Forever. No IP filtering.
+4. Tap **Create Account API Token**. The page shows the values once.
+5. Copy the **Access Key ID** and paste it in chat: it isn't a secret.
+   Record it as `TELEMETRY_R2_ACCESS_KEY_ID`.
+6. Copy the **Secret Access Key** (not the **Token value**) into the
+   GitHub secret `R2_UPLOAD_SECRET`, the last thing they copy.
+
+Without these, deploys still run, with a warning, and every browser
+error is fingerprinted as `unmapped`.
+
+Only with `backend`: **`GRAFANA_OTLP_TOKEN`** lets the backend send its
+telemetry. A static site's telemetry comes from the browser, which needs
+no token for it.
 
 **`GRAFANA_OTLP_TOKEN`**: write-only, so the backend can send telemetry
 to the Grafana Stack. Give the user the direct link: build it from
@@ -183,6 +234,17 @@ request instead, whose trace shows the browser's `GET` and the backend's
 The Preview's telemetry arrives labelled
 `deployment_environment_name="<App Handle>-pr<n>"`. With `backend`, the PR
 comment's Telemetry row links to the Grafana Stack.
+
+Check the telemetry proxy too:
+
+- The frontend deploy's log shows the source map indexes uploaded, with
+  no warning.
+- Have the user open the Preview and run, in the browser's console,
+  `setTimeout(() => { throw new Error("telemetry proxy check") })`. Its
+  Loki line (`kind=exception`) should carry `context_error_fingerprint`
+  and `context_error_fingerprint_layer`, and its trace an `exception`
+  span with status ERROR. (A console error has no frames from the app's
+  chunks, so it lands on the `type` layer.)
 
 ## Step 11: Custom Domain
 

@@ -61,6 +61,7 @@ Manage them at `https://github.com/<owner>/<repo>/settings/secrets/actions`.
 | `NEON_API_KEY` | Neon API key | **project-scoped** to this app's project | creates and deletes Preview branches, enables Realtime on them, reads their credentials | <!-- able:only postgres -->
 | `FLY_API_TOKEN` | Fly **organization** token (starts with `FlyV1 `) | this app's own Fly org (`FLY_ORG`) | creates and destroys a Fly app per Preview. An app-scoped deploy token can't create apps. Because of that, each app gets **its own Fly org**: a linked org billed to your main org if Fly approves it (it reviews these manually), otherwise an org with its own billing. Sharing an org lets this token touch your other apps. | <!-- able:only backend -->
 | `CLOUDFLARE_API_TOKEN` | Cloudflare **account API token** (starts with `cfat_`), since CI acts for the account rather than one person | `Account` → `Cloudflare Pages` → `Edit`, for one account | uploads deployments and deletes Preview deployments. Cloudflare can't narrow this to a single project. |
+| `R2_UPLOAD_SECRET` | the **Secret Access Key** of an **R2 API token** named `myapp-ci`, made on R2's own **Manage API tokens** page. Its Access Key ID isn't secret: it's `TELEMETRY_R2_ACCESS_KEY_ID` in `.github/deploy.env` | **Object Read & Write** on the one bucket `TELEMETRY_BUCKET` | `frontend.yml` uploads each deploy's source map indexes, which the telemetry proxy reads to map browser errors back to the source. Cloudflare limits a token to one bucket only through R2's S3-compatible API, so it can't be part of `CLOUDFLARE_API_TOKEN`. Without it, deploys still run, with a warning, and browser errors are fingerprinted as `unmapped`. | <!-- able:only observability -->
 | `WORKOS_API_KEY` | WorkOS **API key** (`sk_live_…`) from the WorkOS Production environment, named `<App Handle>-ci` | WorkOS has no narrower key: it can manage every user in that environment | browser tests make a Test User per worker with it, sign it in, and delete it after the run. Nothing else uses it: the app itself never holds it. | <!-- able:only auth -->
 | `GRAFANA_OTLP_TOKEN` | Grafana Cloud access policy token | write-only: `metrics:write`, `logs:write`, `traces:write` (preset; Grafana doesn't let you pick) | `deploy-backend` turns it into the backend's OTLP `Authorization` header (Basic `GRAFANA_OTLP_INSTANCE_ID:token`), stored as the Fly secret `OTEL_EXPORTER_OTLP_HEADERS`, for Production and every Preview. It can't read anything back. Without it, deploys still run, with telemetry off and a warning. | <!-- able:only backend,observability -->
 | `FACTORY_FIRE_TOKEN` | the API trigger token of the software factory's scheduled task, "My App Software Factory Trigger" | that one task: it can only start a run of it, with a message | `factory.yml` fires the task when a GitHub event matters. A run acts as the Factory Owner, so anyone holding the token can start one, with a message they wrote: the `factory` skill checks every message against GitHub before acting. To rotate it, generate a new token in the task's form (**Edit → Triggers → API**), update the secret, and check the next `factory.yml` run's log shows a run link. | <!-- able:only software-factory -->
@@ -258,6 +259,15 @@ and copy only one thing at a time.
      existing `myapp-ci` token (same permissions, new value), or
      **Create Token** with only **Account → Cloudflare Pages → Edit**. It
      starts with `cfat_`.
+<!-- able:begin observability -->
+   - **R2 (`R2_UPLOAD_SECRET`):** https://dash.cloudflare.com → the
+     account → **R2 Object Storage → Manage API tokens** → **Create
+     Account API token**, named `myapp-ci`, with **Object Read & Write** on
+     the `TELEMETRY_BUCKET` bucket only. Its **Access Key ID** changes
+     too: update `TELEMETRY_R2_ACCESS_KEY_ID` in `.github/deploy.env` in
+     the same change as the secret. The secret is the **Secret Access
+     Key**, not the token value.
+<!-- able:end -->
 <!-- able:begin backend,observability -->
    - **Grafana (`GRAFANA_OTLP_TOKEN`):**
      `https://grafana.com/orgs/<gcomOrgSlug>/stacks/<stackId>/otlp-info`
@@ -283,6 +293,10 @@ and copy only one thing at a time.
 <!-- able:end -->
 <!-- able:begin postgres -->
    For Neon: the organization's **API keys** page.
+<!-- able:end -->
+<!-- able:begin observability -->
+   For R2: **Manage API tokens** → the old token → **Delete**, once the
+   Frontend deploy's log shows the indexes uploaded with no warning.
 <!-- able:end -->
 <!-- able:begin backend,observability -->
    For Grafana, step 3's deploy goes green

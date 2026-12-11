@@ -6,6 +6,7 @@ on:
     paths:
       - backend/**
       - shared/**
+      - observability/fingerprint/** # able:only observability
       - fly.backend.toml
       - .github/deploy.env
       - .github/actions/**
@@ -14,6 +15,7 @@ on:
     paths:
       - backend/**
       - shared/**
+      - observability/fingerprint/** # able:only observability
       - fly.backend.toml
       - .github/deploy.env
       - .github/actions/**

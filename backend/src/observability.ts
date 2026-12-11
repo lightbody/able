@@ -1,11 +1,11 @@
-// App-side telemetry: request route naming and the app's own (business)
-// metrics. Everything here goes through
+// App-side telemetry: request route naming, the app's own (business)
+// metrics, and the evidence an unexpected error leaves. Everything here goes through
 // @opentelemetry/api, which is a no-op until telemetry.ts starts the SDK, so
 // it's safe to call in tests and in local dev.
 
-import { context, metrics } from "@opentelemetry/api";
-import { trace } from "@opentelemetry/api"; // able:only auth
+import { context, metrics, SpanStatusCode, trace } from "@opentelemetry/api";
 import { getRPCMetadata, RPCType } from "@opentelemetry/core";
+import { errorFingerprint } from "@myapp/fingerprint";
 import type { FastifyInstance } from "fastify";
 
 /** Create the app's own metrics from this. */
@@ -50,4 +50,40 @@ export function registerRouteNaming(app: FastifyInstance): void {
     const rpc = getRPCMetadata(context.active());
     if (rpc?.type === RPCType.HTTP) rpc.route = route;
   });
+}
+
+/**
+ * For an unexpected error (one `errorHandler` turns into a 500): the
+ * exception on the request's server span, as OpenTelemetry's `exception`
+ * event, with the fingerprint on the event and the span, and status ERROR.
+ * `errorHandler` calls it before replying: Fastify's onError hook runs after
+ * the reply, when the span has already ended.
+ */
+export function recordServerError(error: unknown): void {
+  const span = trace.getActiveSpan();
+  if (!span) return;
+  const err = error instanceof Error ? error : new Error(String(error));
+  const fp = errorFingerprint(err);
+  span.addEvent("exception", {
+    "exception.type": err.name,
+    "exception.message": err.message,
+    ...(err.stack ? { "exception.stacktrace": err.stack } : {}),
+    "error.fingerprint": fp.fingerprint,
+  });
+  span.setStatus({ code: SpanStatusCode.ERROR, message: err.message });
+  span.setAttributes({ "error.fingerprint": fp.fingerprint, "error.fingerprint.layer": fp.layer });
+}
+
+/**
+ * pino's mixin: every line at level `error` or above that carries an error
+ * (`log.error(err, ...)` or `{ err }`) gets its fingerprint. The pino
+ * instrumentation sends `err` itself as `exception.type`, `.message` and
+ * `.stacktrace`, so the line has the same evidence as the span.
+ */
+export function errorLogMixin(mergeObject: object, level: number): Record<string, string> {
+  if (level < 50) return {};
+  const err = (mergeObject as { err?: unknown }).err;
+  if (!(err instanceof Error)) return {};
+  const fp = errorFingerprint(err);
+  return { "error.fingerprint": fp.fingerprint, "error.fingerprint.layer": fp.layer };
 }

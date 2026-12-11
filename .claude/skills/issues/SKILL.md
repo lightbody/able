@@ -124,6 +124,18 @@ When the `observability` skill turns up a problem, you may
 - Describe the pattern: which route or page, which error,
   how often, since when, and which deploy (`service.version`).
   Add a Grafana share link if you have one.
+- For an error, end the body with two lines, exactly like this, so the
+  `health-check` skill finds the issue again by searching for its
+  fingerprint:
+
+  ```
+  Fingerprint: <error_fingerprint, or context_error_fingerprint for the browser>
+  Service: frontend
+  ```
+
+  `Service:` is the end of the error's `service_name`
+  (`myapp-frontend` gives `frontend`). Leave both lines out for a
+  problem with no fingerprint (a metric, say).
 - Never user ids, emails, or anything a user typed.
 - Label it `bug`, `triage` and `from-telemetry`.
 <!-- able:end -->

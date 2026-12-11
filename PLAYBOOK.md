@@ -241,6 +241,8 @@ Track these as you go. Every one for a Module the app has ends up in
 | `GRAFANA_STACK_URL` | `observability` | `https://<stack slug>.grafana.net`, from the user in chat (step 2) |
 | `GRAFANA_OTLP_INSTANCE_ID`, `GRAFANA_OTLP_ENDPOINT` | `observability` | derived from the Grafana Stack (step 5) |
 | `GRAFANA_FARO_URL` | `observability` | the Faro app you create in step 5 |
+| `TELEMETRY_BUCKET` | `observability` | `<App Handle>-telemetry`, the R2 bucket the user creates in step 5 |
+| `TELEMETRY_R2_ACCESS_KEY_ID` | `observability` | the R2 token's Access Key ID, pasted by the user in chat (step 6) |
 
 Also record the **Custom Domain** from step 1, if any. It isn't in
 `deploy.env` until step 11, when it replaces `PROD_FRONTEND_ORIGIN`.
@@ -643,7 +645,8 @@ person, and Cloudflare recommends account tokens for CI/CD.
    doesn't, it was made on the user-token page, so make it again here.
 
 Then each chosen Module's "Step 6" section: one more token each for
-`backend`, `postgres` and `observability`.
+`backend` and `postgres`, and one or two for `observability`
+(`R2_UPLOAD_SECRET`, and `GRAFANA_OTLP_TOKEN` with `backend`).
 
 You can't read GitHub secrets. The first deploy in step 9 verifies them.
 
