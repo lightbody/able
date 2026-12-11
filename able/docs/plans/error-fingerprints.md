@@ -198,8 +198,8 @@ Built in CI by `build-index.mjs`, right after `vite build`.
   even unchanged ones, so a chunk still served is never
   older than the retention.
 - A lifecycle rule on the bucket deletes old objects:
-  Production after 90 days, Previews after 14
-  (open question 2). No delete job, no delete permission:
+  Production after 90 days, Previews after 14.
+  No delete job, no delete permission:
   a closed PR's indexes simply age out.
 - An open tab on an old deploy still names its old chunks,
   whose indexes are still there, so its errors keep
@@ -214,7 +214,7 @@ Not on Fly: it works with no backend,
 costs nothing on the Workers Free plan,
 and keeps browser telemetry independent of the backend.
 
-- **Only exceptions go through it** (open question 4).
+- **Only exceptions go through it.**
   Faro's other items (page loads, Web Vitals, logs, traces)
   go straight to Grafana as today. A small Faro transport in
   `frontend/src/telemetry.ts` sends exception items
@@ -261,6 +261,29 @@ and keeps browser telemetry independent of the backend.
 - **In Development** (`npm run dev`) nothing changes:
   Faro is off without its URL, so neither the Function
   nor the index is involved.
+
+### Grafana's own source maps
+
+So Grafana's Frontend Observability pages show good data too,
+not only the lines the skills read:
+
+- The same build uploads its source maps to Grafana,
+  with Faro's bundler plugin (or its CLI),
+  which tags the bundle so Grafana knows which upload
+  a frame belongs to.
+- That gives Grafana the app's source, which is accepted:
+  browser code is public in any case, only minified.
+- It needs a new CI Token, `GRAFANA_SOURCEMAP_TOKEN`,
+  a Grafana Cloud access policy token with only
+  the source map scopes. The Claude Code Tokens don't change.
+- The proxy already rewrites exception frames before Grafana
+  stores them, so the upload matters where the proxy didn't
+  (an `unmapped` error), and for anything Grafana shows
+  from the source itself. The live test checks how Grafana
+  treats frames the proxy has already mapped.
+- Previews upload too, so a Preview's pages look right.
+  How their maps are removed when the PR closes
+  (Grafana's API, or its own retention) is settled in the live test.
 
 ### One attribute name
 
@@ -368,13 +391,13 @@ is a later "pull latest Able".
   `frontend/functions/_routes.json` (new)
   and `frontend/wrangler.toml` (new).
 - `frontend/src/telemetry.ts`: the exception transport.
-- `frontend/vite.config.ts`: `sourcemap: "hidden"`,
-  marked `observability`.
+- `frontend/vite.config.ts`: `sourcemap: "hidden"`
+  and Faro's source map plugin, marked `observability`.
 - `.github/workflows/frontend.yml`: build, index,
   check no maps are left, upload, then deploy.
 - `.github/deploy.env`: `TELEMETRY_BUCKET`.
-- `SECRETS.md`, `PLAYBOOK.md`: the R2 permission
-  (open question 3).
+- `SECRETS.md`, `PLAYBOOK.md`: the R2 upload credential
+  (open question 1) and `GRAFANA_SOURCEMAP_TOKEN`.
 - `able/modules/observability/MODULE.md`, `SETUP.md`:
   the new files, the bucket and its lifecycle rule.
 - `.claude/skills/health-check/SKILL.md`:
@@ -425,12 +448,11 @@ is a later "pull latest Able".
 
 - **The `storage` Module** (#46): user uploads, through the backend.
   This PR's bucket is the `observability` Module's own,
-  for telemetry only.
+  for telemetry only. When #46 is built, it unifies
+  the two approaches and their code, if there's anything to share
+  (noted on #46).
 - **Full source maps in R2,** for debugging Production in devtools.
   Nothing here needs them.
-- **Grafana's own source map upload.** It only changes
-  Grafana's screens, not the stored lines the skills read,
-  and would give Grafana the app's source.
 - **Sentry.** It groups errors well, but adds a service.
 - **A metric per fingerprint.** It would break the rule that
   metric attributes come from small fixed sets.
@@ -438,17 +460,14 @@ is a later "pull latest Able".
 
 ## Open questions
 
-1. **R2 before #46, or with it?**
-   Recommended: this PR makes its own bucket, owned by
-   `observability`, and #46 comes later, separately.
-   Or: build #46 first and share its setup.
-2. **Retention:** recommended Production 90 days,
-   Previews 14. Or 30, or 365: storage costs nothing either way.
-3. **How CI uploads the indexes.** Recommended: add
-   `Workers R2 Storage` → `Edit` to `CLOUDFLARE_API_TOKEN`
-   (account-wide, like its Pages permission).
-   Or: an R2 token limited to this one bucket,
-   as two new CI secrets.
-4. **Only exceptions through the proxy.** Recommended,
-   to keep requests, location data and risk as they are.
-   Or: all of Faro's traffic, which is simpler in the browser.
+1. **How CI uploads the indexes.**
+   A bucket-scoped R2 token works only through R2's S3 API,
+   not the Cloudflare API that `wrangler` and the existing
+   `CLOUDFLARE_API_TOKEN` use. So:
+   recommended, a separate R2 token with Object Read & Write
+   on this one bucket: its Access Key ID (not secret) in
+   `deploy.env`, its Secret Access Key as one new CI secret,
+   `R2_UPLOAD_SECRET`, uploading with the S3 API.
+   Or: `Workers R2 Storage` → `Edit` added to
+   `CLOUDFLARE_API_TOKEN`: no new secret,
+   but every bucket in the account.
