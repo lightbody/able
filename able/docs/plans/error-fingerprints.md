@@ -16,157 +16,276 @@ A runtime exception leaves the same evidence
 whether it happens in the backend or the browser:
 
 - **The trace** shows clearly that there was an error:
-  the span it happened in has status ERROR,
+  a span with status ERROR,
   an `exception` event with OpenTelemetry's
   `exception.type`, `exception.message` and `exception.stacktrace`,
-  and the error's **fingerprint**.
+  and the error's **fingerprint** in `error.fingerprint`.
 - **A log line** carries the same:
   type, message, stack trace and fingerprint,
   linked to the trace by its `trace_id`.
+- **The stack trace is readable** on both sides:
+  original files, function names and lines, never minified code.
 
 The fingerprint groups errors: the same bug gets the same one,
-across requests, users and deploys.
+across requests, users, browsers and deploys.
 Then a health check counts errors by fingerprint,
 and finds the issue for one with one GitHub search,
 instead of grouping by message and reading open bugs.
 A fingerprint whose issue was closed as fixed
 is a regression: its issue is reopened, not filed again.
 
-- **The browser** uses Grafana's own fingerprints where it can:
-  Frontend Observability computes them.
-- **The backend** computes its own, following the same four layers
-  Grafana documents, under the **same attribute name**,
-  so one name means "fingerprint" everywhere.
+**One algorithm, set once.** Both sides compute the fingerprint
+with the same code, from the same inputs: the in-app frames'
+original file and function. Changing it later would make every
+app's health check see its known bugs as new ones,
+so its inputs are fixed by tests (see "Verification").
 
-How much of this the browser can do is the least certain part,
-so the work starts with a live test in Famwich
-(see "The live test in Famwich"), and this Plan is updated
-with what it shows before any of it is built here.
+- **The backend** reads its frames from Node's own stack.
+- **The browser's** frames are minified, so a small proxy
+  in front of Grafana maps them back to the original
+  with an index built from the source maps at build time,
+  then computes the fingerprint and rewrites the stack
+  before Grafana stores it.
+  The source maps themselves are never served, and never leave CI.
 
 All of it belongs to the `observability` Module.
+The live test in Famwich came first, and showed what Grafana
+does and doesn't give us (see "What the live test showed").
 
 ## Approach
 
-### The browser: Grafana's fingerprint
+### What the live test showed
 
-- Frontend Observability fingerprints every exception Faro sends,
-  in four layers ([Grafana's docs][fp]), so the Errors page
-  groups them. We set no fingerprint of our own (`beforeSend` stays as is),
-  so Grafana's grouping applies, and it gets better
-  if source maps are ever uploaded (see "Not in this PR").
-- What the docs don't say is where the fingerprint ends up:
-  on the exception's line in Loki (and under which name),
-  through an API, or only in the UI.
-  The live test finds out (see "The live test in Famwich").
+From the throwaway Famwich PR (lightbody/family-hub#72):
+
+- Grafana's own fingerprint for browser errors
+  isn't on the Loki line, and gcx has no API for it,
+  so it can't be used to count or search. The browser needs ours.
+- A Faro exception's `context` lands on its Loki line
+  as `context_<key>`; the backend's OTLP attributes
+  land as structured metadata, dots turned to underscores.
+- On the backend, Fastify's `onError` runs after the reply,
+  when the request's span has ended,
+  so the span work has to happen in `errorHandler`.
+- The backend's fingerprint held steady across requests,
+  users and ids; two callers of one helper got two fingerprints.
+- A fingerprint from the minified browser stack
+  would depend on the minifier and the browser
+  (Rollup renames duplicates to `handleSave$1`;
+  Chromium prints `a.redeem`, Firefox and Safari `redeem`).
+  That's what the index fixes.
+
+### The fingerprint
+
+`errorFingerprint(frames, type, message)`
+in the `@myapp/fingerprint` package (see "Where the code lives").
+Each side turns its stack into frames of `{ file, fn }`,
+then calls it. It tries Grafana's four layers in turn
+([Grafana's docs][fp]), with these details settled here,
+and in the code:
+
+- **Library frames** are dropped first:
+  files under `node_modules/`, Node's `node:` files,
+  `native`, `<anonymous>`, empty, and in the browser
+  anything not from the app's own origin (extensions, other scripts).
+  If every frame is a library frame, all of them are kept.
+- **Layer 1, given.** An error with a string `fingerprint` property
+  uses it as is (Faro's `pushError(err, { fingerprint })` works too).
+  It's for code that knows its errors are one group.
+- **Layer 2, the stack.** When the top in-app frame
+  has a real function name: the in-app frames, top 10 at most,
+  each as file and function. It leaves out the message.
+- **Layer 3, files and message.** When the top in-app frame
+  has no name (an inline handler or callback):
+  the in-app files in order, plus the canonical message.
+- **Layer 4, type and message.** With no in-app frames at all:
+  the type and the canonical message.
+- **Unmapped** (browser only): a frame from the app's own chunks
+  the proxy can't map (its index is missing). Layer 4's inputs,
+  marked `unmapped`, so a mapping gap shows as one, and never
+  poses as a new bug in a stack-based group.
+- **Files** are repo-relative, without extension,
+  `dist/` read as `src/` (`backend/src/routes/items`).
+- **Function names**: V8's `async ` and `new ` prefixes and
+  `[as x]` suffixes dropped. A real name is anything but empty,
+  `<anonymous>` or `Object.<anonymous>`.
+  In the browser, names come from the index, so they're the
+  source's names (`WishlistStore.redeem`) in every browser.
+- **The canonical message** replaces URLs, UUIDs, emails,
+  timestamps, paths, quoted values, hex of 8 or more
+  and numbers of 4 or more digits with placeholders,
+  drops a leading `Uncaught `, collapses null access errors
+  (V8's `Cannot read properties of undefined (reading 'x')`
+  and Safari's `undefined is not an object (evaluating 'a.x')`)
+  into one pattern, and is cut at 200 characters.
+- **The hash** is FNV-1a 64-bit, as 16 hex characters:
+  synchronous (pino's mixin can't wait), no dependency,
+  and the same in Node and in Cloudflare's runtime.
+  It identifies a group; it isn't a secret.
+- Nothing user-specific goes in: the message's ids are replaced,
+  and only the hash leaves the process.
 
 [fp]: https://grafana.com/docs/grafana-cloud/observe-and-act/monitor-applications/frontend-observability/configure/error-fingerprinting/
 
-### One attribute name
+### Where the code lives
 
-- The backend's fingerprint goes in the attribute Grafana uses
-  for the browser's, so both are queried by the same name.
-  Loki turns an OTLP attribute's dots into underscores
-  (`x.y` is stored as `x_y`), so the backend sets
-  whatever name ends up the same as the browser's once stored.
-- The backend's value also takes the same form as Grafana's
-  (length and encoding), if the live test shows one.
-- If Grafana's fingerprint isn't on the line at all,
-  the backend uses `error.fingerprint` (`error_fingerprint` in Loki),
-  next to OpenTelemetry's own `error.type`,
-  and browser errors are counted by message, as today.
+- `observability/fingerprint/`, a new npm workspace package,
+  `@myapp/fingerprint`: the algorithm, with no dependencies.
+  The backend uses it (built like `shared/`),
+  and so does the proxy (Cloudflare bundles it).
+  Not in `shared/`: that belongs to the `backend` Module,
+  and the proxy works with no backend at all.
+- `observability/sourcemaps/build-index.mjs`:
+  the CI script that builds the index.
 
-### The backend: Grafana's layers
-
-`errorFingerprint(err)` in `backend/src/fingerprint.ts`
-tries each layer in turn, as Grafana's docs describe them.
-Where the docs leave a detail open, the choice is written here,
-and in the file.
-
-- **Library frames** are dropped first:
-  a frame whose file contains `node_modules/`, starts with `node:`,
-  is `native` or `<anonymous>`, or is empty.
-  If every frame is a library frame, all of them are kept.
-- **Layer 1, given.** An error with a string `fingerprint` property
-  uses it as is, like Faro's `pushError(err, { fingerprint })`.
-  It's for code that knows its errors are one group
-  (every timeout from one upstream, say).
-- **Layer 2, the stack.** When the top in-app frame has a real
-  function name, the fingerprint is the in-app frames,
-  top 10 at most, each as file and function.
-  Like Grafana's, it leaves out the message.
-  Normalized: no line or column, `dist/` and `src/` the same,
-  `.js` and `.ts` the same, and V8's `async ` and `new ` prefixes dropped.
-  A real name is anything but empty, `<anonymous>`
-  or `Object.<anonymous>`.
-- **Layer 3, files and message.** When the top in-app frame
-  has no real name but frames have files
-  (Fastify handlers are usually inline arrow functions,
-  so many route errors land here):
-  the in-app files in order, plus the canonical message.
-- **Layer 4, type and message.** With no stack:
-  the error's type and its canonical message.
-- **The canonical message** replaces URLs, UUIDs, numeric ids
-  (4 or more digits), timestamps, paths, emails
-  and quoted values with placeholders,
-  collapses Node's null access errors
-  (`Cannot read properties of undefined (reading 'userId')`)
-  into one pattern, as Grafana does for the browser's,
-  and is cut at 200 characters.
-- **The hash** is a small non-cryptographic one with no dependency,
-  in Grafana's form if the live test shows it,
-  otherwise 12 hex characters.
-  It identifies a group; it isn't a secret.
-- Nothing user-specific goes in: the canonical message drops ids,
-  and only the hash leaves the process.
-
-### The backend: where it's added
+### The backend
 
 Only unexpected errors: the ones `errorHandler` turns into a 500.
 An `AppError` (a 404, a 403) is an expected answer, not a bug,
-and gets neither, as today it isn't logged as an error.
+and gets none of this.
 
-- **On the span.** A Fastify hook in `backend/src/observability.ts`,
-  next to `registerRouteNaming`, on the request's server span:
-  `recordException(err)` (the `exception` event, with
-  `exception.type`, `exception.message`, `exception.stacktrace`),
-  status ERROR, OpenTelemetry's `error.type`,
-  and the fingerprint as a span attribute,
-  so TraceQL finds every trace of one bug.
-  Today none of this is there: the HTTP instrumentation marks a 500
-  span as an error, but nothing records the exception.
+- **On the span.** `recordServerError(err)`
+  in `backend/src/observability.ts`, called from `errorHandler`
+  before it replies: the `exception` event
+  (with `exception.type`, `.message`, `.stacktrace`
+  and `error.fingerprint`), status ERROR,
+  and `error.fingerprint` on the span, so TraceQL finds
+  every trace of one bug.
 - **On the log line.** A pino `mixin`, in the same file,
-  adds the fingerprint, and the `exception.*` attributes
-  under OpenTelemetry's names, to every line at level `error` or above
-  that carries an error (`err`).
+  adds `error.fingerprint` and `error.fingerprint.layer`
+  to every line at level `error` or above that carries an `err`.
   `main.ts` registers it with one marked line.
-  So every error line has them, wherever it's logged:
-  the 500s in `errorHandler`, `boot failed`, and any future `req.log.error`.
-- The pino instrumentation ships them as OTLP log attributes,
-  which Loki keeps as structured metadata.
+  The pino instrumentation already sends `err` as
+  `exception.type`, `.message` and `.stacktrace`.
+- **TypeScript lines.** The backend runs with
+  `--enable-source-maps` (and `tsc` writes maps),
+  so its stacks name `src/*.ts` lines, as the browser's will.
+  The cost is only when a stack is printed.
 
-### The browser: what's possible
+### The browser: the index
 
-- Faro sends a JS error as an `exception` item,
-  which becomes a Loki line (`kind=exception`) with its type,
-  message and stack, and the trace and span ids if a span was active.
-- Faro's spans cover page loads and `fetch` calls.
-  A JS error isn't recorded on any span by default,
-  so the trace shows no error unless code records one.
-- The live test tries the ways to close that gap:
-  recording the exception on the active span, or on a span made for it,
-  and whether Grafana's fingerprint can be put on either.
+Built in CI by `build-index.mjs`, right after `vite build`.
+
+- Vite builds with `sourcemap: "hidden"`:
+  maps are written, but the bundle doesn't point to them.
+- For each chunk, the script reads its map and the original
+  sources inside it, parses each source with TypeScript's parser,
+  and writes rows of
+  `[bundle line, bundle column, file, function, original line]`:
+  a new row wherever the file, enclosing function or line changes.
+  Library code collapses to one row per package.
+  Function names come from the source:
+  `function f`, `Class.method`, `const f = () =>`;
+  an unnamed function is `<anonymous>`, shown in the stack
+  with the name around it (`TaskSheet › <anonymous>`),
+  but not a real name for layer 2.
+- No source text, no columns. On Famwich's largest chunk,
+  an 861 kB map gave a 39 kB index (10 kB gzipped),
+  which parses in under half a millisecond.
+- Then the maps are deleted from `dist/`, and the build fails
+  if any `.map` is left, so they can't be deployed.
+- The indexes are uploaded **before** the deploy goes live,
+  so the new chunks' first errors can be mapped.
+
+### The browser: where the indexes are kept
+
+- A Cloudflare R2 bucket for telemetry, `<app handle>-telemetry`,
+  made once at setup (the Module's `SETUP.md`).
+- Keyed by chunk file name, which Vite names by content hash:
+  `production/assets/Today-D5WAMLP_.js.json`,
+  and `preview/…` for every Preview.
+- Every deploy uploads all of its indexes again,
+  even unchanged ones, so a chunk still served is never
+  older than the retention.
+- A lifecycle rule on the bucket deletes old objects:
+  Production after 90 days, Previews after 14
+  (open question 2). No delete job, no delete permission:
+  a closed PR's indexes simply age out.
+- An open tab on an old deploy still names its old chunks,
+  whose indexes are still there, so its errors keep
+  the fingerprint they had.
+
+### The browser: the proxy
+
+A Cloudflare Pages Function in the frontend's own project,
+`frontend/functions/telemetry/collect.ts`,
+at `/telemetry/collect` on the frontend's own origin.
+Not on Fly: it works with no backend,
+costs nothing on the Workers Free plan,
+and keeps browser telemetry independent of the backend.
+
+- **Only exceptions go through it** (open question 4).
+  Faro's other items (page loads, Web Vitals, logs, traces)
+  go straight to Grafana as today. A small Faro transport in
+  `frontend/src/telemetry.ts` sends exception items
+  to `/telemetry/collect`, and the rest to the collector.
+- **For each exception**, it:
+  1. reads Faro's structured frames (file URL, line, column),
+  2. loads the index for each frame's chunk from R2
+     (cached in memory between requests),
+  3. maps each frame to file, function and line,
+  4. computes the fingerprint,
+  5. replaces the frames with the mapped ones,
+     keeping the raw stack in `context.raw_stack`,
+  6. adds `context.error_fingerprint`
+     and `context.error_fingerprint_layer`,
+  7. adds an OTLP span to the payload's traces:
+     status ERROR, the `exception` event (OpenTelemetry's names,
+     the mapped stack, `error.fingerprint`) and `error.fingerprint`,
+     with the exception's trace and span as its parent
+     when Faro sent them, so it joins that trace,
+  8. forwards the payload to the collector URL,
+     with the browser's `User-Agent`.
+- **It fails open.** If anything goes wrong in steps 1–7,
+  it forwards the payload unchanged, fingerprinted on the
+  `unmapped` layer where it can be, so a bug in the proxy
+  loses nothing.
+- **Within the Free plan's limits.** 10 ms of CPU a request:
+  mapping a stack costs microseconds and parsing an index
+  well under a millisecond (measured above).
+  100,000 requests a day, shared by the account's Workers:
+  only exception batches count. `_routes.json` limits the Function
+  to `/telemetry/*`, so the site's pages and assets never invoke it.
+- **Against abuse:** POST only; `Origin` must be the frontend's own;
+  a 64 kB body limit; only the shape Faro sends;
+  and it forwards only to the one configured collector,
+  never to a URL from the request.
+  The collector URL is as public today, so a flood costs
+  no more than it can now; on the Free plan the worst case
+  is that exception reports stop until the next day,
+  with no bill. Cloudflare's rate limiting can come later if needed.
+- **Config:** the collector URL and the environment
+  (`production` or `preview`) are the Function's variables,
+  and the R2 bucket its binding, in `frontend/wrangler.toml`,
+  which `frontend.yml` fills from `deploy.env`.
+- **In Development** (`npm run dev`) nothing changes:
+  Faro is off without its URL, so neither the Function
+  nor the index is involved.
+
+### One attribute name
+
+- The span attribute is `error.fingerprint` on both sides,
+  on the span and on its `exception` event.
+- On log lines, Loki stores the backend's as `error_fingerprint`.
+  The browser's goes through Faro's `context`,
+  which Loki prefixes, so it's `context_error_fingerprint`.
+  That prefix is the one difference, and the health check
+  queries each service by its own name.
+- `error.fingerprint.layer` (`given`, `stack`, `files`, `type`,
+  `unmapped`) goes alongside, the same way.
 
 ### The health check
 
 - "Errors" counts by fingerprint, one query per service,
   over the window: a few rows, not every line.
-  (By message for the browser, if open question 1 goes that way.)
 - For each fingerprint worth reporting,
   one `logs query` with `limit 1` gets a sample line:
-  its message, route and `service.version`.
+  its message, stack, route and `service.version`.
 - Lines without a fingerprint (deploys from before this PR)
   are counted in one more row, grouped by message as today,
   so nothing is missed while old deploys age out.
+- A rising `unmapped` count is reported on its own:
+  it means indexes are missing (a failed upload, say).
 - "Before filing anything" searches by fingerprint first:
   `repo:<owner>/<repo> is:issue label:from-telemetry "<fingerprint>"`,
   open or closed, with no 30-day limit.
@@ -196,97 +315,122 @@ and gets neither, as today it isn't logged as an error.
   When a check matches one by words, it adds the fingerprint
   in a comment, so the next search finds it.
 
-### The live test in Famwich
+### The live test in Famwich, round 3
 
-Able has no app with real traffic,
-so the change is tried first in Famwich (`lightbody/family-hub`),
-an app made from Able.
-A throwaway draft PR there, never merged, deploys a Preview with:
+The proxy and the index are new, so Famwich's throwaway PR
+(lightbody/family-hub#72) gets them before anything is built here:
+the index step in its frontend build, an R2 bucket,
+the Function, and the transport.
+You click the lab page's buttons in Chrome on a computer
+and in Safari on a phone, and we check in Grafana that:
 
-- **Backend endpoints that throw,** one per case:
-  a named function (layer 2), an inline handler (layer 3),
-  an error with no stack (layer 4), a given fingerprint (layer 1),
-  one helper thrown from by two callers, and a message with an id in it.
-  Each needs sign-in, like any route, and exists only on Previews.
-- **The backend's first cut:** the fingerprint, and the span and log
-  attributes above, so they can be seen on real Previews.
-- **A browser page with buttons** that throw the same kinds of error:
-  in a click handler, in an anonymous callback,
-  an unhandled promise rejection, a failed `fetch`,
-  and a call to a backend endpoint that throws,
-  so one trace runs from the browser into a failing backend.
-  Some buttons also record the exception on a span,
-  to see what the browser can do.
+- the same error gets **the same fingerprint in both browsers**,
+  and two `handleSave`s in two files get two;
+- the stored stack shows original files, functions and lines;
+- the proxy's span joins the trace, with status ERROR,
+  the `exception` event and `error.fingerprint`;
+- an error from a deploy before the latest
+  (a tab left open across a push) still maps;
+- deleting one index gives `unmapped`, not a broken report;
+- what forwarding costs: whether Grafana's per-session view
+  and location still look right for proxied exceptions.
 
-You and I poke at the Preview, then look in Grafana at:
-the trace (status, `exception` event, fingerprint),
-the log line (type, message, stack, fingerprint),
-whether and where Grafana puts its fingerprint on the browser's,
-and the health check's queries.
-What it shows comes back into this Plan:
-the attribute name and form, what the browser can do,
-and the queries that work. The Famwich PR is closed afterwards.
+What it shows comes back into this Plan.
+The Famwich PR is closed afterwards.
 Bringing the finished change into Famwich for real
 is a later "pull latest Able".
 
 ## Order of work
 
-1. The live test in Famwich, and this Plan updated from it.
-2. Approval of the updated Plan.
-3. The backend fingerprint, span and log attributes, and tests, here.
-4. The browser part, as far as the live test showed it can go.
-5. The skills and docs, with the queries that worked.
-6. Change notes, then the Plan is deleted.
+1. Approval of this Plan.
+2. Round 3 of the live test in Famwich, and this Plan updated from it.
+3. `@myapp/fingerprint`, with its tests.
+4. The backend: span, log line, source maps, tests.
+5. The browser: the index script, the Function, the transport,
+   the bucket's setup, and `frontend.yml`.
+6. The skills and docs, with the queries that worked.
+7. Change notes, then the Plan is deleted.
 
 ## Files
 
-- `backend/src/fingerprint.ts` (new, `observability`):
-  `errorFingerprint()`, its layers and the canonical message.
-- `backend/test/fingerprint.test.ts` (new, `observability`).
-- `backend/src/observability.ts`: the pino mixin and the span hook.
-- `backend/src/main.ts` and `backend/src/server.ts`:
-  one marked line each, registering them.
-- `able/modules/observability/MODULE.md`: the new files.
+- `observability/fingerprint/` (new): the package,
+  `package.json`, `src/index.ts`, and its tests.
+- `observability/sourcemaps/build-index.mjs` (new),
+  and its test with a small fixture bundle.
+- `package.json`: the new workspace, marked `observability`.
+- `backend/src/observability.ts`: `recordServerError`
+  and the pino mixin.
+- `backend/src/errors.ts`, `backend/src/main.ts`:
+  one marked line each.
+- `backend/package.json`, `backend/tsconfig.json`:
+  `--enable-source-maps`, source maps, the package.
+- `frontend/functions/telemetry/collect.ts` (new), its tests,
+  `frontend/functions/_routes.json` (new)
+  and `frontend/wrangler.toml` (new).
+- `frontend/src/telemetry.ts`: the exception transport.
+- `frontend/vite.config.ts`: `sourcemap: "hidden"`,
+  marked `observability`.
+- `.github/workflows/frontend.yml`: build, index,
+  check no maps are left, upload, then deploy.
+- `.github/deploy.env`: `TELEMETRY_BUCKET`.
+- `SECRETS.md`, `PLAYBOOK.md`: the R2 permission
+  (open question 3).
+- `able/modules/observability/MODULE.md`, `SETUP.md`:
+  the new files, the bucket and its lifecycle rule.
 - `.claude/skills/health-check/SKILL.md`:
-  the queries, "Before filing anything", regressions.
+  the queries, "Before filing anything", regressions, `unmapped`.
 - `.claude/skills/issues/SKILL.md`, "From telemetry":
   the body's two lines.
 - `.claude/skills/factory/SKILL.md`, "Telemetry sweep":
   reopening a regression (adding `triage`, removing `ready`)
   is the one other thing it does unasked.
-- `.claude/skills/observability/SKILL.md`: the fingerprint attribute,
-  and how to look up one fingerprint's lines.
-- `AGENTS.md`, "Observability": one bullet on fingerprints,
-  and one under "Adding telemetry": log errors as `err`
-  so they get one.
+- `.claude/skills/observability/SKILL.md`:
+  the fingerprint attributes, and one fingerprint's lines.
+- `AGENTS.md`, "Observability": fingerprints and the proxy;
+  under "Adding telemetry": log errors as `err`.
 - `able/modules/observability/CHANGES.md`: the entry.
-
-The frontend's files depend on the live test.
 
 ## Verification
 
+- **Golden values.** A fixed list of stacks and messages,
+  each with its expected fingerprint, written once.
+  Any change to the algorithm fails it.
+  That's what keeps fingerprints the same across Able updates.
 - Unit tests for each layer: a given fingerprint wins;
-  the same error with different ids, numbers or line numbers
-  gets the same value; a different function gets a different one
-  in layer 2, a different message shape in layers 3 and 4;
+  the same error with other ids, numbers or line numbers
+  gets the same value; another function another value;
   `src/x.ts` and `dist/x.js` agree;
-  library frames are dropped, unless every frame is one.
+  library frames are dropped, unless every frame is one;
+  V8's and Safari's null access messages agree.
+- The index: on a fixture bundle with two `handleSave`s
+  and a class method, each minified frame maps to
+  its original file, function and line.
+- The Function: a Chromium and a Safari stack of one error
+  give one fingerprint; the span and context are added;
+  a missing index gives `unmapped`; a broken payload
+  is forwarded unchanged; a wrong `Origin`
+  or an oversized body is refused.
 - A backend test: a route that throws logs the fingerprint
   and the `exception.*` attributes, the same on two requests,
-  and its span has the `exception` event, status ERROR and the fingerprint.
-  An `AppError` gets none of them.
+  and its span has the `exception` event, status ERROR
+  and the fingerprint. An `AppError` gets none.
+- `frontend.yml` fails a build that leaves a `.map` in `dist/`.
 - `able/check.sh` for the combinations `combinations.mjs` lists
-  for `observability`.
+  for `observability`, including `observability` without `backend`.
 - The Famwich Preview, as above, and again once it's built here.
 - A GitHub search for a fingerprint in an issue body finds it
   (checked on a test issue, then deleted).
 
 ## Not in this PR
 
-- **Source maps.** With them uploaded, Grafana's fingerprints
-  for the browser use real function names (its layer 2),
-  and its stack traces are readable.
-  Faro's Vite plugin uploads them, which needs a new CI Token.
+- **The `storage` Module** (#46): user uploads, through the backend.
+  This PR's bucket is the `observability` Module's own,
+  for telemetry only.
+- **Full source maps in R2,** for debugging Production in devtools.
+  Nothing here needs them.
+- **Grafana's own source map upload.** It only changes
+  Grafana's screens, not the stored lines the skills read,
+  and would give Grafana the app's source.
 - **Sentry.** It groups errors well, but adds a service.
 - **A metric per fingerprint.** It would break the rule that
   metric attributes come from small fixed sets.
@@ -294,4 +438,17 @@ The frontend's files depend on the live test.
 
 ## Open questions
 
-None yet. The live test will raise some.
+1. **R2 before #46, or with it?**
+   Recommended: this PR makes its own bucket, owned by
+   `observability`, and #46 comes later, separately.
+   Or: build #46 first and share its setup.
+2. **Retention:** recommended Production 90 days,
+   Previews 14. Or 30, or 365: storage costs nothing either way.
+3. **How CI uploads the indexes.** Recommended: add
+   `Workers R2 Storage` → `Edit` to `CLOUDFLARE_API_TOKEN`
+   (account-wide, like its Pages permission).
+   Or: an R2 token limited to this one bucket,
+   as two new CI secrets.
+4. **Only exceptions through the proxy.** Recommended,
+   to keep requests, location data and risk as they are.
+   Or: all of Faro's traffic, which is simpler in the browser.
