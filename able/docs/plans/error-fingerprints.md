@@ -186,6 +186,15 @@ Built in CI by `build-index.mjs`, right after `vite build`.
   if any `.map` is left, so they can't be deployed.
 - The indexes are uploaded **before** the deploy goes live,
   so the new chunks' first errors can be mapped.
+- **The upload's token is limited to this one bucket.**
+  A separate R2 token with Object Read & Write on the bucket,
+  made at setup. Cloudflare allows that scope only through
+  R2's S3-compatible API, so CI uploads through it,
+  not through `wrangler` and `CLOUDFLARE_API_TOKEN`.
+  Its Access Key ID isn't secret (`deploy.env`'s
+  `TELEMETRY_R2_ACCESS_KEY_ID`); its Secret Access Key is
+  one new CI Token, `R2_UPLOAD_SECRET`.
+  The index step is skipped, with a warning, while either is missing.
 
 ### The browser: where the indexes are kept
 
@@ -373,9 +382,10 @@ is a later "pull latest Able".
   marked `observability`.
 - `.github/workflows/frontend.yml`: build, index,
   check no maps are left, upload, then deploy.
-- `.github/deploy.env`: `TELEMETRY_BUCKET`.
-- `SECRETS.md`, `PLAYBOOK.md`: the R2 upload credential
-  (open question 1).
+- `.github/deploy.env`: `TELEMETRY_BUCKET`
+  and `TELEMETRY_R2_ACCESS_KEY_ID`.
+- `SECRETS.md`, `PLAYBOOK.md`: the R2 token
+  and the `R2_UPLOAD_SECRET` CI Token.
 - `able/modules/observability/MODULE.md`, `SETUP.md`:
   the new files, the bucket and its lifecycle rule.
 - `.claude/skills/health-check/SKILL.md`:
@@ -445,14 +455,4 @@ is a later "pull latest Able".
 
 ## Open questions
 
-1. **How CI uploads the indexes.**
-   A bucket-scoped R2 token works only through R2's S3 API,
-   not the Cloudflare API that `wrangler` and the existing
-   `CLOUDFLARE_API_TOKEN` use. So:
-   recommended, a separate R2 token with Object Read & Write
-   on this one bucket: its Access Key ID (not secret) in
-   `deploy.env`, its Secret Access Key as one new CI secret,
-   `R2_UPLOAD_SECRET`, uploading with the S3 API.
-   Or: `Workers R2 Storage` → `Edit` added to
-   `CLOUDFLARE_API_TOKEN`: no new secret,
-   but every bucket in the account.
+None.
