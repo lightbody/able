@@ -12,8 +12,19 @@ before the PR is marked ready for review.
 
 ## Goal
 
-Every error the app reports, in the backend or the browser,
-belongs to a group with a **fingerprint**: the same bug gets the same one,
+A runtime exception leaves the same evidence
+whether it happens in the backend or the browser:
+
+- **The trace** shows clearly that there was an error:
+  the span it happened in has status ERROR,
+  an `exception` event with OpenTelemetry's
+  `exception.type`, `exception.message` and `exception.stacktrace`,
+  and the error's **fingerprint**.
+- **A log line** carries the same:
+  type, message, stack trace and fingerprint,
+  linked to the trace by its `trace_id`.
+
+The fingerprint groups errors: the same bug gets the same one,
 across requests, users and deploys.
 Then a health check counts errors by fingerprint,
 and finds the issue for one with one GitHub search,
@@ -21,11 +32,16 @@ instead of grouping by message and reading open bugs.
 A fingerprint whose issue was closed as fixed
 is a regression: its issue is reopened, not filed again.
 
-- **The browser** uses Grafana's own fingerprints:
-  Frontend Observability computes them, and we add no code.
+- **The browser** uses Grafana's own fingerprints where it can:
+  Frontend Observability computes them.
 - **The backend** computes its own, following the same four layers
-  Grafana documents, and puts it in the **same attribute**
-  Grafana uses, so one name means "fingerprint" everywhere.
+  Grafana documents, under the **same attribute name**,
+  so one name means "fingerprint" everywhere.
+
+How much of this the browser can do is the least certain part,
+so the work starts with a live test in Famwich
+(see "The live test in Famwich"), and this Plan is updated
+with what it shows before any of it is built here.
 
 All of it belongs to the `observability` Module.
 
@@ -41,7 +57,7 @@ All of it belongs to the `observability` Module.
 - What the docs don't say is where the fingerprint ends up:
   on the exception's line in Loki (and under which name),
   through an API, or only in the UI.
-  The first step finds out (see "Trying it in Famwich").
+  The live test finds out (see "The live test in Famwich").
 
 [fp]: https://grafana.com/docs/grafana-cloud/observe-and-act/monitor-applications/frontend-observability/configure/error-fingerprinting/
 
@@ -53,12 +69,11 @@ All of it belongs to the `observability` Module.
   (`x.y` is stored as `x_y`), so the backend sets
   whatever name ends up the same as the browser's once stored.
 - The backend's value also takes the same form as Grafana's
-  (length and encoding), if the Famwich step shows one.
+  (length and encoding), if the live test shows one.
 - If Grafana's fingerprint isn't on the line at all,
   the backend uses `error.fingerprint` (`error_fingerprint` in Loki),
   next to OpenTelemetry's own `error.type`,
   and browser errors are counted by message, as today.
-  See open question 1.
 
 ### The backend: Grafana's layers
 
@@ -98,7 +113,7 @@ and in the file.
   into one pattern, as Grafana does for the browser's,
   and is cut at 200 characters.
 - **The hash** is a small non-cryptographic one with no dependency,
-  in Grafana's form if the Famwich step shows it,
+  in Grafana's form if the live test shows it,
   otherwise 12 hex characters.
   It identifies a group; it isn't a secret.
 - Nothing user-specific goes in: the canonical message drops ids,
@@ -106,14 +121,40 @@ and in the file.
 
 ### The backend: where it's added
 
-- A pino `mixin`, in `backend/src/observability.ts`,
-  adds the fingerprint to every line at level `error` or above
+Only unexpected errors: the ones `errorHandler` turns into a 500.
+An `AppError` (a 404, a 403) is an expected answer, not a bug,
+and gets neither, as today it isn't logged as an error.
+
+- **On the span.** A Fastify hook in `backend/src/observability.ts`,
+  next to `registerRouteNaming`, on the request's server span:
+  `recordException(err)` (the `exception` event, with
+  `exception.type`, `exception.message`, `exception.stacktrace`),
+  status ERROR, OpenTelemetry's `error.type`,
+  and the fingerprint as a span attribute,
+  so TraceQL finds every trace of one bug.
+  Today none of this is there: the HTTP instrumentation marks a 500
+  span as an error, but nothing records the exception.
+- **On the log line.** A pino `mixin`, in the same file,
+  adds the fingerprint, and the `exception.*` attributes
+  under OpenTelemetry's names, to every line at level `error` or above
   that carries an error (`err`).
   `main.ts` registers it with one marked line.
-- So every error line has it, wherever it's logged:
+  So every error line has them, wherever it's logged:
   the 500s in `errorHandler`, `boot failed`, and any future `req.log.error`.
-- The pino instrumentation ships it as an OTLP log attribute,
+- The pino instrumentation ships them as OTLP log attributes,
   which Loki keeps as structured metadata.
+
+### The browser: what's possible
+
+- Faro sends a JS error as an `exception` item,
+  which becomes a Loki line (`kind=exception`) with its type,
+  message and stack, and the trace and span ids if a span was active.
+- Faro's spans cover page loads and `fetch` calls.
+  A JS error isn't recorded on any span by default,
+  so the trace shows no error unless code records one.
+- The live test tries the ways to close that gap:
+  recording the exception on the active span, or on a span made for it,
+  and whether Grafana's fingerprint can be put on either.
 
 ### The health check
 
@@ -155,60 +196,56 @@ and in the file.
   When a check matches one by words, it adds the fingerprint
   in a comment, so the next search finds it.
 
-### Trying it in Famwich
+### The live test in Famwich
 
 Able has no app with real traffic,
-so the change is tried in Famwich (`lightbody/family-hub`),
-an app made from Able, before this PR is ready.
-A subagent does the Famwich side, with instructions to:
+so the change is tried first in Famwich (`lightbody/family-hub`),
+an app made from Able.
+A throwaway draft PR there, never merged, deploys a Preview with:
 
-1. **Look first, read-only.** With Famwich's `scripts/gcx`,
-   read a few recent Faro exception lines from its Production
-   and Previews, and report every field on them:
-   whether Grafana's fingerprint is there, under what name,
-   and in what form. If it isn't, check whether
-   Frontend Observability offers it any other way (an API).
-   This settles "One attribute name" before any backend code.
-2. **Bring the branch over.** Fetch this PR's branch,
-   turn each changed file into Famwich's version
-   with Able's `able/strip.mjs` (Famwich's Modules, its names),
-   as the `able` skill does, and apply it to a new Famwich branch.
-3. **Add throwaway errors**, in their own commit:
-   a backend route that throws (one named function, one inline handler,
-   one with no stack) and a browser button that throws,
-   so each layer shows up.
-4. **Open a draft PR** in Famwich, titled as an experiment,
-   so its Preview deploys. Never merge it.
-5. **Check on the Preview:** each backend error's line carries
-   the fingerprint under the agreed name;
-   the same error twice gives one value, and different layers differ;
-   the browser's exception carries Grafana's;
-   and the health check's queries return one row per group.
-6. **Report back** here: the fields seen, the queries that worked,
-   anything that surprised it.
-   It changes nothing in Famwich beyond that branch and PR.
+- **Backend endpoints that throw,** one per case:
+  a named function (layer 2), an inline handler (layer 3),
+  an error with no stack (layer 4), a given fingerprint (layer 1),
+  one helper thrown from by two callers, and a message with an id in it.
+  Each needs sign-in, like any route, and exists only on Previews.
+- **The backend's first cut:** the fingerprint, and the span and log
+  attributes above, so they can be seen on real Previews.
+- **A browser page with buttons** that throw the same kinds of error:
+  in a click handler, in an anonymous callback,
+  an unhandled promise rejection, a failed `fetch`,
+  and a call to a backend endpoint that throws,
+  so one trace runs from the browser into a failing backend.
+  Some buttons also record the exception on a span,
+  to see what the browser can do.
 
-You poke at the Preview too. What we learn comes back into this PR,
-and the Famwich PR is closed once this one is ready.
-Bringing the finished change into Famwich for real is a later
-"pull latest Able".
+You and I poke at the Preview, then look in Grafana at:
+the trace (status, `exception` event, fingerprint),
+the log line (type, message, stack, fingerprint),
+whether and where Grafana puts its fingerprint on the browser's,
+and the health check's queries.
+What it shows comes back into this Plan:
+the attribute name and form, what the browser can do,
+and the queries that work. The Famwich PR is closed afterwards.
+Bringing the finished change into Famwich for real
+is a later "pull latest Able".
 
 ## Order of work
 
-1. Famwich step 1 (look first). This PR's Plan is updated
-   with the attribute name and form it finds.
-2. The backend fingerprint and its tests, here.
-3. Famwich steps 2 to 6, on a Preview.
-4. The skills and docs, with the queries that worked.
-5. Change notes, then the Plan is deleted.
+1. The live test in Famwich, and this Plan updated from it.
+2. Approval of the updated Plan.
+3. The backend fingerprint, span and log attributes, and tests, here.
+4. The browser part, as far as the live test showed it can go.
+5. The skills and docs, with the queries that worked.
+6. Change notes, then the Plan is deleted.
 
 ## Files
 
 - `backend/src/fingerprint.ts` (new, `observability`):
   `errorFingerprint()`, its layers and the canonical message.
 - `backend/test/fingerprint.test.ts` (new, `observability`).
-- `backend/src/observability.ts`: the pino mixin.
-- `backend/src/main.ts`: one marked line registering it.
+- `backend/src/observability.ts`: the pino mixin and the span hook.
+- `backend/src/main.ts` and `backend/src/server.ts`:
+  one marked line each, registering them.
 - `able/modules/observability/MODULE.md`: the new files.
 - `.claude/skills/health-check/SKILL.md`:
   the queries, "Before filing anything", regressions.
@@ -224,7 +261,7 @@ Bringing the finished change into Famwich for real is a later
   so they get one.
 - `able/modules/observability/CHANGES.md`: the entry.
 
-No frontend code changes.
+The frontend's files depend on the live test.
 
 ## Verification
 
@@ -234,11 +271,13 @@ No frontend code changes.
   in layer 2, a different message shape in layers 3 and 4;
   `src/x.ts` and `dist/x.js` agree;
   library frames are dropped, unless every frame is one.
-- A backend test: a route that throws logs the fingerprint,
-  the same on two requests.
+- A backend test: a route that throws logs the fingerprint
+  and the `exception.*` attributes, the same on two requests,
+  and its span has the `exception` event, status ERROR and the fingerprint.
+  An `AppError` gets none of them.
 - `able/check.sh` for the combinations `combinations.mjs` lists
   for `observability`.
-- The Famwich Preview, as above.
+- The Famwich Preview, as above, and again once it's built here.
 - A GitHub search for a fingerprint in an issue body finds it
   (checked on a test issue, then deleted).
 
@@ -255,13 +294,4 @@ No frontend code changes.
 
 ## Open questions
 
-1. If Grafana's fingerprint isn't on the browser's Loki lines:
-   the backend uses `error.fingerprint`, and the health check
-   counts browser errors by message (recommended: no browser code).
-   Or the browser sets its own fingerprint in `beforeSend`,
-   in the same attribute as the backend's,
-   which Grafana then also uses for its own grouping.
-2. Layers 2 and 3 use the in-app frames, top 10 at most
-   (recommended: two errors thrown from one shared helper
-   stay apart, by their callers).
-   Or the top in-app frame only, which merges them.
+None yet. The live test will raise some.
