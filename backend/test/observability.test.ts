@@ -1,0 +1,111 @@
+// The evidence an unexpected error leaves: the exception on the request's
+// span, and the fingerprint on its span and log line.
+
+import { context, type Span, trace } from "@opentelemetry/api";
+import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
+import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
+import Fastify, { type FastifyInstance } from "fastify";
+import { pino } from "pino";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { AppError, errorHandler } from "../src/errors.js";
+import { errorLogMixin } from "../src/observability.js";
+
+const exporter = new InMemorySpanExporter();
+const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] });
+const tracer = provider.getTracer("test");
+const lines: Array<Record<string, unknown>> = [];
+let app: FastifyInstance;
+const spans = new Map<string, Span>();
+
+function loadItem(): never {
+  throw new Error("could not load item 123456");
+}
+
+beforeAll(async () => {
+  context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
+  const logger = pino({ level: "info", mixin: errorLogMixin }, { write: (l: string) => void lines.push(JSON.parse(l)) });
+  app = Fastify({ logger });
+  app.setErrorHandler(errorHandler);
+  // A server span per request, active while it's handled, as the http
+  // instrumentation makes in production (inject() doesn't carry a caller's
+  // context in).
+  app.addHook("onRequest", (req, _reply, done) => {
+    const span = tracer.startSpan(`GET ${req.url}`);
+    spans.set(req.id, span);
+    context.with(trace.setSpan(context.active(), span), done);
+  });
+  app.addHook("onResponse", async (req) => {
+    spans.get(req.id)?.end();
+  });
+  app.get("/boom", async () => loadItem());
+  app.get("/missing", async () => {
+    throw AppError.notFound();
+  });
+  await app.ready();
+});
+
+afterAll(async () => {
+  await app.close();
+  context.disable();
+});
+
+beforeEach(() => {
+  exporter.reset();
+  lines.length = 0;
+});
+
+/** One request, and its server span. */
+async function request(url: string) {
+  exporter.reset();
+  const res = await app.inject({ method: "GET", url });
+  await provider.forceFlush();
+  return { res, span: exporter.getFinishedSpans().at(-1)! };
+}
+
+describe("an unexpected error", () => {
+  it("records the exception and fingerprint on the request's span", async () => {
+    const { res, span } = await request("/boom");
+    expect(res.statusCode).toBe(500);
+    expect(span.status.code).toBe(2); // ERROR
+    const fp = span.attributes["error.fingerprint"];
+    expect(fp).toMatch(/^[0-9a-f]{16}$/);
+    expect(span.attributes["error.fingerprint.layer"]).toBe("stack");
+    const event = span.events.find((e) => e.name === "exception");
+    expect(event?.attributes).toMatchObject({
+      "exception.type": "Error",
+      "exception.message": "could not load item 123456",
+      "error.fingerprint": fp,
+    });
+    expect(String(event?.attributes?.["exception.stacktrace"])).toContain("loadItem");
+  });
+
+  it("logs the same fingerprint, the same on every request", async () => {
+    const first = await request("/boom");
+    const second = await request("/boom");
+    const errors = lines.filter((l) => l.level === 50);
+    expect(errors).toHaveLength(2);
+    expect(errors[0]["error.fingerprint"]).toBe(first.span.attributes["error.fingerprint"]);
+    expect(errors[1]["error.fingerprint"]).toBe(errors[0]["error.fingerprint"]);
+    expect(second.span.attributes["error.fingerprint"]).toBe(errors[0]["error.fingerprint"]);
+    expect(errors[0].err).toMatchObject({ type: "Error", message: "could not load item 123456" });
+  });
+});
+
+describe("an expected error (AppError)", () => {
+  it("leaves no exception, fingerprint or error line", async () => {
+    const { res, span } = await request("/missing");
+    expect(res.statusCode).toBe(404);
+    expect(span.status.code).not.toBe(2);
+    expect(span.events).toHaveLength(0);
+    expect(span.attributes["error.fingerprint"]).toBeUndefined();
+    expect(lines.filter((l) => l.level === 50)).toHaveLength(0);
+  });
+});
+
+describe("errorLogMixin", () => {
+  it("adds nothing below the error level, or without an error", () => {
+    expect(errorLogMixin({ err: new Error("x") }, 40)).toEqual({});
+    expect(errorLogMixin({ msg: "x" }, 50)).toEqual({});
+    expect(errorLogMixin({ err: new Error("x") }, 60)).toHaveProperty("error.fingerprint");
+  });
+});

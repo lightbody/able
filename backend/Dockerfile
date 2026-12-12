@@ -5,6 +5,9 @@ FROM node:20-slim AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY shared/package.json shared/
+# able:begin observability
+COPY observability/fingerprint ./observability/fingerprint
+# able:end
 COPY frontend/package.json frontend/
 COPY backend/package.json backend/
 RUN npm ci
@@ -17,6 +20,9 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=8080
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/shared ./shared
+# able:begin observability
+COPY --from=builder /app/observability/fingerprint ./observability/fingerprint
+# able:end
 COPY --from=builder /app/backend/dist ./backend/dist
 # able:begin postgres
 COPY --from=builder /app/backend/migrations ./backend/migrations
@@ -28,4 +34,5 @@ EXPOSE 8080
 # (see backend/src/telemetry.ts).
 ENV NODE_OPTIONS="--import=/app/backend/dist/telemetry.js"
 # able:end
-CMD ["node", "backend/dist/main.js"]
+# Stack traces name the TypeScript source, through the maps tsc writes.
+CMD ["node", "--enable-source-maps", "backend/dist/main.js"]

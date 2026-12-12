@@ -11,6 +11,7 @@ import { pino } from "pino";
 import { loadJwks } from "./auth.js"; // able:only auth
 import type { AppContext } from "./context.js"; // able:only auth
 import { initDb } from "./db.js"; // able:only postgres
+import { errorLogMixin } from "./observability.js"; // able:only observability
 import { buildApp } from "./server.js";
 import { shutdownTelemetry, telemetryEnabled } from "./telemetry.js"; // able:only observability
 
@@ -21,9 +22,12 @@ const backendRoot = path.join(__dirname, "..");
 // able:begin observability
 // When telemetry is enabled the pino instrumentation also ships each line to
 // Grafana Loki as an OTLP log record, with the active trace and span ids
-// attached.
+// attached. errorLogMixin adds an error's fingerprint to its line.
 // able:end
-const log = pino({ level: process.env.LOG_LEVEL ?? "info" });
+const log = pino({
+  level: process.env.LOG_LEVEL ?? "info",
+  mixin: errorLogMixin, // able:only observability
+});
 
 async function main(): Promise<void> {
   dotenv.config({ path: path.join(backendRoot, ".env") });

@@ -8,6 +8,9 @@ here too.
 
 Telemetry goes to a **Grafana Stack** on Grafana Cloud: Faro from the
 frontend, and OpenTelemetry from the backend when the app has `backend`.
+The browser's exceptions go through a small proxy on the frontend's own
+origin first, which maps their minified stacks back to the source with an
+index kept in a Cloudflare R2 bucket (steps 5 and 6).
 
 ## Step 1: Region
 
@@ -129,14 +132,75 @@ Editor** in its **Role** picker, leaving **Viewer**, and tap **Update**
 fail with `missing grafana-kowalski-app.apps:write`. Don't test with any
 other update.
 
+### The source map bucket
+
+An R2 bucket holds the index of each deploy's frontend chunks, which the
+telemetry proxy uses to map a browser error's stack back to the source.
+Claude's Cloudflare token can't touch R2, and this is done once, so the
+user does it in the dashboard. Tell them in one line what it's for, then:
+
+1. Open `https://dash.cloudflare.com/<CLOUDFLARE_ACCOUNT_ID>/r2/overview`,
+   filled in (**Storage & databases → R2 Object Storage**). If R2 isn't
+   on yet, Cloudflare asks to turn it on, which needs a payment method
+   on file even for the free tier. This bucket stays far inside the free
+   tier: a few kilobytes per deploy.
+2. Tap **Create bucket**. Name: `<App Handle>-telemetry`. Leave the
+   location on **Automatic** and the storage class on **Standard**.
+   Tap **Create bucket**.
+3. In the bucket, open **Settings → Object lifecycle rules** and add two
+   rules (**Add rule**), each deleting objects after an age:
+   - Name `production`, prefix `production/`: **Delete uploaded
+     objects** after **90 days**.
+   - Name `previews`, prefix `preview/`: after **14 days**.
+   Every deploy uploads its indexes again, so these only remove what no
+   deploy serves any more.
+
+Record `TELEMETRY_BUCKET` (`<App Handle>-telemetry`). The upload's token
+is a CI Token: "The source map upload token" in step 6.
+
+### The Grafana values
+
 Record `GRAFANA_STACK_URL`, `GRAFANA_OTLP_ENDPOINT`,
 `GRAFANA_OTLP_INSTANCE_ID` and `GRAFANA_FARO_URL` for
 `.github/deploy.env`.
 
-## Step 6: CI Token
+## Step 6: CI Tokens
 
-Only with `backend`: this token lets the backend send its telemetry. A
-static site's telemetry comes from the browser, which needs no token.
+### The source map upload token
+
+**`R2_UPLOAD_SECRET`**: lets CI upload the source map indexes, and can
+touch only the bucket from step 5. Cloudflare allows a token that
+narrow only for R2's S3-compatible API, so it's an **R2 API token**, not
+one from the account's API tokens page. It comes with two values: the
+**Access Key ID** isn't a secret and goes in `.github/deploy.env`; the
+**Secret Access Key** is the GitHub secret.
+
+1. Open `https://dash.cloudflare.com/<CLOUDFLARE_ACCOUNT_ID>/r2/api-tokens`,
+   filled in (**R2 Object Storage → Manage API tokens**). Tap **Create
+   Account API token**.
+2. **Token name:** `<App Handle>-ci-r2`. Not `<App Handle>-ci`: that's
+   already the name of the account API token behind
+   `CLOUDFLARE_API_TOKEN`, and Cloudflare lists both together.
+3. **Permissions:** **Object Read & Write**. **Specify bucket(s):**
+   **Apply to specific buckets only**, and pick `<App Handle>-telemetry`.
+   **TTL:** Forever. No IP filtering.
+4. Tap **Create Account API Token**. The page shows the values once.
+5. Copy the **Access Key ID** and paste it in chat. It isn't a secret:
+   like a username, it does nothing without the Secret Access Key, and
+   it's committed in `.github/deploy.env`. (If the user would rather not,
+   they can add it to `deploy.env` themselves.) Record it as
+   `TELEMETRY_R2_ACCESS_KEY_ID`.
+6. Copy the **Secret Access Key** (not the **Token value**) into the
+   GitHub secret `R2_UPLOAD_SECRET`, the last thing they copy.
+
+Without these, deploys still run, with a warning, and every browser
+error is fingerprinted as `unmapped`.
+
+### The Grafana token
+
+Only with `backend`: **`GRAFANA_OTLP_TOKEN`** lets the backend send its
+telemetry. A static site's telemetry comes from the browser, which needs
+no token for it.
 
 **`GRAFANA_OTLP_TOKEN`**: write-only, so the backend can send telemetry
 to the Grafana Stack. Give the user the direct link: build it from
@@ -184,6 +248,17 @@ The Preview's telemetry arrives labelled
 `deployment_environment_name="<App Handle>-pr<n>"`. With `backend`, the PR
 comment's Telemetry row links to the Grafana Stack.
 
+Check the telemetry proxy too:
+
+- The frontend deploy's log shows the source map indexes uploaded, with
+  no warning.
+- Have the user open the Preview and run, in the browser's console,
+  `setTimeout(() => { throw new Error("telemetry proxy check") })`. Its
+  Loki line (`kind=exception`) should carry `context_error_fingerprint`
+  and `context_error_fingerprint_layer`, and its trace an `exception`
+  span with status ERROR. (A console error has no frames from the app's
+  chunks, so it lands on the `type` layer.)
+
 ## Step 11: Custom Domain
 
 The Custom Domain should already be in `observability/faro-app.yaml`'s
@@ -218,6 +293,51 @@ and Step 9 once it's merged.
   already on its Custom Domain, `PROD_FRONTEND_ORIGIN` is the domain, so
   Step 11 is done with it.
 - **What users notice:** nothing.
+
+### Readable browser stacks, for an app that already has this Module
+
+An app that has this Module from before the telemetry proxy gets it from
+the `able` skill. The code needs nothing from the user, but the index
+upload does, once: "The source map bucket" in Step 5, then "The source
+map upload token" in Step 6. Skip the rest of both steps. Do them once
+the user has taken the change and before the pull request opens, so the
+two values in `.github/deploy.env` arrive with it; if the user would
+rather wait, the pull request works without them and they can follow in
+a later commit.
+
+Why a bucket and a token: mapping a minified stack back to the source
+needs each deploy's source maps, and publishing them would ship the
+app's source to every visitor. So CI builds a small index from them,
+deletes the maps, and uploads the index to a private R2 bucket that only
+the telemetry proxy reads. The upload needs a token, and Cloudflare can
+limit one to a single bucket only through R2's own token page, so it's a
+separate token from `CLOUDFLARE_API_TOKEN`.
+
+Ask whether the bucket already exists (from an earlier attempt, say):
+Claude's token can't see R2. A `SOURCEMAP_INDEXES` binding in the Pages
+project's `deployment_configs` is a sign of one: an earlier deploy of
+this change wrote it, not the dashboard. If it does, check its lifecycle
+rules and skip creating it; make the token either way. Set
+`TELEMETRY_BUCKET` and `TELEMETRY_R2_ACCESS_KEY_ID` together, or neither:
+the bucket is bound only when both are there.
+
+Before the steps, tell the user what they get:
+
+- browser errors in Grafana with the source's files, functions and lines,
+  instead of minified code;
+- one fingerprint per bug, so the health check files one issue per bug,
+  finds it again, and reopens it if a fixed bug comes back;
+- Grafana's Frontend Observability Errors page grouping by the same
+  fingerprint.
+
+And what it asks of them: about ten minutes in Cloudflare's dashboard,
+and a payment method on file if R2 isn't on yet, even though this stays
+far inside the free tier. It's optional: without it, deploys warn and
+browser errors are fingerprinted as `unmapped`, and everything else
+works. Then check on the pull request's Preview: the Frontend deploy's
+log shows the indexes uploaded with no warning, and an error thrown from
+the browser's console arrives with `context_error_fingerprint` (Step 10).
+That works signed out: telemetry starts before sign-in.
 
 ## Limited network access
 

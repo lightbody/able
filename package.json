@@ -5,6 +5,7 @@
     "shared",
     "frontend",
     "backend",
-    "e2e"
+    "e2e",
+    "observability/fingerprint"
   ]
 }

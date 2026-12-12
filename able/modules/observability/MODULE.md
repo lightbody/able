@@ -9,14 +9,19 @@ mentions: grafana|opentelemetry|\botel|telemetry|faro|gcx|observability
 
 Telemetry to a Grafana Stack: Grafana Faro from the frontend, and
 OpenTelemetry traces, metrics and logs from the backend when there is one.
-It also brings `scripts/gcx` and the `observability` skill, which sessions
-use to query it.
+Every unexpected error gets a fingerprint, and the browser's exceptions go
+through a telemetry proxy (a Pages Function) that maps their stacks back to
+the source with indexes kept in an R2 bucket. It also brings `scripts/gcx`
+and the `observability` and `health-check` skills, which sessions use to
+query it.
 
 ## Files
 
 - `backend/src/telemetry.ts`
 - `backend/src/observability.ts`
+- `backend/test/observability.test.ts`
 - `frontend/src/telemetry.ts`
+- `frontend/functions/`
 - `observability/`
 - `scripts/`
 - `.claude/skills/observability/`
@@ -25,7 +30,7 @@ use to query it.
 
 ## npm dependencies
 
-- `backend`: `@opentelemetry/*`
+- `backend`: `@opentelemetry/*`, `@myapp/fingerprint`
 - `frontend`: `@grafana/faro-web-sdk`, `@grafana/faro-web-tracing`,
   `@opentelemetry/api`
 
@@ -33,12 +38,20 @@ use to query it.
 
 - `backend/package.json`: the `--import ./dist/telemetry.js` and
   `--import ./src/telemetry.ts` flags in the `start` and `dev` scripts.
+- `package.json`: the `observability/fingerprint` workspace.
+- `frontend/tsconfig.json`: `functions` in `include`.
 
 ## Deploy
 
 - `deploy.env`: `GRAFANA_STACK_URL`, `GRAFANA_OTLP_ENDPOINT`,
   `GRAFANA_OTLP_INSTANCE_ID`, `GRAFANA_FARO_URL`.
-- CI Token: `GRAFANA_OTLP_TOKEN`. Claude Code Token host: the Grafana
-  Stack's.
+- `deploy.env` (optional): `TELEMETRY_BUCKET` and
+  `TELEMETRY_R2_ACCESS_KEY_ID`, for the source map indexes.
+- CI Tokens: `GRAFANA_OTLP_TOKEN`, and `R2_UPLOAD_SECRET` (an R2 token
+  that can touch only `TELEMETRY_BUCKET`). Claude Code Token host: the
+  Grafana Stack's.
+- An R2 bucket, `<App Handle>-telemetry`, with lifecycle rules, made by
+  the user in the dashboard (`SETUP.md`, step 5).
 - `observability-stage` turns on the backend's export. The frontend build
-  reads `GRAFANA_FARO_URL`.
+  reads `GRAFANA_FARO_URL`, builds the source map indexes, and uploads
+  them; the deploy writes `frontend/wrangler.toml`, the proxy's config.

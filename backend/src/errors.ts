@@ -1,6 +1,7 @@
 // AppError: a stable machine-readable `code` plus optional structured detail.
 
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { recordServerError } from "./observability.js"; // able:only observability
 
 export class AppError extends Error {
   status: number;
@@ -45,6 +46,7 @@ export function errorHandler(error: unknown, request: FastifyRequest, reply: Fas
     return;
   }
 
+  recordServerError(error); // able:only observability
   request.log.error(error, "internal server error");
   reply.status(500).send({ error: "internal_server_error" });
 }

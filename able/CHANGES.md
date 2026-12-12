@@ -15,6 +15,47 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-12: Smaller fixes to the `able` skill, from dry runs
+
+Three dry runs of the `able` skill on a real app turned up:
+
+- "Never ask for a token in chat" read as contradicting a Module's
+  `SETUP.md` asking the user to paste a value that isn't secret, such as
+  an R2 token's Access Key ID. It now says never a *secret*.
+- Step 2 showed the skill's own changes "before anything else", so the
+  user's first news was about tooling. A one-paragraph overview of what's
+  new for the app may come first.
+- `strip.mjs --at <learned>` exits 2 for a file that's new since then;
+  the skill now says to take the stripped latest.
+- `package-lock.json` is never merged: bring the `package.json` changes
+  over and run `npm install`.
+- A conflict a change note predicts is settled as the note says.
+- `strip.mjs` reads the clone's working tree, so the clone must stay
+  checked out at latest; a clone left on another commit gave the wrong
+  files with no warning.
+
+- **Why:** each one made a run stall, guess, or do something wrong.
+- **Touches:** `.claude/skills/able/SKILL.md`, steps 2 and 5.
+- **Needs from you:** nothing.
+
+## 2026-12-11: Backend stack traces name the TypeScript source, and Pages deploys from `frontend/`
+
+The backend now runs with Node's `--enable-source-maps`, and `tsc` writes
+source maps, so an error's stack names `src/*.ts` and its lines instead of
+the compiled `dist/*.js`. The frontend deploy runs `wrangler pages deploy`
+from `frontend/`, so Pages Functions in `frontend/functions/` deploy with
+the site (the `observability` Module's telemetry proxy is one).
+
+- **Why:** readable stacks, in `fly logs` and wherever logs go. The cost
+  is only when a stack is printed.
+- **Touches:** `backend/tsconfig.json` (`sourceMap`),
+  `backend/package.json`'s `start` script, the `CMD` in
+  `backend/Dockerfile`, and the Deploy step of
+  `.github/workflows/frontend.yml` (`workingDirectory: frontend`,
+  `pages deploy dist`, and `--commit-dirty=true`, which silences
+  Wrangler's warning about files the build leaves uncommitted).
+- **Needs from you:** nothing.
+
 ## 2026-12-10: The `review` skill checks more of Able's rules
 
 The `review` skill's "Able's rules" grew from a handful of lines to the

@@ -3,6 +3,72 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-11: Error fingerprints, and readable browser stacks
+
+Every unexpected error gets a **fingerprint**, a short id that's the same
+for every occurrence of one bug: the backend's 500s and error log lines,
+and the browser's exceptions. A runtime error leaves the same evidence on
+both sides: an `exception` event and status ERROR on its trace, and a log
+line with its type, message, stack and fingerprint (`error.fingerprint`;
+`context_error_fingerprint` on the browser's Loki lines).
+
+The browser's exceptions go through a **telemetry proxy**, a Pages
+Function at `/telemetry/collect` on the frontend's own origin. It maps
+their minified stacks back to the original files, functions and lines,
+with an index of each chunk that CI builds from hidden source maps and
+uploads to an R2 bucket. The source maps are never deployed. It also sets
+Faro's own `fingerprint` field, so Grafana's Frontend Observability groups
+errors by the same fingerprint as the health check. Everything else Faro
+sends still goes straight to Grafana.
+
+The `health-check` skill counts errors by fingerprint, finds each one's
+issue with one search, and reopens a fixed bug that comes back as a
+regression. Issues from telemetry carry `Fingerprint:` and `Service:`
+lines.
+
+- **Why:** the health check grouped errors by message, so the same bug
+  with different ids looked like many, and it had to read open issues to
+  avoid filing one twice (lightbody/able#64). Minified browser stacks
+  weren't readable, and would have given a different fingerprint in each
+  browser and build.
+- **Touches:** `observability/fingerprint/` (new workspace package:
+  the fingerprint, the index builder, the proxy's logic, with golden
+  tests that must never change), `frontend/functions/telemetry/` (new),
+  `frontend/src/telemetry.ts`, `frontend/vite.config.ts`
+  (`sourcemap: "hidden"`), `frontend/tsconfig.json`,
+  `backend/src/observability.ts`, `backend/src/errors.ts`,
+  `backend/src/main.ts`, `backend/Dockerfile`, the root `package.json`,
+  `.github/workflows/frontend.yml` and `backend.yml`, `.github/deploy.env`,
+  `.gitignore`, `SECRETS.md`, `AGENTS.md`, and the `health-check`,
+  `observability`, `issues` and `factory` skills.
+- **The software factory** (with `software-factory`): its telemetry
+  sweep now also reopens a fixed bug that comes back, adding `triage` and
+  removing `ready`, without asking. That's a new thing it does unasked.
+- **The Pages project's settings:** once `TELEMETRY_BUCKET` is set, each
+  deploy writes a `wrangler.toml` with the proxy's variables and its R2
+  binding, which makes that file the source of the project's Functions
+  settings: variables or bindings added in Cloudflare's dashboard are
+  replaced, and its compatibility date becomes the one in
+  `write-wrangler-config.mjs` (2026-12-01). Before taking the change, check the Pages project
+  (`GET /accounts/<id>/pages/projects/<project>`, its
+  `deployment_configs`) and tell the user about any variables or
+  bindings set there. A `SOURCEMAP_INDEXES` binding is from an earlier
+  deploy of this change, not the dashboard. The deploy's existing Pages
+  Edit token is enough for the binding.
+- **`frontend/vite.config.ts`:** if the app's config already has a
+  `build` block (a harness page's `rollupOptions`, say), add
+  `sourcemap: "hidden"` to it rather than a second `build` key.
+- **Needs from you:** optional, about ten minutes, and the only way to
+  get readable, mapped browser stacks: an R2 bucket, `<App Handle>-telemetry`,
+  with two lifecycle rules, and an R2 token that can touch only that bucket
+  (`<App Handle>-ci-r2`): its Access Key ID as `TELEMETRY_R2_ACCESS_KEY_ID`
+  in `.github/deploy.env`, its Secret Access Key as the GitHub secret
+  `R2_UPLOAD_SECRET`. Turning R2 on asks for a payment method, even though
+  this stays far inside the free tier. `able/modules/observability/SETUP.md`,
+  "Readable browser stacks, for an app that already has this Module", has
+  the steps and what to tell the user. Until then, deploys warn, and
+  browser errors are fingerprinted as `unmapped`; everything else works.
+
 ## 2026-12-02: A `health-check` skill
 
 A new skill for "is anything wrong in Production?": a fixed set of

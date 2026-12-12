@@ -54,6 +54,10 @@ git clone --quiet <Source> <scratch>/able
 git -C <scratch>/able rev-parse origin/HEAD
 ```
 
+Keep the clone checked out at latest (a fresh clone is): `strip.mjs`
+reads its working tree, not a commit, so a clone left on any other
+commit gives the wrong files with no warning.
+
 If the clone is refused, the Agent Environment's network doesn't allow
 `github.com`: propose adding that host, or ask the user to. Don't work
 around it. If "Learned up to" in `ABLE.md` is the same commit as latest,
@@ -68,7 +72,8 @@ Module. This app has no markers; Able's copy does.
 
 Compare Able's `.claude/skills/able/SKILL.md` with this file. If Able's
 has changed since the learned commit, show the user what changed before
-anything else, and ask whether to use the new version. If they agree, use
+the walkthrough, after at most a one-paragraph overview of what's new for
+the app, and ask whether to use the new version. If they agree, use
 it for the rest of this run and include it in the pull request. If not,
 carry on with this one.
 
@@ -169,7 +174,9 @@ reused name brings up the old branch's CI runs and pull requests.
 
   Without `--at` it reads latest; `--at <learned>` reads the file as it
   was at the learned commit. It exits 3 for a file this app shouldn't
-  have at all (a Module it lacks owns it), and warns on stderr about a
+  have at all (a Module it lacks owns it), and 2 when the file didn't
+  exist at that commit: a file new since the learned commit has no old
+  version, so take the stripped latest. It warns on stderr about a
   line that still looks like a marker. Text that only mentions a marker,
   such as "they start with `able:`", is left alone.
 - Where this app hasn't changed a file, its copy should match the
@@ -181,9 +188,15 @@ reused name brings up the old branch's CI runs and pull requests.
   ```bash
   git merge-file <app file> <scratch>/old <scratch>/new
   ```
+- Never merge `package-lock.json`: bring the `package.json` changes over,
+  then run `npm install` from the repo root to regenerate it.
+- Where a change note predicts a conflict and says how to settle it, do
+  it that way.
 - Where a change needs something from the user, do it the way Able's
   change notes and the Module's `SETUP.md` describe, at the point they
-  say, with the user's agreement. Never ask for a token in chat.
+  say, with the user's agreement. Never ask for a secret in chat: a
+  value the Module's `SETUP.md` says isn't secret (an ID, an R2 Access
+  Key ID) is fine there.
 - If the change adds or changes the `issues` skill's labels, run its
   "Make sure they exist" step, with the user's agreement: labels live on
   GitHub, not in the files, so the pull request can't bring them.
