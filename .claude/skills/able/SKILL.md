@@ -54,6 +54,10 @@ git clone --quiet <Source> <scratch>/able
 git -C <scratch>/able rev-parse origin/HEAD
 ```
 
+Keep the clone checked out at latest (a fresh clone is): `strip.mjs`
+reads its working tree, not a commit, so a clone left on any other
+commit gives the wrong files with no warning.
+
 If the clone is refused, the Agent Environment's network doesn't allow
 `github.com`: propose adding that host, or ask the user to. Don't work
 around it. If "Learned up to" in `ABLE.md` is the same commit as latest,

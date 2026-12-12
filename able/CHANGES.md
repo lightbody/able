@@ -30,6 +30,9 @@ Three dry runs of the `able` skill on a real app turned up:
 - `package-lock.json` is never merged: bring the `package.json` changes
   over and run `npm install`.
 - A conflict a change note predicts is settled as the note says.
+- `strip.mjs` reads the clone's working tree, so the clone must stay
+  checked out at latest; a clone left on another commit gave the wrong
+  files with no warning.
 
 - **Why:** each one made a run stall, guess, or do something wrong.
 - **Touches:** `.claude/skills/able/SKILL.md`, steps 2 and 5.
