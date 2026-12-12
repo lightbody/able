@@ -314,8 +314,12 @@ limit one to a single bucket only through R2's own token page, so it's a
 separate token from `CLOUDFLARE_API_TOKEN`.
 
 Ask whether the bucket already exists (from an earlier attempt, say):
-Claude's token can't see R2. If it does, check its lifecycle rules and
-skip creating it; make the token either way.
+Claude's token can't see R2. A `SOURCEMAP_INDEXES` binding in the Pages
+project's `deployment_configs` is a sign of one: an earlier deploy of
+this change wrote it, not the dashboard. If it does, check its lifecycle
+rules and skip creating it; make the token either way. Set
+`TELEMETRY_BUCKET` and `TELEMETRY_R2_ACCESS_KEY_ID` together, or neither:
+the bucket is bound only when both are there.
 
 Before the steps, tell the user what they get:
 

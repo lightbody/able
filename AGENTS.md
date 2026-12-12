@@ -188,6 +188,12 @@ Frontend, from `frontend/`:
 - `npm run build` -- `tsc && vite build`, the full gate before calling a
   frontend change done.
 
+<!-- able:begin observability -->
+Error fingerprints, from the repo root:
+- `npm test --workspace=observability/fingerprint` -- the fingerprint, the
+  source map index builder and the telemetry proxy's logic.
+
+<!-- able:end -->
 Browser tests, from the repo root:
 - `npm test --workspace=e2e` -- the tests that need nothing deployed,
   against a Vite server it starts. See "Browser tests".

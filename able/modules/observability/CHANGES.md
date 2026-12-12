@@ -48,11 +48,13 @@ lines.
   deploy writes a `wrangler.toml` with the proxy's variables and its R2
   binding, which makes that file the source of the project's Functions
   settings: variables or bindings added in Cloudflare's dashboard are
-  replaced. Before taking the change, check the Pages project
+  replaced, and its compatibility date becomes the one in
+  `write-wrangler-config.mjs` (2026-12-01). Before taking the change, check the Pages project
   (`GET /accounts/<id>/pages/projects/<project>`, its
   `deployment_configs`) and tell the user about any variables or
-  bindings set there. The deploy's existing Pages Edit token is enough
-  for the binding.
+  bindings set there. A `SOURCEMAP_INDEXES` binding is from an earlier
+  deploy of this change, not the dashboard. The deploy's existing Pages
+  Edit token is enough for the binding.
 - **`frontend/vite.config.ts`:** if the app's config already has a
   `build` block (a harness page's `rollupOptions`, say), add
   `sourcemap: "hidden"` to it rather than a second `build` key.

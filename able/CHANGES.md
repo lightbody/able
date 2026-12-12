@@ -15,16 +15,24 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
-## 2026-12-12: The `able` skill can ask for a non-secret ID in chat
+## 2026-12-12: Smaller fixes to the `able` skill, from dry runs
 
-The `able` skill said "Never ask for a token in chat", which read as
-contradicting a Module's `SETUP.md` when it asks the user to paste a
-value that isn't secret, such as an R2 token's Access Key ID. It now
-says never a *secret*, and that a value `SETUP.md` says isn't secret is
-fine in chat.
+Three dry runs of the `able` skill on a real app turned up:
 
-- **Why:** a dry run of the skill stalled on the contradiction.
-- **Touches:** `.claude/skills/able/SKILL.md`, one rule in step 5.
+- "Never ask for a token in chat" read as contradicting a Module's
+  `SETUP.md` asking the user to paste a value that isn't secret, such as
+  an R2 token's Access Key ID. It now says never a *secret*.
+- Step 2 showed the skill's own changes "before anything else", so the
+  user's first news was about tooling. A one-paragraph overview of what's
+  new for the app may come first.
+- `strip.mjs --at <learned>` exits 2 for a file that's new since then;
+  the skill now says to take the stripped latest.
+- `package-lock.json` is never merged: bring the `package.json` changes
+  over and run `npm install`.
+- A conflict a change note predicts is settled as the note says.
+
+- **Why:** each one made a run stall, guess, or do something wrong.
+- **Touches:** `.claude/skills/able/SKILL.md`, steps 2 and 5.
 - **Needs from you:** nothing.
 
 ## 2026-12-11: Backend stack traces name the TypeScript source, and Pages deploys from `frontend/`
