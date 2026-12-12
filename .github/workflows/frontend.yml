@@ -185,12 +185,14 @@ jobs:
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
           # From frontend/, so any Pages Functions in frontend/functions/
-          # deploy with dist/.
+          # deploy with dist/. The build and earlier steps leave files that
+          # aren't committed, which is expected: --commit-dirty says so.
           workingDirectory: frontend
           command: >-
             pages deploy dist
             --project-name=${{ env.CLOUDFLARE_PAGES_PROJECT }}
             --branch=${{ github.head_ref || github.ref_name }}
+            --commit-dirty=true
 
       - name: Update preview environment comment
         if: github.event_name == 'pull_request'

@@ -29,7 +29,8 @@ the site (the `observability` Module's telemetry proxy is one).
   `backend/package.json`'s `start` script, the `CMD` in
   `backend/Dockerfile`, and the Deploy step of
   `.github/workflows/frontend.yml` (`workingDirectory: frontend`,
-  `pages deploy dist`).
+  `pages deploy dist`, and `--commit-dirty=true`, which silences
+  Wrangler's warning about files the build leaves uncommitted).
 - **Needs from you:** nothing.
 
 ## 2026-12-10: The `review` skill checks more of Able's rules

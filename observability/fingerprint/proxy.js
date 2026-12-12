@@ -121,13 +121,29 @@ async function mapFrames(frames, origin, loadIndex) {
     out.push({
       shown: {
         filename: mapped.file,
-        function: mapped.library ? f.function : mapped.fn || "<anonymous>",
+        // A library's minified names mean nothing to a reader.
+        ...(mapped.library ? {} : { function: mapped.fn || "<anonymous>" }),
         ...(mapped.line ? { lineno: mapped.line } : {}),
       },
       frame: mapped,
     });
   }
   return { unmapped, frames: out };
+}
+
+// The stored stack shows a run of frames inside one library (React calls
+// itself a dozen times between the app's frames) as one line. Only what's
+// shown: the fingerprint has every frame.
+function collapseLibraryRuns(frames) {
+  const shown = [];
+  let previous = null;
+  for (const f of frames) {
+    if (!(f.frame.library && previous?.frame.library && previous.shown.filename === f.shown.filename)) {
+      shown.push(f.shown);
+    }
+    previous = f;
+  }
+  return shown;
 }
 
 /**
@@ -148,7 +164,7 @@ export async function processPayload(payload, { origin, loadIndex }) {
         given: ex.fingerprint,
         unmapped,
       });
-      const shown = frames.map((f) => f.shown);
+      const shown = collapseLibraryRuns(frames);
       ex.context = {
         ...(ex.context ?? {}),
         error_fingerprint: fp.fingerprint,

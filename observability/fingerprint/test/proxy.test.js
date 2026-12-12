@@ -47,9 +47,24 @@ describe("processPayload", () => {
     expect(p.exceptions[0].stacktrace.frames).toEqual([
       { filename: "frontend/src/wishlist/items.ts", function: "handleSave", lineno: 2 },
       { filename: "frontend/src/wishlist/items.ts", function: "WishlistStore.redeem", lineno: 7 },
-      { filename: "node_modules/react-dom", function: "Gd" },
+      { filename: "node_modules/react-dom" },
     ]);
     expect(p.exceptions[0].context.raw_stack).toContain("at a.redeem (https://app.example/assets/main-abc.js:1:160)");
+  });
+
+  it("shows a run of frames inside one library as one line", async () => {
+    const inReact = [210, 220, 230].map((colno, i) => ({ filename: url, function: `r${i}`, lineno: 1, colno }));
+    const frames = [chromium[0], ...inReact, chromium[1], ...inReact];
+    const p = await processPayload(payload(frames), { origin, loadIndex });
+    expect(p.exceptions[0].stacktrace.frames.map((f) => f.function ?? f.filename)).toEqual([
+      "handleSave",
+      "node_modules/react-dom",
+      "WishlistStore.redeem",
+      "node_modules/react-dom",
+    ]);
+    // Only what's shown: the fingerprint is the same as without the run.
+    const q = await processPayload(payload([chromium[0], ...inReact, chromium[1]]), { origin, loadIndex });
+    expect(q.exceptions[0].context.error_fingerprint).toBe(p.exceptions[0].context.error_fingerprint);
   });
 
   it("gives one error the same fingerprint in Chromium and Safari", async () => {
