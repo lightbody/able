@@ -42,9 +42,12 @@ export function canonicalMessage(message) {
   return String(message ?? "")
     .replace(/^Uncaught\s+/, "")
     .replace(/^(?:\w*Error:\s+)?/, "")
-    // V8's and Safari's null access errors, the same for any property.
-    .replace(/Cannot read propert(?:y|ies) of (undefined|null)(?: \(reading [^)]*\))?/g, "Cannot read properties of $1")
-    .replace(/(undefined|null) is not an object \(evaluating [^)]*\)/g, "Cannot read properties of $1")
+    // V8's, Safari's and Firefox's null access errors, the same for any
+    // property or expression. The quoted part can hold parentheses (Safari
+    // quotes the whole expression), so it runs to the last quote.
+    .replace(/Cannot read propert(?:y|ies) of (undefined|null)(?: \(reading '.*'\))?/g, "Cannot read properties of $1")
+    .replace(/(undefined|null) is not an object \(evaluating '.*'\)/g, "Cannot read properties of $1")
+    .replace(/can't access property .*, .* is (undefined|null)$/g, "Cannot read properties of $1")
     .replace(/\bhttps?:\/\/\S+/g, "<url>")
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<uuid>")
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>")

@@ -122,6 +122,16 @@ describe("canonicalMessage", () => {
     expect(v8).toBe("Cannot read properties of undefined");
     expect(canonicalMessage("undefined is not an object (evaluating 'a.userId')")).toBe(v8);
     expect(canonicalMessage("Uncaught TypeError: Cannot read properties of undefined (reading 'x')")).toBe(v8);
+    // Seen live: Safari quotes the whole expression, parentheses included.
+    expect(
+      canonicalMessage(`undefined is not an object (evaluating '(void 0)[Math.random()<.5?"userId":"email"]')`),
+    ).toBe(v8);
+    expect(canonicalMessage("Cannot read properties of undefined (reading 'Symbol(Symbol.iterator)')")).toBe(v8);
+    expect(canonicalMessage(`can't access property "userId", missing is undefined`)).toBe(v8);
+    expect(canonicalMessage(`can't access property "userId", (void 0) is undefined`)).toBe(v8);
+    expect(canonicalMessage("null is not an object (evaluating 'a.b')")).toBe(
+      canonicalMessage("Cannot read properties of null (reading 'b')"),
+    );
   });
   it("is cut at 200 characters", () => {
     expect(canonicalMessage("x ".repeat(300)).length).toBe(200);
