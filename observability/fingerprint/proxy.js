@@ -8,7 +8,9 @@
 // 3. replaces the frames with the mapped ones, keeping the raw stack in the
 //    exception's context as `raw_stack`,
 // 4. adds `error_fingerprint` and `error_fingerprint_layer` to its context
-//    (on the Loki line: `context_error_fingerprint`),
+//    (on the Loki line: `context_error_fingerprint`), and sets Faro's own
+//    `fingerprint` field to it, which Grafana's Frontend Observability groups
+//    errors by,
 // 5. adds a span to the payload's traces: status ERROR, OpenTelemetry's
 //    `exception` event and `error.fingerprint`, in the exception's own trace
 //    when Faro sent one, so the trace shows the error too.
@@ -165,6 +167,10 @@ export async function processPayload(payload, { origin, loadIndex }) {
         unmapped,
       });
       const shown = collapseLibraryRuns(frames);
+      // Grafana groups its Errors pages by this field when it's set (seen
+      // live: two errors alike but for it got two groups), so they group as
+      // the health check does. A fingerprint the code gave is the same value.
+      ex.fingerprint = fp.fingerprint;
       ex.context = {
         ...(ex.context ?? {}),
         error_fingerprint: fp.fingerprint,

@@ -16,8 +16,10 @@ The browser's exceptions go through a **telemetry proxy**, a Pages
 Function at `/telemetry/collect` on the frontend's own origin. It maps
 their minified stacks back to the original files, functions and lines,
 with an index of each chunk that CI builds from hidden source maps and
-uploads to an R2 bucket. The source maps are never deployed. Everything
-else Faro sends still goes straight to Grafana.
+uploads to an R2 bucket. The source maps are never deployed. It also sets
+Faro's own `fingerprint` field, so Grafana's Frontend Observability groups
+errors by the same fingerprint as the health check. Everything else Faro
+sends still goes straight to Grafana.
 
 The `health-check` skill counts errors by fingerprint, finds each one's
 issue with one search, and reopens a fixed bug that comes back as a

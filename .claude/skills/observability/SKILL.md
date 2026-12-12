@@ -148,6 +148,8 @@ to the source).
   stores them. On the Loki line the fingerprint is
   `context_error_fingerprint`, and the minified stack as the browser
   sent it is `context_raw_stack`. The trace gets an `exception` span.
+  Grafana's Frontend Observability Errors pages group by the same
+  fingerprint, so a row there is one bug.
 - **Backend errors** (only those that become a 500, or that are logged <!-- able:only backend -->
   with `log.error(err, …)`) have `error_fingerprint` on the line and <!-- able:only backend -->
   `error.fingerprint` on the request's span, with the `exception` event. <!-- able:only backend -->

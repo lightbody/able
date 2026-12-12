@@ -75,6 +75,13 @@ describe("processPayload", () => {
     expect(b.exceptions[0].context.error_fingerprint).toBe(a.exceptions[0].context.error_fingerprint);
   });
 
+  it("sets Faro's own fingerprint field, so Grafana groups by it too", async () => {
+    const p = await processPayload(payload(chromium), { origin, loadIndex });
+    expect(p.exceptions[0].fingerprint).toBe(p.exceptions[0].context.error_fingerprint);
+    const q = await processPayload(payload(chromium, { fingerprint: "mine" }), { origin, loadIndex });
+    expect(q.exceptions[0].fingerprint).toBe("mine");
+  });
+
   it("tells two handleSave functions in two files apart", async () => {
     const chores = [{ filename: url, function: "u", lineno: 1, colno: 20 }];
     const a = await processPayload(payload(chores), { origin, loadIndex });
