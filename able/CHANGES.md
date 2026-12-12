@@ -15,6 +15,18 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-12: The `able` skill can ask for a non-secret ID in chat
+
+The `able` skill said "Never ask for a token in chat", which read as
+contradicting a Module's `SETUP.md` when it asks the user to paste a
+value that isn't secret, such as an R2 token's Access Key ID. It now
+says never a *secret*, and that a value `SETUP.md` says isn't secret is
+fine in chat.
+
+- **Why:** a dry run of the skill stalled on the contradiction.
+- **Touches:** `.claude/skills/able/SKILL.md`, one rule in step 5.
+- **Needs from you:** nothing.
+
 ## 2026-12-11: Backend stack traces name the TypeScript source, and Pages deploys from `frontend/`
 
 The backend now runs with Node's `--enable-source-maps`, and `tsc` writes

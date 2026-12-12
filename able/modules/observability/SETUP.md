@@ -299,8 +299,25 @@ and Step 9 once it's merged.
 An app that has this Module from before the telemetry proxy gets it from
 the `able` skill. The code needs nothing from the user, but the index
 upload does, once: "The source map bucket" in Step 5, then "The source
-map upload token" in Step 6. Skip the rest of both steps. Before the
-steps, tell the user what they get:
+map upload token" in Step 6. Skip the rest of both steps. Do them once
+the user has taken the change and before the pull request opens, so the
+two values in `.github/deploy.env` arrive with it; if the user would
+rather wait, the pull request works without them and they can follow in
+a later commit.
+
+Why a bucket and a token: mapping a minified stack back to the source
+needs each deploy's source maps, and publishing them would ship the
+app's source to every visitor. So CI builds a small index from them,
+deletes the maps, and uploads the index to a private R2 bucket that only
+the telemetry proxy reads. The upload needs a token, and Cloudflare can
+limit one to a single bucket only through R2's own token page, so it's a
+separate token from `CLOUDFLARE_API_TOKEN`.
+
+Ask whether the bucket already exists (from an earlier attempt, say):
+Claude's token can't see R2. If it does, check its lifecycle rules and
+skip creating it; make the token either way.
+
+Before the steps, tell the user what they get:
 
 - browser errors in Grafana with the source's files, functions and lines,
   instead of minified code;
@@ -316,6 +333,7 @@ browser errors are fingerprinted as `unmapped`, and everything else
 works. Then check on the pull request's Preview: the Frontend deploy's
 log shows the indexes uploaded with no warning, and an error thrown from
 the browser's console arrives with `context_error_fingerprint` (Step 10).
+That works signed out: telemetry starts before sign-in.
 
 ## Limited network access
 

@@ -48,8 +48,14 @@ lines.
   deploy writes a `wrangler.toml` with the proxy's variables and its R2
   binding, which makes that file the source of the project's Functions
   settings: variables or bindings added in Cloudflare's dashboard are
-  replaced. The deploy's existing Pages Edit token is enough for the
-  binding.
+  replaced. Before taking the change, check the Pages project
+  (`GET /accounts/<id>/pages/projects/<project>`, its
+  `deployment_configs`) and tell the user about any variables or
+  bindings set there. The deploy's existing Pages Edit token is enough
+  for the binding.
+- **`frontend/vite.config.ts`:** if the app's config already has a
+  `build` block (a harness page's `rollupOptions`, say), add
+  `sourcemap: "hidden"` to it rather than a second `build` key.
 - **Needs from you:** optional, about ten minutes, and the only way to
   get readable, mapped browser stacks: an R2 bucket, `<App Handle>-telemetry`,
   with two lifecycle rules, and an R2 token that can touch only that bucket

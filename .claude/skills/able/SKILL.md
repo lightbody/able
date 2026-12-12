@@ -183,7 +183,9 @@ reused name brings up the old branch's CI runs and pull requests.
   ```
 - Where a change needs something from the user, do it the way Able's
   change notes and the Module's `SETUP.md` describe, at the point they
-  say, with the user's agreement. Never ask for a token in chat.
+  say, with the user's agreement. Never ask for a secret in chat: a
+  value the Module's `SETUP.md` says isn't secret (an ID, an R2 Access
+  Key ID) is fine there.
 - If the change adds or changes the `issues` skill's labels, run its
   "Make sure they exist" step, with the user's agreement: labels live on
   GitHub, not in the files, so the pull request can't bring them.
