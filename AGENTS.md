@@ -455,7 +455,8 @@ skill** (`.claude/skills/factory/SKILL.md`):
 - **Catch-up:** on the task's schedule, whatever an event missed.
 <!-- able:begin observability -->
 - **Telemetry sweep:** on the same schedule, the `health-check` skill,
-  filing new bugs as `from-telemetry` issues.
+  filing new bugs as `from-telemetry` issues, and reopening a fixed one
+  that comes back (a regression: it adds `triage` and removes `ready`).
 <!-- able:end -->
 
 It suits one person or a small team who trust each other: every run acts

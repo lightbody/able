@@ -132,11 +132,12 @@ Editor** in its **Role** picker, leaving **Viewer**, and tap **Update**
 fail with `missing grafana-kowalski-app.apps:write`. Don't test with any
 other update.
 
-**Cloudflare: the source map bucket.** An R2 bucket holds the index of
-each deploy's frontend chunks, which the telemetry proxy uses to map a
-browser error's stack back to the source. Claude's Cloudflare token can't
-touch R2, and this is done once, so the user does it in the dashboard.
-Tell them in one line what it's for, then:
+### The source map bucket
+
+An R2 bucket holds the index of each deploy's frontend chunks, which the
+telemetry proxy uses to map a browser error's stack back to the source.
+Claude's Cloudflare token can't touch R2, and this is done once, so the
+user does it in the dashboard. Tell them in one line what it's for, then:
 
 1. Open `https://dash.cloudflare.com/<CLOUDFLARE_ACCOUNT_ID>/r2/overview`,
    filled in (**Storage & databases → R2 Object Storage**). If R2 isn't
@@ -155,7 +156,9 @@ Tell them in one line what it's for, then:
    deploy serves any more.
 
 Record `TELEMETRY_BUCKET` (`<App Handle>-telemetry`). The upload's token
-is a CI Token, step 6.
+is a CI Token: "The source map upload token" in step 6.
+
+### The Grafana values
 
 Record `GRAFANA_STACK_URL`, `GRAFANA_OTLP_ENDPOINT`,
 `GRAFANA_OTLP_INSTANCE_ID` and `GRAFANA_FARO_URL` for
@@ -163,27 +166,37 @@ Record `GRAFANA_STACK_URL`, `GRAFANA_OTLP_ENDPOINT`,
 
 ## Step 6: CI Tokens
 
+### The source map upload token
+
 **`R2_UPLOAD_SECRET`**: lets CI upload the source map indexes, and can
-write only to the bucket from step 5. Cloudflare allows a token that
+touch only the bucket from step 5. Cloudflare allows a token that
 narrow only for R2's S3-compatible API, so it's an **R2 API token**, not
 one from the account's API tokens page. It comes with two values: the
 **Access Key ID** isn't a secret and goes in `.github/deploy.env`; the
 **Secret Access Key** is the GitHub secret.
+
 1. Open `https://dash.cloudflare.com/<CLOUDFLARE_ACCOUNT_ID>/r2/api-tokens`,
    filled in (**R2 Object Storage → Manage API tokens**). Tap **Create
    Account API token**.
-2. **Token name:** `<App Handle>-ci`.
+2. **Token name:** `<App Handle>-ci-r2`. Not `<App Handle>-ci`: that's
+   already the name of the account API token behind
+   `CLOUDFLARE_API_TOKEN`, and Cloudflare lists both together.
 3. **Permissions:** **Object Read & Write**. **Specify bucket(s):**
    **Apply to specific buckets only**, and pick `<App Handle>-telemetry`.
    **TTL:** Forever. No IP filtering.
 4. Tap **Create Account API Token**. The page shows the values once.
-5. Copy the **Access Key ID** and paste it in chat: it isn't a secret.
-   Record it as `TELEMETRY_R2_ACCESS_KEY_ID`.
+5. Copy the **Access Key ID** and paste it in chat. It isn't a secret:
+   like a username, it does nothing without the Secret Access Key, and
+   it's committed in `.github/deploy.env`. (If the user would rather not,
+   they can add it to `deploy.env` themselves.) Record it as
+   `TELEMETRY_R2_ACCESS_KEY_ID`.
 6. Copy the **Secret Access Key** (not the **Token value**) into the
    GitHub secret `R2_UPLOAD_SECRET`, the last thing they copy.
 
 Without these, deploys still run, with a warning, and every browser
 error is fingerprinted as `unmapped`.
+
+### The Grafana token
 
 Only with `backend`: **`GRAFANA_OTLP_TOKEN`** lets the backend send its
 telemetry. A static site's telemetry comes from the browser, which needs
@@ -280,6 +293,29 @@ and Step 9 once it's merged.
   already on its Custom Domain, `PROD_FRONTEND_ORIGIN` is the domain, so
   Step 11 is done with it.
 - **What users notice:** nothing.
+
+### Readable browser stacks, for an app that already has this Module
+
+An app that has this Module from before the telemetry proxy gets it from
+the `able` skill. The code needs nothing from the user, but the index
+upload does, once: "The source map bucket" in Step 5, then "The source
+map upload token" in Step 6. Skip the rest of both steps. Before the
+steps, tell the user what they get:
+
+- browser errors in Grafana with the source's files, functions and lines,
+  instead of minified code;
+- one fingerprint per bug, so the health check files one issue per bug,
+  finds it again, and reopens it if a fixed bug comes back;
+- Grafana's Frontend Observability Errors page grouping by the same
+  fingerprint.
+
+And what it asks of them: about ten minutes in Cloudflare's dashboard,
+and a payment method on file if R2 isn't on yet, even though this stays
+far inside the free tier. It's optional: without it, deploys warn and
+browser errors are fingerprinted as `unmapped`, and everything else
+works. Then check on the pull request's Preview: the Frontend deploy's
+log shows the indexes uploaded with no warning, and an error thrown from
+the browser's console arrives with `context_error_fingerprint` (Step 10).
 
 ## Limited network access
 

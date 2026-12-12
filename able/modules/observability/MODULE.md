@@ -48,7 +48,7 @@ query it.
 - `deploy.env` (optional): `TELEMETRY_BUCKET` and
   `TELEMETRY_R2_ACCESS_KEY_ID`, for the source map indexes.
 - CI Tokens: `GRAFANA_OTLP_TOKEN`, and `R2_UPLOAD_SECRET` (an R2 token
-  that can write only to `TELEMETRY_BUCKET`). Claude Code Token host: the
+  that can touch only `TELEMETRY_BUCKET`). Claude Code Token host: the
   Grafana Stack's.
 - An R2 bucket, `<App Handle>-telemetry`, with lifecycle rules, made by
   the user in the dashboard (`SETUP.md`, step 5).

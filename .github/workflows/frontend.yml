@@ -153,7 +153,7 @@ jobs:
       # Before the deploy goes live, so its chunks' first errors map. Every
       # deploy uploads all of its indexes again, so the bucket's lifecycle
       # rule never expires one that's still served. With a token that can
-      # write only to this bucket, through R2's S3 API (SECRETS.md).
+      # touch only this bucket, through R2's S3 API (SECRETS.md).
       - name: Upload the source map indexes to R2
         env:
           AWS_ACCESS_KEY_ID: ${{ env.TELEMETRY_R2_ACCESS_KEY_ID }}

@@ -41,12 +41,25 @@ lines.
   `.github/workflows/frontend.yml` and `backend.yml`, `.github/deploy.env`,
   `.gitignore`, `SECRETS.md`, `AGENTS.md`, and the `health-check`,
   `observability`, `issues` and `factory` skills.
-- **Needs from you:** an R2 bucket, `<App Handle>-telemetry`, with two
-  lifecycle rules, and an R2 token that can write only to it: its Access
-  Key ID as `TELEMETRY_R2_ACCESS_KEY_ID` in `.github/deploy.env`, its
-  Secret Access Key as the GitHub secret `R2_UPLOAD_SECRET`
-  (`able/modules/observability/SETUP.md`, steps 5 and 6). Until then,
-  deploys warn, and browser errors are fingerprinted as `unmapped`.
+- **The software factory** (with `software-factory`): its telemetry
+  sweep now also reopens a fixed bug that comes back, adding `triage` and
+  removing `ready`, without asking. That's a new thing it does unasked.
+- **The Pages project's settings:** once `TELEMETRY_BUCKET` is set, each
+  deploy writes a `wrangler.toml` with the proxy's variables and its R2
+  binding, which makes that file the source of the project's Functions
+  settings: variables or bindings added in Cloudflare's dashboard are
+  replaced. The deploy's existing Pages Edit token is enough for the
+  binding.
+- **Needs from you:** optional, about ten minutes, and the only way to
+  get readable, mapped browser stacks: an R2 bucket, `<App Handle>-telemetry`,
+  with two lifecycle rules, and an R2 token that can touch only that bucket
+  (`<App Handle>-ci-r2`): its Access Key ID as `TELEMETRY_R2_ACCESS_KEY_ID`
+  in `.github/deploy.env`, its Secret Access Key as the GitHub secret
+  `R2_UPLOAD_SECRET`. Turning R2 on asks for a payment method, even though
+  this stays far inside the free tier. `able/modules/observability/SETUP.md`,
+  "Readable browser stacks, for an app that already has this Module", has
+  the steps and what to tell the user. Until then, deploys warn, and
+  browser errors are fingerprinted as `unmapped`; everything else works.
 
 ## 2026-12-02: A `health-check` skill
 
