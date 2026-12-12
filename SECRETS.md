@@ -149,6 +149,9 @@ Baseline as soon as it's done with it, and in any case before it finishes:
 <!-- able:begin observability -->
 - Grafana with **Frontend Observability → Editor** added, to create the
   Faro app.
+- Cloudflare with `Workers R2 Storage` → `Edit`, to create the source map
+  bucket and its lifecycle rules. Never kept: the upload's own R2 token
+  is a CI Token, and nothing later needs Claude to touch R2.
 <!-- able:end -->
 
 ### Widening a token for a task, then back to the baseline

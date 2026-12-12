@@ -136,14 +136,51 @@ other update.
 
 An R2 bucket holds the index of each deploy's frontend chunks, which the
 telemetry proxy uses to map a browser error's stack back to the source.
-Claude's Cloudflare token can't touch R2, and this is done once, so the
-user does it in the dashboard. Tell them in one line what it's for, then:
+You create it, with the **Workers R2 Storage → Edit** permission the
+playbook's step 4 put on Claude's Cloudflare token for this (step 12
+removes it). Tell the user in one line what it's for.
+
+```bash
+CF=https://api.cloudflare.com/client/v4/accounts/$A/r2/buckets
+curl -s -X POST $CF -H "Authorization: Bearer x" -H "Content-Type: application/json" \
+  -d '{"name":"<App Handle>-telemetry"}'
+curl -s -X PUT $CF/<App Handle>-telemetry/lifecycle -H "Authorization: Bearer x" \
+  -H "Content-Type: application/json" -d '{"rules":[
+  {"id":"production","enabled":true,"conditions":{"prefix":"production/"},
+   "deleteObjectsTransition":{"condition":{"type":"Age","maxAge":7776000}}},
+  {"id":"previews","enabled":true,"conditions":{"prefix":"preview/"},
+   "deleteObjectsTransition":{"condition":{"type":"Age","maxAge":1209600}}},
+  {"id":"Default Multipart Abort Rule","enabled":true,"conditions":{"prefix":""},
+   "abortMultipartUploadsTransition":{"condition":{"type":"Age","maxAge":604800}}}]}'
+curl -s $CF/<App Handle>-telemetry/lifecycle -H "Authorization: Bearer x"   # check: the three rules
+```
+
+- `maxAge` is in seconds: 90 days for `production/`, 14 for `preview/`.
+  Every deploy uploads its indexes again, so these only remove what no
+  deploy serves any more. The `PUT` replaces every rule the bucket has,
+  so it repeats R2's default rule for unfinished uploads.
+- If the `POST` says R2 isn't enabled, the user turns it on once:
+  `https://dash.cloudflare.com/<CLOUDFLARE_ACCOUNT_ID>/r2/overview`,
+  filled in (**Storage & databases → R2 Object Storage**). It needs a
+  payment method on file even for the free tier; this bucket stays far
+  inside it, at a few kilobytes per deploy. Then run the `POST` again.
+- An authentication error means the token lacks R2 Edit: have the user
+  add it (**⋯ → Edit** on `<App Handle>-claude-code`, the Account
+  policy), with no new card.
+- If the bucket already exists (from an earlier attempt), check its
+  rules and keep it.
+
+Record `TELEMETRY_BUCKET` (`<App Handle>-telemetry`). The upload's token
+is a CI Token: "The source map upload token" in step 6.
+
+**Without R2 Edit on Claude's token** (an app that already has this
+Module, whose token is at its Baseline), the user makes the bucket in
+the dashboard instead. Tell them in one line what it's for, then:
 
 1. Open `https://dash.cloudflare.com/<CLOUDFLARE_ACCOUNT_ID>/r2/overview`,
    filled in (**Storage & databases → R2 Object Storage**). If R2 isn't
    on yet, Cloudflare asks to turn it on, which needs a payment method
-   on file even for the free tier. This bucket stays far inside the free
-   tier: a few kilobytes per deploy.
+   on file even for the free tier.
 2. Tap **Create bucket**. Name: `<App Handle>-telemetry`. Leave the
    location on **Automatic** and the storage class on **Standard**.
    Tap **Create bucket**.
@@ -152,11 +189,6 @@ user does it in the dashboard. Tell them in one line what it's for, then:
    - Name `production`, prefix `production/`: **Delete uploaded
      objects** after **90 days**.
    - Name `previews`, prefix `preview/`: after **14 days**.
-   Every deploy uploads its indexes again, so these only remove what no
-   deploy serves any more.
-
-Record `TELEMETRY_BUCKET` (`<App Handle>-telemetry`). The upload's token
-is a CI Token: "The source map upload token" in step 6.
 
 ### The Grafana values
 
@@ -298,8 +330,9 @@ and Step 9 once it's merged.
 
 An app that has this Module from before the telemetry proxy gets it from
 the `able` skill. The code needs nothing from the user, but the index
-upload does, once: "The source map bucket" in Step 5, then "The source
-map upload token" in Step 6. Skip the rest of both steps. Do them once
+upload does, once: "The source map bucket" in Step 5, by its "Without R2
+Edit on Claude's token" steps, then "The source map upload token" in
+Step 6. Skip the rest of both steps. Do them once
 the user has taken the change and before the pull request opens, so the
 two values in `.github/deploy.env` arrive with it; if the user would
 rather wait, the pull request works without them and they can follow in
