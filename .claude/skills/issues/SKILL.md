@@ -61,9 +61,9 @@ The forms apply `bug` or `enhancement`, plus `triage`.
 only people with triage access or more can set a label,
 so later automation can trust it.
 <!-- able:begin software-factory -->
-Adding `ready` starts the software factory's Build
-(the `factory` skill), and `factory:working` shows it's working on it:
-leave both to the owner and the factory.
+Adding `ready` starts a background build agent
+(the `factory` skill), and `factory:working` shows one is working on it:
+leave both to the owner and the agents.
 <!-- able:end -->
 
 **Make sure they exist** before you apply one, and when asked to

@@ -1,4 +1,4 @@
-# The software factory's trigger. When a GitHub event matters, this calls
+# The background agents' trigger (Able's software factory). When a GitHub event matters, this calls
 # the Factory Owner's Claude Code scheduled task through its API trigger,
 # and the task's run follows the `factory` skill. The task's own schedule
 # covers anything this misses (catch-up).
@@ -9,9 +9,9 @@
 #
 # Needs FACTORY_TASK_ID in .github/deploy.env and the FACTORY_FIRE_TOKEN
 # secret (SECRETS.md). Skips itself, with a warning, while either is missing.
-# To pause the factory, turn the task off in claude.ai rather than
+# To pause the background agents, turn the task off in claude.ai rather than
 # emptying FACTORY_TASK_ID.
-name: Factory
+name: Background agents
 
 on:
   issues:
@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   fire:
-    name: Fire the factory
+    name: Start a background agent
     runs-on: ubuntu-latest
     # Build: the owner's `ready` label (only people with triage access can
     # label). Review: a pull request that isn't a draft, by someone with
@@ -55,7 +55,7 @@ jobs:
         run: |
           task_id="$(sed -n 's/^FACTORY_TASK_ID=//p' .github/deploy.env | tr -d '[:space:]')"
           if [ -z "$task_id" ] || [ -z "$TOKEN" ]; then
-            echo "::warning::The software factory isn't set up (FACTORY_TASK_ID in .github/deploy.env, or the FACTORY_FIRE_TOKEN secret, is missing). Nothing fired."
+            echo "::warning::The background agents aren't set up (FACTORY_TASK_ID in .github/deploy.env, or the FACTORY_FIRE_TOKEN secret, is missing). Nothing fired."
             exit 0
           fi
           if ! printf '%s' "$task_id" | grep -Eq '^trig_[A-Za-z0-9]+$'; then

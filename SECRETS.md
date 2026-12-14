@@ -205,7 +205,7 @@ secret: it ships in the frontend bundle.
 <!-- able:begin software-factory -->
 ## The Factory Environment
 
-The software factory's runs use their own cloud environment, "My App
+The background agents' runs use their own cloud environment, "My App
 Factory", never the Agent Environment, so they hold none of the Claude
 Code Tokens. It has:
 
@@ -232,7 +232,7 @@ Production, only a pull request that a person merges.
 session gets the tools to create, change, fire and delete them, and a
 scheduled task's form can't take them away. The `factory` skill
 forbids it, and that rule is the only guard. It's one more reason the
-factory suits people who trust each other.
+background agents suit people who trust each other.
 
 <!-- able:end -->
 ## Rotating a CI Token
