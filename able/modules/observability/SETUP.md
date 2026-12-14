@@ -140,6 +140,8 @@ You create it, with the **Workers R2 Storage → Edit** permission the
 playbook's step 4 put on Claude's Cloudflare token for this (step 12
 removes it). Tell the user in one line what it's for.
 
+`$A` is `CLOUDFLARE_ACCOUNT_ID`.
+
 ```bash
 CF=https://api.cloudflare.com/client/v4/accounts/$A/r2/buckets
 curl -s -X POST $CF -H "Authorization: Bearer x" -H "Content-Type: application/json" \
@@ -173,22 +175,30 @@ curl -s $CF/<App Handle>-telemetry/lifecycle -H "Authorization: Bearer x"   # ch
 Record `TELEMETRY_BUCKET` (`<App Handle>-telemetry`). The upload's token
 is a CI Token: "The source map upload token" in step 6.
 
-**Without R2 Edit on Claude's token** (an app that already has this
-Module, whose token is at its Baseline), the user makes the bucket in
-the dashboard instead. Tell them in one line what it's for, then:
+**An app that already has this Module** has its Claude Code Token at
+the Baseline, without R2. Widen it for this one task, as `SECRETS.md`
+says ("Widening a token for a task"), rather than sending the user to
+make the bucket by hand: one checkbox now, one later, and Claude does the
+rest.
 
-1. Open `https://dash.cloudflare.com/<CLOUDFLARE_ACCOUNT_ID>/r2/overview`,
-   filled in (**Storage & databases → R2 Object Storage**). If R2 isn't
-   on yet, Cloudflare asks to turn it on, which needs a payment method
-   on file even for the free tier.
-2. Tap **Create bucket**. Name: `<App Handle>-telemetry`. Leave the
-   location on **Automatic** and the storage class on **Standard**.
-   Tap **Create bucket**.
-3. In the bucket, open **Settings → Object lifecycle rules** and add two
-   rules (**Add rule**), each deleting objects after an age:
-   - Name `production`, prefix `production/`: **Delete uploaded
-     objects** after **90 days**.
-   - Name `previews`, prefix `preview/`: after **14 days**.
+1. Say why, and name the one permission: **Workers R2 Storage → Edit**,
+   added to the Account policy of `<App Handle>-claude-code`
+   (https://dash.cloudflare.com/profile/api-tokens → **⋯ → Edit**). The
+   value doesn't change, so there's no card. Don't **Roll** it.
+2. Check with `GET $CF`: it lists the account's buckets. If
+   `<App Handle>-telemetry` is there already (an earlier attempt), check
+   its rules and keep it; otherwise run the calls above.
+3. Back to the Baseline straight away: the user removes **Workers R2
+   Storage** from the token and saves. Check that `GET $CF` is now
+   refused (an authentication error, not a list).
+
+Only if the user won't widen the token do they make the bucket in the
+dashboard: **Create bucket** on the R2 overview page above, named
+`<App Handle>-telemetry`, location **Automatic**, storage class
+**Standard**; then in the bucket, **Settings → Object lifecycle rules**,
+two rules that delete uploaded objects after an age: `production`
+(prefix `production/`, 90 days) and `previews` (prefix `preview/`, 14
+days).
 
 ### The Grafana values
 
@@ -330,8 +340,9 @@ and Step 9 once it's merged.
 
 An app that has this Module from before the telemetry proxy gets it from
 the `able` skill. The code needs nothing from the user, but the index
-upload does, once: "The source map bucket" in Step 5, by its "Without R2
-Edit on Claude's token" steps, then "The source map upload token" in
+upload does, once: "The source map bucket" in Step 5, by its steps for
+an app that already has this Module (Claude makes the bucket, with the
+token widened for the task), then "The source map upload token" in
 Step 6. Skip the rest of both steps. Do them once
 the user has taken the change and before the pull request opens, so the
 two values in `.github/deploy.env` arrive with it; if the user would
@@ -346,11 +357,12 @@ the telemetry proxy reads. The upload needs a token, and Cloudflare can
 limit one to a single bucket only through R2's own token page, so it's a
 separate token from `CLOUDFLARE_API_TOKEN`.
 
-Ask whether the bucket already exists (from an earlier attempt, say):
-Claude's token can't see R2. A `SOURCEMAP_INDEXES` binding in the Pages
-project's `deployment_configs` is a sign of one: an earlier deploy of
-this change wrote it, not the dashboard. If it does, check its lifecycle
-rules and skip creating it; make the token either way. Set
+Once the token is widened, Claude can see whether the bucket already
+exists (from an earlier attempt, say); don't ask the user. A
+`SOURCEMAP_INDEXES` binding in the Pages project's `deployment_configs`
+is a sign of one: an earlier deploy of this change wrote it, not the
+dashboard. If it exists, check its lifecycle rules and keep it; make the
+upload token either way. Set
 `TELEMETRY_BUCKET` and `TELEMETRY_R2_ACCESS_KEY_ID` together, or neither:
 the bucket is bound only when both are there.
 
@@ -363,7 +375,8 @@ Before the steps, tell the user what they get:
 - Grafana's Frontend Observability Errors page grouping by the same
   fingerprint.
 
-And what it asks of them: about ten minutes in Cloudflare's dashboard,
+And what it asks of them: about five minutes in Cloudflare's dashboard
+(R2 Edit on Claude's token for a moment, and the upload token),
 and a payment method on file if R2 isn't on yet, even though this stays
 far inside the free tier. It's optional: without it, deploys warn and
 browser errors are fingerprinted as `unmapped`, and everything else

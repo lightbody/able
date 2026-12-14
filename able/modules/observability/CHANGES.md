@@ -58,9 +58,11 @@ lines.
 - **`frontend/vite.config.ts`:** if the app's config already has a
   `build` block (a harness page's `rollupOptions`, say), add
   `sourcemap: "hidden"` to it rather than a second `build` key.
-- **Needs from you:** optional, about ten minutes, and the only way to
+- **Needs from you:** optional, about five minutes, and the only way to
   get readable, mapped browser stacks: an R2 bucket, `<App Handle>-telemetry`,
-  with two lifecycle rules, and an R2 token that can touch only that bucket
+  with two lifecycle rules, which Claude makes once you add Workers R2
+  Storage Edit to its Cloudflare token for the task (and remove it after),
+  and an R2 token that can touch only that bucket
   (`<App Handle>-ci-r2`): its Access Key ID as `TELEMETRY_R2_ACCESS_KEY_ID`
   in `.github/deploy.env`, its Secret Access Key as the GitHub secret
   `R2_UPLOAD_SECRET`. Turning R2 on asks for a payment method, even though

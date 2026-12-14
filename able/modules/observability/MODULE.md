@@ -51,9 +51,9 @@ query it.
   that can touch only `TELEMETRY_BUCKET`). Claude Code Token host: the
   Grafana Stack's.
 - An R2 bucket, `<App Handle>-telemetry`, with lifecycle rules: made by
-  Claude during setup, with R2 Edit on its Cloudflare token until step 12,
-  or by the user in the dashboard for an app that already has this Module
-  (`SETUP.md`, step 5).
+  Claude, with R2 Edit on its Cloudflare token: until step 12 during
+  setup, or widened for that one task in an app that already has this
+  Module (`SETUP.md`, step 5).
 - `observability-stage` turns on the backend's export. The frontend build
   reads `GRAFANA_FARO_URL`, builds the source map indexes, and uploads
   them; the deploy writes `frontend/wrangler.toml`, the proxy's config.
