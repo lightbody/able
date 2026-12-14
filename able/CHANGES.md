@@ -15,6 +15,29 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+## 2026-12-14: "Pull latest Able" strips files with the app's own stripper
+
+The marker stripper is now a core file, `.claude/skills/able/strip.mjs`,
+next to the `able` skill. The skill runs the app's own copy, pointed at
+its clone of Able with `--able <clone>`, instead of running
+`able/strip.mjs` from the freshly downloaded clone. The skill checks the
+app's copy against Able's, updates it first when Able has changed it
+(it has no markers or placeholders, so it's copied as it is). When the
+app's copy can't be used, it asks the user to run Able's copy from the
+clone instead, and strips by hand, whole files included, only as a last
+resort.
+
+- **Why:** Claude Code refused to run code from the downloaded clone, as
+  the skill's own rules say it should, and the skill had no fallback
+  (issue #76). The stripper also warns now about any line that still
+  looks like a marker, so a kind of marker a newer Able adds isn't
+  dropped silently by an older copy.
+- **Touches:** `.claude/skills/able/SKILL.md` (step 5 and "Adding a
+  Module"), and a new `.claude/skills/able/strip.mjs`, which the next
+  pull runs: review it as code that runs on your machine. It needs only
+  Node and git.
+- **Needs from you:** nothing.
+
 ## 2026-12-10: The `review` skill checks more of Able's rules
 
 The `review` skill's "Able's rules" grew from a handful of lines to the

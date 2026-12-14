@@ -3,19 +3,28 @@
 // See able/README.md for the convention.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+// The marker functions live in the core file apps receive, so the `able`
+// skill strips files with the app's own copy rather than code from a clone.
+import {
+  BEGIN,
+  END,
+  ONLY,
+  blockProblems,
+  keeps,
+  leftoverMarkers,
+  loadModules as loadModulesIn,
+  ownersOf,
+  parseModules,
+  strip,
+} from "../.claude/skills/able/strip.mjs";
+
+export { BEGIN, END, ONLY, blockProblems, keeps, leftoverMarkers, ownersOf, parseModules, strip };
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-const OPEN = String.raw`(?:\/\/|#|<!--|\{\/\*|\/\*)`;
-const CLOSE = String.raw`(?:-->|\*\/\}|\*\/)?`;
-// One module, or several separated by commas (all of them are needed).
-const NAME = String.raw`([a-z][a-z,-]*)`;
-export const BEGIN = new RegExp(String.raw`^\s*${OPEN}\s*able:begin ${NAME}\s*${CLOSE}\s*$`);
-export const END = new RegExp(String.raw`^\s*${OPEN}\s*able:end\s*${CLOSE}\s*$`);
-export const ONLY = new RegExp(String.raw`\s*${OPEN}\s*able:only ${NAME}\s*${CLOSE}\s*$`);
 /** Anything that looks like a marker, well formed or not. */
 export const ANY = /able:(begin|end|only)\b/;
 
@@ -24,40 +33,9 @@ export function describesMarkers(file) {
   return file === "PLAYBOOK.md" || file.startsWith("able/");
 }
 
-/** The body of a "## <title>" section of a manifest. */
-function sectionOf(text, title) {
-  return new RegExp(`^## ${title}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, "m").exec(text)?.[1] ?? "";
-}
-
 /** { name: { requires, files, npm: { workspace: packages[] } } } for every module. */
 export function loadModules() {
-  const modules = {};
-  const dir = path.join(root, "able/modules");
-  for (const name of readdirSync(dir).sort()) {
-    const manifest = path.join(dir, name, "MODULE.md");
-    if (!existsSync(manifest)) continue;
-    const text = readFileSync(manifest, "utf8");
-    const front = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? "";
-    const field = (key) => new RegExp(`^${key}:[ \\t]*(.*)$`, "m").exec(front)?.[1].trim() ?? "";
-    const section = sectionOf(text, "Files");
-    modules[name] = {
-      declaredName: field("module"),
-      requires: field("requires").split(",").map((s) => s.trim()).filter(Boolean),
-      // A regular expression for words that name this module's service. An
-      // app without the module shouldn't contain them (able/check.sh).
-      mentions: field("mentions"),
-      files: [...section.matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]),
-      // "## npm dependencies": one bullet per workspace, its name first, then
-      // the packages (a trailing * matches a whole scope).
-      npm: Object.fromEntries(
-        [...sectionOf(text, "npm dependencies").matchAll(/^- `([^`]+)`:(.*(?:\n  .*)*)/gm)].map((m) => [
-          m[1],
-          [...m[2].matchAll(/`([^`]+)`/g)].map((p) => p[1]),
-        ]),
-      ),
-    };
-  }
-  return modules;
+  return loadModulesIn(root);
 }
 
 /** The repo's files (tracked, or new and not ignored), relative to the repo root. */
@@ -67,20 +45,6 @@ export function trackedFiles() {
     encoding: "utf8",
   });
   return [...new Set(listed.split("\0").filter(Boolean))].filter((file) => existsSync(path.join(root, file)));
-}
-
-/**
- * The modules a file needs: every module that lists the file or a folder
- * containing it. Empty for core files.
- */
-export function ownersOf(file, modules) {
-  const owners = [];
-  for (const [name, mod] of Object.entries(modules)) {
-    if (mod.files.some((entry) => (entry.endsWith("/") ? file.startsWith(entry) : file === entry))) {
-      owners.push(name);
-    }
-  }
-  return owners;
 }
 
 export function isText(file) {
@@ -187,98 +151,4 @@ export function onlyTemplateChanged(before, after, diff) {
     const range = (start, count) => Array.from({ length: Number(count) }, (_, i) => Number(start) + i);
     return range(a, b).every((n) => old.has(n)) && range(c, d).every((n) => now.has(n));
   });
-}
-
-/**
- * The set of modules an app keeps, from a `--modules` list: comma-separated
- * names, or "none". Every optional module when the list is undefined.
- * Throws on an unknown module, or one whose requirements aren't kept too.
- */
-export function parseModules(list, modules) {
-  const optional = Object.keys(modules).filter((name) => name !== "template");
-  const keep = new Set(
-    list === undefined
-      ? optional
-      : list === "none"
-        ? []
-        : list.split(",").map((s) => s.trim()).filter(Boolean),
-  );
-  for (const name of keep) {
-    if (!optional.includes(name)) throw new Error(`Unknown module "${name}".`);
-    for (const dep of modules[name].requires) {
-      if (!keep.has(dep)) throw new Error(`Module "${name}" requires "${dep}". Add it, or leave "${name}" out.`);
-    }
-  }
-  return keep;
-}
-
-/** Whether a marker's module list is kept: a list needs every module it names. */
-export function keeps(keep, names) {
-  return names.split(",").every((name) => keep.has(name));
-}
-
-/**
- * A text as an app with the modules in `keep` gets it: drops the blocks and
- * lines of modules it doesn't keep, and strips the markers of those it does.
- * configure.mjs runs it on every file, and strip.mjs on one.
- */
-export function strip(text, keep) {
-  const out = [];
-  const open = []; // one entry per enclosing block: is its module kept?
-  let removedSomething = false;
-  for (const line of text.split("\n")) {
-    const begin = BEGIN.exec(line);
-    if (begin) {
-      open.push(keeps(keep, begin[1]));
-      removedSomething = true;
-      continue;
-    }
-    if (END.test(line)) {
-      open.pop();
-      removedSomething = true;
-      continue;
-    }
-    if (open.includes(false)) continue;
-    const only = ONLY.exec(line);
-    if (only && !keeps(keep, only[1])) {
-      removedSomething = true;
-      continue;
-    }
-    const cleaned = only ? line.slice(0, only.index) : line;
-    // Don't leave a doubled blank line, or a leading one, where something was removed.
-    const previousBlank = out.length === 0 || out[out.length - 1].trim() === "";
-    if (cleaned.trim() === "" && previousBlank && removedSomething) continue;
-    if (cleaned.trim() !== "") removedSomething = false;
-    out.push(cleaned);
-  }
-  return out.join("\n");
-}
-
-/** Problems with a text's blocks: an `able:end` with no block, or a block left open. */
-export function blockProblems(text) {
-  const problems = [];
-  const open = [];
-  text.split("\n").forEach((line, i) => {
-    if (BEGIN.test(line)) open.push(i + 1);
-    else if (END.test(line) && open.pop() === undefined) problems.push(`line ${i + 1}: able:end with no block open`);
-  });
-  for (const n of open) problems.push(`line ${n}: able:begin is never closed`);
-  return problems;
-}
-
-// A comment opener directly followed by a marker word. Prose that names a
-// marker (`able:only <module>`, "they start with `able:`") doesn't match:
-// inline code spans are taken out first.
-const MARKER_COMMENT = new RegExp(String.raw`${OPEN}\s*able:(begin|end|only)\b`);
-
-/**
- * The 1-based numbers of lines that still look like a marker comment. After
- * strip(), those are markers the parser didn't accept: malformed ones.
- */
-export function leftoverMarkers(text) {
-  const lines = [];
-  text.split("\n").forEach((line, i) => {
-    if (MARKER_COMMENT.test(line.replace(/`[^`]*`/g, ""))) lines.push(i + 1);
-  });
-  return lines;
 }

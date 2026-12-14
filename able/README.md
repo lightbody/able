@@ -148,10 +148,16 @@ every Module must work both ways. When you write or change one:
   placeholders: the rename turns them into the app's own names. Say where
   they live in Able instead (the title of `AGENTS.md`, `APP_HANDLE` in
   `.github/deploy.env`). `PLAYBOOK.md` step 8 runs it.
-- `able/strip.mjs` prints one file as an app with the given modules gets
-  it, using the same code as `configure.mjs` (`strip()` in `lib.mjs`).
-  Apps don't have it: the `able` skill runs it from its clone of Able
-  when it brings a file over.
+- `.claude/skills/able/strip.mjs` prints one file as an app with the
+  given modules gets it, reading a clone of Able given with `--able`. It's
+  a core file, so apps carry it: the `able` skill runs the app's own copy
+  on each file it brings over, never code from its clone. It holds the
+  marker functions (`strip()`, `parseModules()`, `ownersOf()` and the
+  rest), which `lib.mjs` re-exports, so `configure.mjs` uses the same
+  code. It must stay free of markers and placeholders, even in its own
+  source, so apps get it as it is (`able/strip.test.mjs` checks).
+- `able/strip.mjs` runs it on this checkout, for apps whose `able` skill
+  predates it.
 - `able/lint.mjs` checks the manifests and markers, and fails on a
   paragraph in a file apps receive that names `My App` or `myapp` as a
   placeholder.
