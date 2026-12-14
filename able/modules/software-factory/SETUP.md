@@ -216,7 +216,8 @@ reviewed.
 
 The playbook's test pull request also starts Review: check that
 `factory.yml` fired, and check the run (above). It posts a review with
-the `Review agent` footer, which says "Reviewed: no findings." if it
+the review agent's footer ("Separate review agent · session · set up
+with Able"), which says "Reviewed: no findings." if it
 found nothing.
 
 A run reads the skills on the default branch, not the pull request's.
@@ -307,7 +308,7 @@ post it then.
 1. **Review:** open a small pull request with one deliberate slip that
    the `review` skill should catch (a test that's skipped, say). Check
    the run (see "Checking a run"): it should post a `COMMENT` review
-   with the `Review agent` footer that names the slip. Finding nothing
+   with the review agent's footer that names the slip. Finding nothing
    here is a failure. Its CI fails too, because of the slip: that's
    expected. Close the pull request afterwards. Its branch
    stays: a cloud session can't delete branches on GitHub, which is

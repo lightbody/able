@@ -10,7 +10,7 @@ whether the PR does what its Spec says,
 and whether it keeps the rules this app depends on.
 Add a line to "This app's checks"
 whenever a review misses something it should have caught.
-The software factory's Review follows it too. <!-- able:only software-factory -->
+The background review agent follows it too. <!-- able:only software-factory -->
 
 ## Before you read the diff
 

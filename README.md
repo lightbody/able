@@ -244,7 +244,7 @@ form.
   close or bounce one.
 - **`from-telemetry`**: Claude filed it, with your yes, from something it <!-- able:only observability -->
   found in the app's telemetry. <!-- able:only observability -->
-  The software factory's telemetry sweep files them without asking. <!-- able:only observability,software-factory -->
+  The background telemetry agent files them without asking. <!-- able:only observability,software-factory -->
 
 Claude works on issues only when you ask: "file a bug that …", "triage
 the new issues", "take on #12". A feature request becomes a Spec, worked
@@ -258,17 +258,18 @@ To have a pull request reviewed, ask: "review #14". Claude follows the
 "Is anything wrong in Production?" runs the `health-check` skill. <!-- able:only observability -->
 
 <!-- able:begin software-factory -->
-## The software factory
+## Background agents
 
-Some of that runs by itself, on one Claude Code scheduled task, "My App
-Software Factory Trigger":
+Some of that runs by itself, as background agents (Able's software
+factory) on one Claude Code scheduled task, "My App Software Factory
+Trigger":
 
 - Label an issue **`ready`**, and a draft pull request with a Spec or
   Plan appears. Approve it in **a line comment on the Plan** saying so,
   and it gets built.
 - Every pull request that's opened, marked ready or pushed to gets a
-  review from the review agent, at most three until it's marked ready
-  again.
+  review from a separate review agent, at most three until it's marked
+  ready again.
 - On the task's schedule, a catch-up handles anything an event missed.
 <!-- able:begin observability -->
   It also checks Production's telemetry, and files new bugs as
@@ -284,9 +285,11 @@ the Factory Owner's access. Runs use their own cloud environment, which
 holds none of Claude's tokens for the services the app runs on
 (`SECRETS.md`, "The Factory Environment").
 
-A run marks what it's working on with a 👀 reaction and the
-`factory:working` label, and removes both when it ends. To hold the
-factory off an issue or pull request, add a 👀 yourself; to stop it
+Everything an agent posts ends with a footer naming it ("Separate
+review agent"), a link to its session, which only the Factory Owner can
+open, and "set up with Able". A run marks what it's working on with a
+👀 reaction and the `factory:working` label, and removes both when it
+ends. To hold the agents off an issue or pull request, add a 👀 yourself; to stop it
 altogether, turn the task off on claude.ai. To change when catch-up
 runs, edit the task's schedule there, in a web browser.
 <!-- able:end -->
