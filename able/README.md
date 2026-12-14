@@ -70,6 +70,11 @@ with no markers at all.
   markers, split it.
 - **A new file belongs to a module unless it's core.** Add it to that
   module's `MODULE.md`.
+- **List a folder whole only when it's named for what the module
+  brings** (`observability/`, `.claude/skills/health-check/`). A folder
+  entry owns every file added there later, so in a folder core could use
+  too (`scripts/`, `frontend/src/pages/`), list the files one by one.
+  `lint.mjs` refuses common generic folder names.
 - **JSON can't hold comments.** `MODULE.md` lists the npm dependencies and
   other JSON edits a module needs.
 - **Run `node able/lint.mjs`** before committing. CI runs it too

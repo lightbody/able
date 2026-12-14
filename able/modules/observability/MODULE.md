@@ -23,7 +23,7 @@ query it.
 - `frontend/src/telemetry.ts`
 - `frontend/functions/`
 - `observability/`
-- `scripts/`
+- `scripts/gcx`
 - `.claude/skills/observability/`
 - `.claude/skills/health-check/`
 - `.github/actions/observability-stage/`
