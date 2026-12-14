@@ -24,7 +24,7 @@ need to check a token, and later the database.
 - `backend/test/support/auth.ts`
 - `frontend/src/auth.tsx`
 - `frontend/src/authReturn.ts`
-- `frontend/src/pages/`
+- `frontend/src/pages/Landing.tsx`
 - `frontend/.env.local.example`
 - `e2e/support/sign-in.ts`
 - `e2e/support/delete-test-users.ts`
