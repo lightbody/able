@@ -32,16 +32,26 @@ entry, so the next one is caught when it's written.
   `.claude/skills/<name>/` folders), so a file added there belongs to
   that Module anyway.
 - `lint.mjs` fails a folder entry whose last part is a generic name,
-  from a short fixed list:
-  `scripts`, `pages`, `components`, `src`, `lib`, `utils`, `hooks`,
-  `test`, `tests`, `support`, `docs`, `e2e`, `.github`, `.claude`,
-  `actions`, `workflows`, `skills`.
-  The message says to list the files instead (see Open questions).
+  from a fixed list (decided in review).
+  Generic folder names in Able today, where another Module or core
+  could add a file:
+  - top level: `.github`, `.claude`, `frontend`, `e2e`, `docs`, `scripts`;
+  - under `.github` and `.claude`: `workflows`, `actions`, `skills`,
+    `hooks`, `ISSUE_TEMPLATE`;
+  - in code: `src`, `pages`, `routes`, `test`, `tests`, `support`,
+    `public`;
+  - in docs: `specs`, `plans`, `templates`.
+  Plus common names not in Able yet, so a new one is caught too:
+  `components`, `lib`, `utils`, `assets`, `styles`.
+  The check matches the folder's last part, so `frontend/src/pages/` and
+  `scripts/` fail, and `.claude/skills/health-check/` passes.
+  The message names the entry and says to list its files instead.
 - `able/README.md` gets one sentence under "Rules for changing Able":
   list a folder whole only when it's named for what the Module brings,
   and a file at a time in a folder core could use.
-- The stripper stays at `.claude/skills/able/strip.mjs` (see Open
-  questions).
+- The stripper stays at `.claude/skills/able/strip.mjs`: it's the
+  `able` skill's own tool, and moving it would cost every app a change
+  note and a step for no gain (decided in review).
 - No change notes: `able/` is the `template` Module, so apps receive
   none of these files. Ownership of every file apps receive is the same
   before and after (checked below).
@@ -66,19 +76,4 @@ entry, so the next one is caught when it's written.
 
 ## Open questions
 
-1. How should lint judge a folder entry?
-   Recommended: the fixed list of generic names above. It's simple and
-   catches both cases in #78, but a generic name it doesn't list gets
-   through.
-   Other options: (b) require a folder entry's last part to contain the
-   Module's name, with an explicit exception list for the rest
-   (`backend/`, `shared/`, `site/`, `able/`, `health-check/`,
-   `factory/`, `migrations/`, `deploy-backend/`); stricter, but most
-   entries would be exceptions. (c) No lint, just the two manifest
-   fixes and the README sentence.
-2. Move the stripper to `scripts/` now that it would stay core?
-   Recommended: no. It's the `able` skill's own tool, apps already have
-   it at `.claude/skills/able/strip.mjs` after #77, and moving it means
-   a change note and a step for every app, for no gain.
-   Other option: move it, with a change note, and keep a stub at the old
-   path for one release.
+None.
