@@ -65,7 +65,8 @@ and say why in one line.
   or "a separate telemetry agent" for the telemetry sweep, <!-- able:only observability -->
   lowercase, never "the factory" or "the software factory":
   that's Able's name for the setup, and means nothing to a
-  reader on a pull request.
+  reader on a pull request. That holds everywhere: PR descriptions,
+  line comments, issues, and the line a run ends with.
 - **Branches:** push to the branch your session gives you and, in
   **Build: continue**, to your own draft PR's branch: the task's prompt
   allows that one. Never push another, delete one, or force-push.
