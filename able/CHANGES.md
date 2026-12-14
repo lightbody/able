@@ -22,8 +22,10 @@ next to the `able` skill. The skill runs the app's own copy, pointed at
 its clone of Able with `--able <clone>`, instead of running
 `able/strip.mjs` from the freshly downloaded clone. The skill checks the
 app's copy against Able's, updates it first when Able has changed it
-(it has no markers or placeholders, so it's copied as it is), and falls
-back to stripping by hand, whole files included, when it can't run.
+(it has no markers or placeholders, so it's copied as it is). When the
+app's copy can't be used, it asks the user to run Able's copy from the
+clone instead, and strips by hand, whole files included, only as a last
+resort.
 
 - **Why:** Claude Code refused to run code from the downloaded clone, as
   the skill's own rules say it should, and the skill had no fallback
