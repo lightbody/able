@@ -154,24 +154,28 @@ reused name brings up the old branch's CI runs and pull requests.
   clone of Able, not from this app (setup renamed them here): the App Name
   is the title of Able's `AGENTS.md`, and the App Handle is `APP_HANDLE`
   in Able's `.github/deploy.env`. This app's own are in the same places
-  in this app. `strip.mjs`, below, renames both for you.
+  in this app. The stripper, below, renames both for you.
 - Leave Able's marker comments out. A line or block marked for a Module
   this app doesn't have, `template` included (Able's own files), is left
   out entirely: only markers for Modules the app has are stripped and
-  their lines kept. Don't write your own stripper: Able's
-  `able/strip.mjs`, run from your clone, does it the same way setup did.
-  It takes one file, a path in Able, and prints it as this app gets it:
+  their lines kept. So is a whole file that a Module the app doesn't have
+  owns. Don't write your own stripper: use this app's own,
+  `.claude/skills/able/strip.mjs` (see "The stripper" below). It takes
+  one file, a path in Able, and prints it as this app gets it:
 
   ```bash
-  node <scratch>/able/able/strip.mjs --modules <the Modules in ABLE.md, or none> \
+  node .claude/skills/able/strip.mjs --able <scratch>/able \
+    --modules <the Modules in ABLE.md, or none> \
     --name "<App Name>" --handle <app-handle> [--at <commit>] <file> > <scratch>/new
   ```
 
   Without `--at` it reads latest; `--at <learned>` reads the file as it
   was at the learned commit. It exits 3 for a file this app shouldn't
-  have at all (a Module it lacks owns it), and warns on stderr about a
-  line that still looks like a marker. Text that only mentions a marker,
-  such as "they start with `able:`", is left alone.
+  have at all (a Module it lacks owns it): leave that file out. It warns
+  on stderr about a line that still looks like a marker: a malformed one,
+  or a kind this copy doesn't know. Check the copy is up to date, and
+  settle that line by hand. Text that only mentions a marker, such as
+  "they start with `able:`", is left alone.
 - Where this app hasn't changed a file, its copy should match the
   stripped learned version: diff the two to check, then take the stripped
   latest. Where this app has changed a file itself, make Able's change
@@ -187,6 +191,54 @@ reused name brings up the old branch's CI runs and pull requests.
 - If the change adds or changes the `issues` skill's labels, run its
   "Make sure they exist" step, with the user's agreement: labels live on
   GitHub, not in the files, so the pull request can't bring them.
+
+### The stripper
+
+`.claude/skills/able/strip.mjs` is this app's own code, reviewed and
+merged like the rest, so running it is like running the app's tests. It
+reads your clone of Able as data (its Module lists, its files, and
+`git show` for older commits) and runs nothing from it. Never run
+scripts from the clone itself, `able/strip.mjs` included.
+
+Before using it:
+
+1. **Check the app's copy.** If Able had the file at the learned commit,
+   the app's copy should match it:
+
+   ```bash
+   git -C <scratch>/able show <learned>:.claude/skills/able/strip.mjs \
+     | diff - .claude/skills/able/strip.mjs
+   ```
+
+   If they differ, the app changed its copy: tell the user, and treat
+   Able's change to it like any file the app has edited.
+2. **Update it first.** If Able changed it since the learned commit, or
+   the app has none yet, that's a change like any other in step 4: show
+   it, and flag it as code this pull will run. If the user takes it,
+   apply it before stripping anything else. It has no markers and no
+   placeholders, so Able's copy is the app's:
+
+   ```bash
+   cp <scratch>/able/.claude/skills/able/strip.mjs .claude/skills/able/strip.mjs
+   ```
+
+   If they skip it, use the copy the app has, if any.
+
+**If it can't run** (the app has no copy, the user declines it, or
+running it is refused), strip by hand, file by file:
+
+- Leave out every file that a Module this app doesn't have owns,
+  `template` included: each Module's `able/modules/<name>/MODULE.md`
+  lists them under "Files", a path or a folder ending in `/`.
+- Drop each block (from its begin marker to its end marker) and each
+  line with an end-of-line marker for a Module the app doesn't have. A
+  marker naming several Modules, separated by commas, needs all of them.
+- Strip the markers of the Modules it has, keeping their lines, and
+  don't leave a doubled blank line where something was dropped.
+- Replace the placeholder names, as above.
+
+Then say in the pull request's description that the stripping was done
+by hand, and for which files, so the review looks at them closely.
 
 ## 6. Check, record, open the pull request
 
@@ -219,8 +271,8 @@ When the user asks for a capability Able offers as a Module:
    `MODULE.md` lists, and
    the lines marked for that Module in Able's shared files (code, docs,
    workflows, `.github/deploy.env`), adapted as in step 5. For a shared
-   file, run `strip.mjs` with the app's Modules plus the new one, and
-   take the lines it adds. `MODULE.md`
+   file, run the app's stripper (step 5) with the app's Modules plus the
+   new one, and take the lines it adds. `MODULE.md`
    also lists the npm packages to add and the edits markers can't show.
 <!-- able:begin postgres -->
    A Module's database migrations have no number in Able: give each one
