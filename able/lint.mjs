@@ -15,6 +15,17 @@ const modules = loadModules();
 const names = Object.keys(modules);
 
 // --- Manifests ---
+// A folder entry gives the Module every file under it, including ones added
+// later, so a core file put in a generic folder would vanish from apps without
+// that Module (issue #78). List files one by one in folders like these.
+const GENERIC_FOLDERS = new Set([
+  ".github", ".claude", "frontend", "e2e", "docs", "scripts",
+  "workflows", "actions", "skills", "hooks", "ISSUE_TEMPLATE",
+  "src", "pages", "routes", "test", "tests", "support", "public",
+  "specs", "plans", "templates",
+  "components", "lib", "utils", "assets", "styles",
+]);
+
 for (const [name, mod] of Object.entries(modules)) {
   const manifest = `able/modules/${name}/MODULE.md`;
   if (mod.declaredName !== name) fail(manifest, `front matter says "module: ${mod.declaredName}", expected "${name}"`);
@@ -23,6 +34,9 @@ for (const [name, mod] of Object.entries(modules)) {
   }
   for (const entry of mod.files) {
     if (!existsSync(path.join(root, entry))) fail(manifest, `lists ${entry}, which doesn't exist`);
+    if (entry.endsWith("/") && GENERIC_FOLDERS.has(path.posix.basename(entry))) {
+      fail(manifest, `lists the generic folder ${entry} whole: list the files the Module owns in it instead`);
+    }
   }
 }
 

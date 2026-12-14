@@ -18,7 +18,7 @@ use to query it.
 - `backend/src/observability.ts`
 - `frontend/src/telemetry.ts`
 - `observability/`
-- `scripts/`
+- `scripts/gcx`
 - `.claude/skills/observability/`
 - `.claude/skills/health-check/`
 - `.github/actions/observability-stage/`
