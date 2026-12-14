@@ -1,14 +1,15 @@
-// Tests for strip.mjs and the strip() it shares with configure.mjs.
+// Tests for the stripper apps carry (.claude/skills/able/strip.mjs), Able's
+// able/strip.mjs that runs it here, and the strip() configure.mjs shares.
 // Run: node --test able/*.test.mjs
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { blockProblems, isText, leftoverMarkers, loadModules, parseModules, root, strip, trackedFiles } from "./lib.mjs";
-import { render } from "./strip.mjs";
+import { render } from "../.claude/skills/able/strip.mjs";
 
 const keep = (...names) => new Set(names);
 const lines = (...l) => l.join("\n");
@@ -67,7 +68,7 @@ test("prose that mentions markers is left alone, and not warned about", () => {
 
 test("a malformed marker is warned about", () => {
   const text = lines("ok", "<!-- able:only auth --> trailing text", "// able:begins auth", "# able:end extra");
-  assert.deepEqual(leftoverMarkers(strip(text, keep("auth"))), [2, 4]);
+  assert.deepEqual(leftoverMarkers(strip(text, keep("auth"))), [2, 3, 4]);
 });
 
 test("unbalanced blocks are problems", () => {
@@ -109,11 +110,57 @@ test("--at reads the file at an Able commit; --name and --handle rename", () => 
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
   const committed = execFileSync("git", ["show", `HEAD:AGENTS.md`], { cwd: root, encoding: "utf8" });
   const modules = loadModules();
-  const { text } = render("AGENTS.md", { modules, keep: keep(), at: head });
+  const { text } = render("AGENTS.md", { able: root, modules, keep: keep(), at: head });
   assert.equal(text, strip(committed, keep()));
-  const renamed = render("AGENTS.md", { modules, keep: keep(), at: head, name: "Todoable", handle: "todoable" }).text;
+  const renamed = render("AGENTS.md", { able: root, modules, keep: keep(), at: head, name: "Todoable", handle: "todoable" }).text;
   assert.match(renamed, /^# Todoable$/m);
   assert.doesNotMatch(renamed, /My App|myapp/);
+});
+
+test("the app's copy reads Able from --able, and needs it", () => {
+  const app = mkdtempSync(path.join(tmpdir(), "able-app-"));
+  try {
+    const copy = path.join(app, "strip.mjs");
+    copyFileSync(path.join(root, ".claude/skills/able/strip.mjs"), copy);
+    const fromApp = (...args) => spawnSync(process.execPath, [copy, ...args], { cwd: app, encoding: "utf8" });
+    const ok = fromApp("--able", root, "--modules", "none", "--name", "Todoable", "--handle", "todoable", "AGENTS.md");
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(ok.stdout, run("--modules", "none", "--name", "Todoable", "--handle", "todoable", "AGENTS.md").stdout);
+    assert.match(ok.stdout, /^# Todoable$/m);
+    assert.equal(fromApp("--modules", "none", "AGENTS.md").status, 2); // no --able
+    assert.equal(fromApp("--able", app, "--modules", "none", "AGENTS.md").status, 2); // not a clone of Able
+    assert.equal(fromApp("--able", root, "--modules", "none", "../AGENTS.md").status, 2); // outside the clone
+    assert.equal(fromApp("--able", root, "--modules", "none", "--at", "--output=x", "AGENTS.md").status, 2);
+  } finally {
+    rmSync(app, { recursive: true, force: true });
+  }
+});
+
+test("apps get the stripper exactly as Able has it", () => {
+  // No markers and no placeholders, so the `able` skill can copy it over
+  // as it is, and setup's rename can't change what it replaces.
+  const file = ".claude/skills/able/strip.mjs";
+  const text = readFileSync(path.join(root, file), "utf8");
+  assert.doesNotMatch(text, /able:(begin|end|only)|My App|myapp/);
+  const { text: rendered } = render(file, { able: root, keep: keep(), name: "Todoable", handle: "todoable" });
+  assert.equal(rendered, text);
+});
+
+test("a marker this copy doesn't know is warned about, not dropped silently", () => {
+  const clone = mkdtempSync(path.join(tmpdir(), "able-clone-"));
+  try {
+    mkdirSync(path.join(clone, "able/modules/auth"), { recursive: true });
+    writeFileSync(path.join(clone, "able/modules/auth/MODULE.md"), "---\nmodule: auth\nrequires:\n---\n\n## Files\n");
+    writeFileSync(path.join(clone, "notes.md"), lines("a", "<!-- able:unless auth -->", "<!-- able:only auth --> b", ""));
+    const { text, warnings } = render("notes.md", { able: clone, keep: keep() });
+    assert.equal(text, lines("a", "<!-- able:unless auth -->", "<!-- able:only auth --> b", ""));
+    assert.deepEqual(warnings, [
+      "notes.md: line 2 of the output still looks like a marker",
+      "notes.md: line 3 of the output still looks like a marker",
+    ]);
+  } finally {
+    rmSync(clone, { recursive: true, force: true });
+  }
 });
 
 // The point of sharing strip(): strip.mjs gives each file exactly what
@@ -137,13 +184,14 @@ for (const modules of ["none", "backend,auth,postgres,observability,custom-domai
         const configured = path.join(copy, file);
         let rendered;
         try {
-          rendered = render(file, { modules: all, keep: kept }).text;
+          rendered = render(file, { able: root, modules: all, keep: kept }).text;
         } catch (error) {
           assert.equal(error.code, 3, `${file}: ${error.message}`);
           assert.ok(!existsSync(configured), `${file}: strip.mjs leaves it out, configure.mjs kept it`);
           continue;
         }
         assert.equal(rendered, readFileSync(configured, "utf8"), file);
+        assert.deepEqual(render(file, { able: root, modules: all, keep: kept }).warnings, [], file);
       }
     } finally {
       rmSync(copy, { recursive: true, force: true });
