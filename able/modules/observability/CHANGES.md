@@ -12,11 +12,11 @@ both sides: an `exception` event and status ERROR on its trace, and a log
 line with its type, message, stack and fingerprint (`error.fingerprint`;
 `context_error_fingerprint` on the browser's Loki lines).
 
-The browser's exceptions go through a **telemetry proxy**, a Pages
+The browser's exceptions go through a **telemetry proxy**, a Cloudflare Pages
 Function at `/telemetry/collect` on the frontend's own origin. It maps
 their minified stacks back to the original files, functions and lines,
 with an index of each chunk that CI builds from hidden source maps and
-uploads to an R2 bucket. The source maps are never deployed. It also sets
+uploads to a Cloudflare R2 bucket. The source maps are never deployed. It also sets
 Faro's own `fingerprint` field, so Grafana's Frontend Observability groups
 errors by the same fingerprint as the health check. Everything else Faro
 sends still goes straight to Grafana.
@@ -44,12 +44,12 @@ lines.
 - **The software factory** (with `software-factory`): its telemetry
   sweep now also reopens a fixed bug that comes back, adding `triage` and
   removing `ready`, without asking. That's a new thing it does unasked.
-- **The Pages project's settings:** once `TELEMETRY_BUCKET` is set, each
+- **The Cloudflare Pages project's settings:** once `TELEMETRY_BUCKET` is set, each
   deploy writes a `wrangler.toml` with the proxy's variables and its R2
   binding, which makes that file the source of the project's Functions
-  settings: variables or bindings added in Cloudflare's dashboard are
+  settings: variables or bindings added in the Cloudflare dashboard are
   replaced, and its compatibility date becomes the one in
-  `write-wrangler-config.mjs` (2026-12-01). Before taking the change, check the Pages project
+  `write-wrangler-config.mjs` (2026-12-01). Before taking the change, check the Cloudflare Pages project
   (`GET /accounts/<id>/pages/projects/<project>`, its
   `deployment_configs`) and tell the user about any variables or
   bindings set there. A `SOURCEMAP_INDEXES` binding is from an earlier
@@ -59,13 +59,13 @@ lines.
   `build` block (a harness page's `rollupOptions`, say), add
   `sourcemap: "hidden"` to it rather than a second `build` key.
 - **Needs from you:** optional, about five minutes, and the only way to
-  get readable, mapped browser stacks: an R2 bucket, `<App Handle>-telemetry`,
+  get readable, mapped browser stacks: a Cloudflare R2 bucket, `<App Handle>-telemetry`,
   with two lifecycle rules, which Claude makes once you add Workers R2
   Storage Edit to its Cloudflare token for the task (and remove it after),
   and an R2 token that can touch only that bucket
   (`<App Handle>-ci-r2`): its Access Key ID as `TELEMETRY_R2_ACCESS_KEY_ID`
   in `.github/deploy.env`, its Secret Access Key as the GitHub secret
-  `R2_UPLOAD_SECRET`. Turning R2 on asks for a payment method, even though
+  `R2_UPLOAD_SECRET`. Turning R2 on in the Cloudflare dashboard asks for a payment method, even though
   this stays far inside the free tier. `able/modules/observability/SETUP.md`,
   "Readable browser stacks, for an app that already has this Module", has
   the steps and what to tell the user. Until then, deploys warn, and

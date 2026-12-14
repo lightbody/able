@@ -15,6 +15,11 @@ the app's owner:
 - **Needs from you:** anything the owner must do (a token, an account, a
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
+Name a service in full the first time an entry mentions it (Cloudflare
+Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
+whose dashboard a setting is in. The owner reads these through the
+agent, which tends to keep a note's own words.
+
 ## 2026-12-14: "Pull latest Able" strips files with the app's own stripper
 
 The marker stripper is now a core file, `.claude/skills/able/strip.mjs`,
@@ -40,7 +45,7 @@ resort.
 
 ## 2026-12-12: Smaller fixes to the `able` skill, from dry runs
 
-Three dry runs of the `able` skill on a real app turned up:
+Dry runs of the `able` skill on a real app turned up:
 
 - "Never ask for a token in chat" read as contradicting a Module's
   `SETUP.md` asking the user to paste a value that isn't secret, such as
@@ -53,12 +58,14 @@ Three dry runs of the `able` skill on a real app turned up:
 - `package-lock.json` is never merged: bring the `package.json` changes
   over and run `npm install`.
 - A conflict a change note predicts is settled as the note says.
+- Services are named in full (Cloudflare Pages, not Pages), even where a
+  note shortens them: "the Pages project" read as something else.
 - `strip.mjs` reads the clone's working tree, so the clone must stay
   checked out at latest; a clone left on another commit gave the wrong
   files with no warning.
 
 - **Why:** each one made a run stall, guess, or do something wrong.
-- **Touches:** `.claude/skills/able/SKILL.md`, steps 2 and 5.
+- **Touches:** `.claude/skills/able/SKILL.md`, steps 1, 2, 4 and 5.
 - **Needs from you:** nothing.
 
 ## 2026-12-11: Backend stack traces name the TypeScript source, and Pages deploys from `frontend/`

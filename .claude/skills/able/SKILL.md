@@ -116,6 +116,10 @@ make sense together, one group at a time. For each:
 - what it touches here, flagging the sensitive places from "Rules"
 - what it needs from the user, if anything
 
+Name each service in full (Cloudflare Pages, not Pages; Cloudflare R2,
+not R2), even where Able's notes shorten it, and say whose dashboard a
+setting is in.
+
 Ask: take it, skip it, or later. Don't apply anything before the user has
 answered for that group. "Later" goes on the Deferred list in `ABLE.md`.
 

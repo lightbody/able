@@ -134,7 +134,7 @@ other update.
 
 ### The source map bucket
 
-An R2 bucket holds the index of each deploy's frontend chunks, which the
+A Cloudflare R2 bucket holds the index of each deploy's frontend chunks, which the
 telemetry proxy uses to map a browser error's stack back to the source.
 You create it, with the **Workers R2 Storage → Edit** permission the
 playbook's step 4 put on Claude's Cloudflare token for this (step 12
@@ -352,14 +352,15 @@ a later commit.
 Why a bucket and a token: mapping a minified stack back to the source
 needs each deploy's source maps, and publishing them would ship the
 app's source to every visitor. So CI builds a small index from them,
-deletes the maps, and uploads the index to a private R2 bucket that only
+deletes the maps, and uploads the index to a private Cloudflare R2 bucket that only
 the telemetry proxy reads. The upload needs a token, and Cloudflare can
 limit one to a single bucket only through R2's own token page, so it's a
 separate token from `CLOUDFLARE_API_TOKEN`.
 
 Once the token is widened, Claude can see whether the bucket already
 exists (from an earlier attempt, say); don't ask the user. A
-`SOURCEMAP_INDEXES` binding in the Pages project's `deployment_configs`
+`SOURCEMAP_INDEXES` binding in the Cloudflare Pages project's
+`deployment_configs`
 is a sign of one: an earlier deploy of this change wrote it, not the
 dashboard. If it exists, check its lifecycle rules and keep it; make the
 upload token either way. Set
