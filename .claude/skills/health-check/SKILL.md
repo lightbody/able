@@ -18,24 +18,50 @@ and no user ids or user content leave Grafana.
 ## 1. Errors
 
 Look back over the **window**: since the last health check if you know
-when that was, otherwise 24 hours. A little overlap is fine.
-Group, don't read: count errors by where they happen and what they say,
-and look at single lines only for the few groups worth reporting.
+when that was, otherwise 24 hours. A little overlap is fine: a repeated
+error matches its own issue (section 3).
+Group, don't read: count errors by **fingerprint**, the short id that's
+the same for every occurrence of one bug, and look at single lines only
+for the few groups worth reporting.
 
 ```bash
-# Frontend errors that Faro caught, counted by message
+# Browser exceptions, counted by fingerprint and its layer
 scripts/gcx logs metrics -d grafanacloud-logs \
-  'sum by (value) (count_over_time({service_name="myapp-frontend", deployment_environment_name="myapp"} | logfmt | kind="exception" [24h]))'
+  'sum by (context_error_fingerprint, context_error_fingerprint_layer) (count_over_time({service_name="myapp-frontend", deployment_environment_name="myapp"} | logfmt | kind="exception" [24h]))'
 
 # able:begin backend
-# Backend errors, counted by route and message
+# Backend errors, counted by fingerprint
 scripts/gcx logs metrics -d grafanacloud-logs \
-  'sum by (http_route, msg) (count_over_time({service_name="myapp-backend", deployment_environment_name="myapp"} | detected_level=~"error|fatal" | json [24h]))'
+  'sum by (error_fingerprint, error_fingerprint_layer) (count_over_time({service_name="myapp-backend", deployment_environment_name="myapp"} | detected_level=~"error|fatal" [24h]))'
 # able:end
 ```
 
 These are `logs metrics`, not `logs query`: they count, rather than
 return lines. With no `--since`, each is one total over its `[24h]`.
+
+For each fingerprint worth reporting, one sample line gives its message,
+stack, route and `service_version`:
+
+```bash
+scripts/gcx logs query -d grafanacloud-logs --since 24h --limit 1 \
+  '{service_name="myapp-frontend", deployment_environment_name="myapp"} | logfmt | context_error_fingerprint="<fingerprint>"'
+# able:begin backend
+scripts/gcx logs query -d grafanacloud-logs --since 24h --limit 1 \
+  '{service_name="myapp-backend", deployment_environment_name="myapp"} | error_fingerprint="<fingerprint>"'
+# able:end
+```
+
+- **No fingerprint** (an empty one in the counts): lines from a deploy
+  older than fingerprints. Count those by message instead, as one more
+  row, until old deploys have aged out: `sum by (value)` for the browser's,
+  with `| context_error_fingerprint=""`.
+  `sum by (http_route, msg)` with `| error_fingerprint="" | json` <!-- able:only backend -->
+  for the backend's. <!-- able:only backend -->
+- **The `unmapped` layer** means a browser stack couldn't be mapped back
+  to the source: the deploy's source map indexes are missing (look for
+  a warning in the Frontend deploy's log), or an old tab outlived them.
+  Report a rising count as its own problem; its errors are grouped
+  only by type and message.
 
 If a query's labels don't match what the app sends
 (`scripts/gcx logs labels -d grafanacloud-logs` shows them),
@@ -64,18 +90,34 @@ one row each, in the table's form.
 
 ## 3. Before filing anything
 
-For each problem worth reporting, search for an issue that already covers it,
-open or closed in the last 30 days, with a few words from the error
-or the route:
+For each error worth reporting, search for its fingerprint,
+open or closed, at any age. Issues from telemetry carry it in their body
+(the `issues` skill's "From telemetry"):
 
 ```bash
 gh api -X GET search/issues \
-  -f q='repo:<owner>/<repo> is:issue <a few words>' \
-  --jq '.items[] | "#\(.number) [\(.state)] \(.title)"'
+  -f q='repo:<owner>/<repo> is:issue label:from-telemetry "<fingerprint>"' \
+  --jq '.items[] | "#\(.number) [\(.state) \(.state_reason)] \(.title)"'
 ```
 
+- **Open:** mention it in the report, with the new counts. No comment.
+- **Closed as completed:** a **regression**: the bug is back.
+  Comment on it (counts, window, and the `service_version` it came back
+  in), reopen it, and add `triage`. If it still has `ready`, remove it,
+  so nothing builds it before the owner has looked. Run by hand,
+  propose this in chat first.
+  The software factory's sweep does it unasked. <!-- able:only software-factory -->
+- **Closed as not planned, or as a duplicate:** mention it, and leave it
+  closed.
+- **None:** a new problem (section 4).
+
+Problems without a fingerprint (a metric, or errors from an older
+deploy) get one search with a few words from the error or the route,
+open or closed in the last 30 days. Older issues from telemetry have no
+fingerprint either: when one matches by words, add the fingerprint to it
+in a comment, so the next search finds it.
+
 One search per problem. Never read through all open issues.
-If one covers it, mention it; if a closed one does, it may be back.
 
 ## 4. Reporting
 

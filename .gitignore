@@ -2,6 +2,11 @@
 node_modules/
 dist/
 .vite/
+# able:begin observability
+# Built in CI for the telemetry proxy: its source map indexes and config
+frontend/sourcemap-index/
+frontend/wrangler.toml
+# able:end
 
 # Env files
 .env

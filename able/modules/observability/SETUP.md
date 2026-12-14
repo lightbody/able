@@ -8,6 +8,9 @@ here too.
 
 Telemetry goes to a **Grafana Stack** on Grafana Cloud: Faro from the
 frontend, and OpenTelemetry from the backend when the app has `backend`.
+The browser's exceptions go through a small proxy on the frontend's own
+origin first, which maps their minified stacks back to the source with an
+index kept in a Cloudflare R2 bucket (steps 5 and 6).
 
 ## Step 1: Region
 
@@ -129,14 +132,117 @@ Editor** in its **Role** picker, leaving **Viewer**, and tap **Update**
 fail with `missing grafana-kowalski-app.apps:write`. Don't test with any
 other update.
 
+### The source map bucket
+
+A Cloudflare R2 bucket holds the index of each deploy's frontend chunks, which the
+telemetry proxy uses to map a browser error's stack back to the source.
+You create it, with the **Workers R2 Storage → Edit** permission the
+playbook's step 4 put on Claude's Cloudflare token for this (step 12
+removes it). Tell the user in one line what it's for.
+
+`$A` is `CLOUDFLARE_ACCOUNT_ID`.
+
+```bash
+CF=https://api.cloudflare.com/client/v4/accounts/$A/r2/buckets
+curl -s -X POST $CF -H "Authorization: Bearer x" -H "Content-Type: application/json" \
+  -d '{"name":"<App Handle>-telemetry"}'
+curl -s -X PUT $CF/<App Handle>-telemetry/lifecycle -H "Authorization: Bearer x" \
+  -H "Content-Type: application/json" -d '{"rules":[
+  {"id":"production","enabled":true,"conditions":{"prefix":"production/"},
+   "deleteObjectsTransition":{"condition":{"type":"Age","maxAge":7776000}}},
+  {"id":"previews","enabled":true,"conditions":{"prefix":"preview/"},
+   "deleteObjectsTransition":{"condition":{"type":"Age","maxAge":1209600}}},
+  {"id":"Default Multipart Abort Rule","enabled":true,"conditions":{"prefix":""},
+   "abortMultipartUploadsTransition":{"condition":{"type":"Age","maxAge":604800}}}]}'
+curl -s $CF/<App Handle>-telemetry/lifecycle -H "Authorization: Bearer x"   # check: the three rules
+```
+
+- `maxAge` is in seconds: 90 days for `production/`, 14 for `preview/`.
+  Every deploy uploads its indexes again, so these only remove what no
+  deploy serves any more. The `PUT` replaces every rule the bucket has,
+  so it repeats R2's default rule for unfinished uploads.
+- If the `POST` says R2 isn't enabled, the user turns it on once:
+  `https://dash.cloudflare.com/<CLOUDFLARE_ACCOUNT_ID>/r2/overview`,
+  filled in (**Storage & databases → R2 Object Storage**). It needs a
+  payment method on file even for the free tier; this bucket stays far
+  inside it, at a few kilobytes per deploy. Then run the `POST` again.
+- An authentication error means the token lacks R2 Edit: have the user
+  add it (**⋯ → Edit** on `<App Handle>-claude-code`, the Account
+  policy), with no new card.
+- If the bucket already exists (from an earlier attempt), check its
+  rules and keep it.
+
+Record `TELEMETRY_BUCKET` (`<App Handle>-telemetry`). The upload's token
+is a CI Token: "The source map upload token" in step 6.
+
+**An app that already has this Module** has its Claude Code Token at
+the Baseline, without R2. Widen it for this one task, as `SECRETS.md`
+says ("Widening a token for a task"), rather than sending the user to
+make the bucket by hand: one checkbox now, one later, and Claude does the
+rest.
+
+1. Say why, and name the one permission: **Workers R2 Storage → Edit**,
+   added to the Account policy of `<App Handle>-claude-code`
+   (https://dash.cloudflare.com/profile/api-tokens → **⋯ → Edit**). The
+   value doesn't change, so there's no card. Don't **Roll** it.
+2. Check with `GET $CF`: it lists the account's buckets. If
+   `<App Handle>-telemetry` is there already (an earlier attempt), check
+   its rules and keep it; otherwise run the calls above.
+3. Back to the Baseline straight away: the user removes **Workers R2
+   Storage** from the token and saves. Check that `GET $CF` is now
+   refused (an authentication error, not a list).
+
+Only if the user won't widen the token do they make the bucket in the
+dashboard: **Create bucket** on the R2 overview page above, named
+`<App Handle>-telemetry`, location **Automatic**, storage class
+**Standard**; then in the bucket, **Settings → Object lifecycle rules**,
+two rules that delete uploaded objects after an age: `production`
+(prefix `production/`, 90 days) and `previews` (prefix `preview/`, 14
+days).
+
+### The Grafana values
+
 Record `GRAFANA_STACK_URL`, `GRAFANA_OTLP_ENDPOINT`,
 `GRAFANA_OTLP_INSTANCE_ID` and `GRAFANA_FARO_URL` for
 `.github/deploy.env`.
 
-## Step 6: CI Token
+## Step 6: CI Tokens
 
-Only with `backend`: this token lets the backend send its telemetry. A
-static site's telemetry comes from the browser, which needs no token.
+### The source map upload token
+
+**`R2_UPLOAD_SECRET`**: lets CI upload the source map indexes, and can
+touch only the bucket from step 5. Cloudflare allows a token that
+narrow only for R2's S3-compatible API, so it's an **R2 API token**, not
+one from the account's API tokens page. It comes with two values: the
+**Access Key ID** isn't a secret and goes in `.github/deploy.env`; the
+**Secret Access Key** is the GitHub secret.
+
+1. Open `https://dash.cloudflare.com/<CLOUDFLARE_ACCOUNT_ID>/r2/api-tokens`,
+   filled in (**R2 Object Storage → Manage API tokens**). Tap **Create
+   Account API token**.
+2. **Token name:** `<App Handle>-ci-r2`. Not `<App Handle>-ci`: that's
+   already the name of the account API token behind
+   `CLOUDFLARE_API_TOKEN`, and Cloudflare lists both together.
+3. **Permissions:** **Object Read & Write**. **Specify bucket(s):**
+   **Apply to specific buckets only**, and pick `<App Handle>-telemetry`.
+   **TTL:** Forever. No IP filtering.
+4. Tap **Create Account API Token**. The page shows the values once.
+5. Copy the **Access Key ID** and paste it in chat. It isn't a secret:
+   like a username, it does nothing without the Secret Access Key, and
+   it's committed in `.github/deploy.env`. (If the user would rather not,
+   they can add it to `deploy.env` themselves.) Record it as
+   `TELEMETRY_R2_ACCESS_KEY_ID`.
+6. Copy the **Secret Access Key** (not the **Token value**) into the
+   GitHub secret `R2_UPLOAD_SECRET`, the last thing they copy.
+
+Without these, deploys still run, with a warning, and every browser
+error is fingerprinted as `unmapped`.
+
+### The Grafana token
+
+Only with `backend`: **`GRAFANA_OTLP_TOKEN`** lets the backend send its
+telemetry. A static site's telemetry comes from the browser, which needs
+no token for it.
 
 **`GRAFANA_OTLP_TOKEN`**: write-only, so the backend can send telemetry
 to the Grafana Stack. Give the user the direct link: build it from
@@ -184,6 +290,17 @@ The Preview's telemetry arrives labelled
 `deployment_environment_name="<App Handle>-pr<n>"`. With `backend`, the PR
 comment's Telemetry row links to the Grafana Stack.
 
+Check the telemetry proxy too:
+
+- The frontend deploy's log shows the source map indexes uploaded, with
+  no warning.
+- Have the user open the Preview and run, in the browser's console,
+  `setTimeout(() => { throw new Error("telemetry proxy check") })`. Its
+  Loki line (`kind=exception`) should carry `context_error_fingerprint`
+  and `context_error_fingerprint_layer`, and its trace an `exception`
+  span with status ERROR. (A console error has no frames from the app's
+  chunks, so it lands on the `type` layer.)
+
 ## Step 11: Custom Domain
 
 The Custom Domain should already be in `observability/faro-app.yaml`'s
@@ -218,6 +335,56 @@ and Step 9 once it's merged.
   already on its Custom Domain, `PROD_FRONTEND_ORIGIN` is the domain, so
   Step 11 is done with it.
 - **What users notice:** nothing.
+
+### Readable browser stacks, for an app that already has this Module
+
+An app that has this Module from before the telemetry proxy gets it from
+the `able` skill. The code needs nothing from the user, but the index
+upload does, once: "The source map bucket" in Step 5, by its steps for
+an app that already has this Module (Claude makes the bucket, with the
+token widened for the task), then "The source map upload token" in
+Step 6. Skip the rest of both steps. Do them once
+the user has taken the change and before the pull request opens, so the
+two values in `.github/deploy.env` arrive with it; if the user would
+rather wait, the pull request works without them and they can follow in
+a later commit.
+
+Why a bucket and a token: mapping a minified stack back to the source
+needs each deploy's source maps, and publishing them would ship the
+app's source to every visitor. So CI builds a small index from them,
+deletes the maps, and uploads the index to a private Cloudflare R2 bucket that only
+the telemetry proxy reads. The upload needs a token, and Cloudflare can
+limit one to a single bucket only through R2's own token page, so it's a
+separate token from `CLOUDFLARE_API_TOKEN`.
+
+Once the token is widened, Claude can see whether the bucket already
+exists (from an earlier attempt, say); don't ask the user. A
+`SOURCEMAP_INDEXES` binding in the Cloudflare Pages project's
+`deployment_configs`
+is a sign of one: an earlier deploy of this change wrote it, not the
+dashboard. If it exists, check its lifecycle rules and keep it; make the
+upload token either way. Set
+`TELEMETRY_BUCKET` and `TELEMETRY_R2_ACCESS_KEY_ID` together, or neither:
+the bucket is bound only when both are there.
+
+Before the steps, tell the user what they get:
+
+- browser errors in Grafana with the source's files, functions and lines,
+  instead of minified code;
+- one fingerprint per bug, so the health check files one issue per bug,
+  finds it again, and reopens it if a fixed bug comes back;
+- Grafana's Frontend Observability Errors page grouping by the same
+  fingerprint.
+
+And what it asks of them: about five minutes in Cloudflare's dashboard
+(R2 Edit on Claude's token for a moment, and the upload token),
+and a payment method on file if R2 isn't on yet, even though this stays
+far inside the free tier. It's optional: without it, deploys warn and
+browser errors are fingerprinted as `unmapped`, and everything else
+works. Then check on the pull request's Preview: the Frontend deploy's
+log shows the indexes uploaded with no warning, and an error thrown from
+the browser's console arrives with `context_error_fingerprint` (Step 10).
+That works signed out: telemetry starts before sign-in.
 
 ## Limited network access
 

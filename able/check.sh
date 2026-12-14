@@ -59,6 +59,9 @@ grep -q "Learned up to:\*\* 0123abc" ABLE.md || fail "ABLE.md doesn't record the
 [ ! -e able ] && [ ! -e PLAYBOOK.md ] && [ ! -e site ] || fail "Able's own files are left"
 
 npm install --no-audit --no-fund > /dev/null
+if [ -d observability/fingerprint ]; then
+  npm test --workspace=observability/fingerprint
+fi
 if [ -d shared ]; then
   npm run build --workspace=shared
   npm test --workspace=shared

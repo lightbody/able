@@ -6,6 +6,7 @@ on:
     paths:
       - frontend/**
       - shared/** # able:only backend
+      - observability/fingerprint/** # able:only observability
       - .github/deploy.env
       - .github/workflows/frontend.yml
       - e2e/**
@@ -53,6 +54,12 @@ jobs:
           node .github/scripts/e2e-check.mjs
           npm run typecheck --workspace=e2e
 
+      # able:begin observability
+      # Error fingerprints, the source map index and the telemetry proxy.
+      - name: Test error fingerprints
+        run: npm test --workspace=observability/fingerprint
+
+      # able:end
       - name: Load deploy config
         run: grep -Ev '^\s*(#|$)' .github/deploy.env >> "$GITHUB_ENV"
 
@@ -90,6 +97,21 @@ jobs:
 
           npm run build --workspace=frontend
 
+      # able:begin observability
+      # The telemetry proxy's index of each chunk, from the build's hidden
+      # source maps. It deletes the maps, and fails if any is left, so the
+      # app's source is never deployed.
+      - name: Build the source map indexes
+        run: node observability/fingerprint/build-index.mjs frontend/dist frontend/sourcemap-index
+
+      - name: Upload the source map indexes
+        uses: actions/upload-artifact@v4
+        with:
+          name: sourcemap-index
+          path: frontend/sourcemap-index
+          retention-days: 1
+
+      # able:end
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
@@ -121,6 +143,40 @@ jobs:
           name: frontend-dist
           path: frontend/dist
 
+      # able:begin observability
+      - name: Download the source map indexes
+        uses: actions/download-artifact@v4
+        with:
+          name: sourcemap-index
+          path: frontend/sourcemap-index
+
+      # Before the deploy goes live, so its chunks' first errors map. Every
+      # deploy uploads all of its indexes again, so the bucket's lifecycle
+      # rule never expires one that's still served. With a token that can
+      # touch only this bucket, through R2's S3 API (SECRETS.md).
+      - name: Upload the source map indexes to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ env.TELEMETRY_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_UPLOAD_SECRET }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          PREFIX: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+        run: |
+          if [ -z "$TELEMETRY_BUCKET" ] || [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ]; then
+            echo "::warning::Source map indexes not uploaded: TELEMETRY_BUCKET, TELEMETRY_R2_ACCESS_KEY_ID or the R2_UPLOAD_SECRET secret is missing. Browser errors will be fingerprinted as unmapped."
+            exit 0
+          fi
+          aws s3 cp frontend/sourcemap-index "s3://$TELEMETRY_BUCKET/$PREFIX/" \
+            --recursive --only-show-errors --content-type application/json \
+            --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" \
+            || echo "::warning::Source map indexes not uploaded: browser errors from this deploy will be fingerprinted as unmapped."
+
+      # The telemetry proxy's config (functions/telemetry/collect.ts).
+      - name: Configure the telemetry proxy
+        run: node observability/fingerprint/write-wrangler-config.mjs > frontend/wrangler.toml
+
+      # able:end
       - name: Deploy
         id: deploy
         uses: cloudflare/wrangler-action@v3
@@ -128,10 +184,15 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          # From frontend/, so any Pages Functions in frontend/functions/
+          # deploy with dist/. The build and earlier steps leave files that
+          # aren't committed, which is expected: --commit-dirty says so.
+          workingDirectory: frontend
           command: >-
-            pages deploy frontend/dist
+            pages deploy dist
             --project-name=${{ env.CLOUDFLARE_PAGES_PROJECT }}
             --branch=${{ github.head_ref || github.ref_name }}
+            --commit-dirty=true
 
       - name: Update preview environment comment
         if: github.event_name == 'pull_request'

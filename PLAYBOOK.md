@@ -161,7 +161,7 @@ Only the rows for services the app uses apply: Cloudflare always, Fly with
 | Saved via | `request_credential` cards, onto the Agent Environment | GitHub Actions secrets, pasted by the user (step 6) |
 | Neon | an **organization** key while it creates the project (step 4), then a **project-scoped** key (step 6) | **project-scoped** key for this app's project |
 | Fly | **org deploy token** for **this app's own org** (personal access tokens no longer work) | a second org deploy token for the same org (Previews create apps) |
-| Cloudflare | Pages Edit + Account Settings Read (+ DNS Edit and Zone Read on the Custom Domain's zone) during setup; narrowed in step 12 to Pages Edit, Account Settings Read and Account Analytics Read (+ DNS Read and Zone Read) | Pages Edit only |
+| Cloudflare | Pages Edit + Account Settings Read (+ Workers R2 Storage Edit with `observability`, + DNS Edit and Zone Read on the Custom Domain's zone) during setup; narrowed in step 12 to Pages Edit, Account Settings Read and Account Analytics Read (+ DNS Read and Zone Read) | Pages Edit only (+ a separate R2 token for one bucket with `observability`) |
 | Grafana | a service account `<App Handle>-claude-code` on the Grafana Stack: **Viewer** plus **Frontend Observability → Editor** while it creates the Faro app (step 4), narrowed to Viewer in step 5 | `GRAFANA_OTLP_TOKEN`, write-only telemetry ingest |
 
 **Least privilege as you go.** Ask for each token with the permissions the
@@ -241,6 +241,8 @@ Track these as you go. Every one for a Module the app has ends up in
 | `GRAFANA_STACK_URL` | `observability` | `https://<stack slug>.grafana.net`, from the user in chat (step 2) |
 | `GRAFANA_OTLP_INSTANCE_ID`, `GRAFANA_OTLP_ENDPOINT` | `observability` | derived from the Grafana Stack (step 5) |
 | `GRAFANA_FARO_URL` | `observability` | the Faro app you create in step 5 |
+| `TELEMETRY_BUCKET` | `observability` | `<App Handle>-telemetry`, the R2 bucket you create in step 5 |
+| `TELEMETRY_R2_ACCESS_KEY_ID` | `observability` | the R2 token's Access Key ID, pasted by the user in chat (step 6) |
 
 Also record the **Custom Domain** from step 1, if any. It isn't in
 `deploy.env` until step 11, when it replaces `PROD_FRONTEND_ORIGIN`.
@@ -549,7 +551,9 @@ the user these steps, in your own words:
    category, to find each one.
    1. **Add new Account policy.** Scope: `Include` · their account.
       Tick **Cloudflare Pages → Edit** and **Account Settings → Read**.
-      Nothing else.
+      Only if the app has `observability`, also tick **Workers R2
+      Storage → Edit**: you create its source map bucket in step 5, and
+      step 12 removes it. Nothing else.
    2. Only if they chose a Custom Domain on Cloudflare DNS in step 1:
       **Add new Zone policy.** Scope: `Include` · `Specific zone` · the
       domain's zone (for `todoable.example.com`, that's
@@ -559,7 +563,8 @@ the user these steps, in your own words:
    3. Close each policy editor so it shows as a summary card.
 5. Leave **Client IP Address Filtering** empty. Leave **TTL** empty, or
    set an end date if they prefer.
-6. Check the summary: one Account policy (Pages, Account Settings) and,
+6. Check the summary: one Account policy (Pages, Account Settings, and
+   Workers R2 Storage with `observability`) and,
    if added, one Zone policy for that zone (DNS, Zone). The summary may
    say "Write" where the checkbox said "Edit". Then tap **Create
    Token**.
@@ -567,8 +572,9 @@ the user these steps, in your own words:
    example `curl` command on that page.
 8. Tell Claude it's copied.
 
-If the user already made the token without the zone policy, they don't
-need a new one: **⋯ → Edit** on the token, add the Zone policy, and save.
+If the user already made the token without the zone policy (or without
+Workers R2 Storage), they don't need a new one: **⋯ → Edit** on the
+token, add what's missing, and save.
 The value doesn't change, but they need it on the clipboard for the
 card; if they no longer have it, **Roll** gives a new value to copy.
 
@@ -643,7 +649,8 @@ person, and Cloudflare recommends account tokens for CI/CD.
    doesn't, it was made on the user-token page, so make it again here.
 
 Then each chosen Module's "Step 6" section: one more token each for
-`backend`, `postgres` and `observability`.
+`backend` and `postgres`, and one or two for `observability`
+(`R2_UPLOAD_SECRET`, and `GRAFANA_OTLP_TOKEN` with `backend`).
 
 You can't read GitHub secrets. The first deploy in step 9 verifies them.
 
@@ -810,8 +817,8 @@ switches the domain on. Without it, go to step 12.
 
 ## Step 12: Narrow the Cloudflare token, and wrap up
 
-Setup no longer needs the Cloudflare token's write access to DNS, and
-later debugging wants read access to analytics. Cloudflare edits a token
+Setup no longer needs the Cloudflare token's write access to R2 and DNS,
+and later debugging wants read access to analytics. Cloudflare edits a token
 in place, so its value doesn't change and there's no card. Give the user
 these steps:
 
@@ -819,6 +826,7 @@ these steps:
 2. On the `<App Handle>-claude-code` token, tap **⋯ → Edit**.
 3. In the **Account** policy, keep **Cloudflare Pages → Edit** and
    **Account Settings → Read**, and add **Account Analytics → Read**.
+   If there's a **Workers R2 Storage** row (`observability`), remove it.
 4. If there's a **Zone** policy (`custom-domain`): change **DNS** from
    **Edit** to **Read**, and keep **Zone → Read**.
 5. Go on to the summary and save the change. Don't **Roll** the token:
@@ -826,7 +834,10 @@ these steps:
 
 Check: `GET /client/v4/user/tokens/verify` is still `active`, and
 `GET /client/v4/accounts/<CLOUDFLARE_ACCOUNT_ID>/pages/projects/<CLOUDFLARE_PAGES_PROJECT>`
-still succeeds.
+still succeeds. With `observability`,
+`GET /client/v4/accounts/<CLOUDFLARE_ACCOUNT_ID>/r2/buckets` must now be
+refused (an authentication error, not a list): a successful list means R2
+Edit is still on the token.
 
 These are the dashboard names from Cloudflare's list at
 https://developers.cloudflare.com/fundamentals/api/reference/permissions/
