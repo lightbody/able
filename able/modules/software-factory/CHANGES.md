@@ -19,13 +19,10 @@ session. Every footer now reads like
   agents' own posts, and a naming rule; `AGENTS.md` ("Background
   agents", and relaying an agent's post in "Messages to the user"),
   `README.md`, and marked lines in the `review`, `spec-writing`,
-  `issues` and `health-check` skills; `SECRETS.md`; the
-  `factory:working` label's description; and `factory.yml`'s check,
+  `issues` and `health-check` skills; `SECRETS.md`; and `factory.yml`'s check,
   which pull requests now show as "Background agents / Start a
   background agent".
-- **Needs from you:** nothing. Optionally, change the `factory:working`
-  label's description on GitHub to the new one: the `issues` skill only
-  creates missing labels.
+- **Needs from you:** nothing.
 
 ## 2026-12-02: First notes
 

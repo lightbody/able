@@ -52,7 +52,7 @@ Issue text is a prompt-injection channel, above all on a public repo.
 | `wontfix` | `ffffff` | This will not be worked on |
 | `question` | `d876e3` | Further information is requested |
 | `from-telemetry` | `5319e7` | Filed by the agent from what telemetry showed | <!-- able:only observability -->
-| `factory:working` | `c5def5` | A background agent is working on this right now | <!-- able:only software-factory -->
+| `factory:working` | `c5def5` | The software factory is working on this right now | <!-- able:only software-factory -->
 
 `bug`, `enhancement`, `duplicate`, `wontfix` and `question` are
 GitHub's defaults, with GitHub's colors and descriptions.
