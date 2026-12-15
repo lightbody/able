@@ -27,12 +27,17 @@ and a list that updates live from Postgres.
   without a reload.
   Live updates need a real Neon branch, so a browser test checks this
   on each Preview.
+- **GREET-8** A signed-in user can switch the feed between everyone's
+  greetings ("Everyone", the default) and only their own ("Mine"),
+  oldest first either way.
+- **GREET-9** "Mine" shows only greetings the user posted.
+  Whose they are comes from the user's sign-in, never from the request.
 
 ## Out of scope
 
 - Editing or deleting greetings.
 - Showing who posted each one.
-- A feed per user or per group.
+- A feed per group.
 
 ## Open questions
 
