@@ -12,6 +12,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { AppContext } from "../src/context.js";
 import { DATASETS } from "../src/e2e/datasets.js";
 import { runMigrations } from "../src/migrate.js";
+import { userView, VIEWS } from "../src/routes/live.js";
 import { buildApp } from "../src/server.js";
 import { mintKeys } from "./support/auth.js";
 
@@ -134,6 +135,53 @@ describe("POST /live/:view", () => {
     });
   });
 
+  /** Seals a view for a user, and returns what the capability allows. */
+  async function sealedClaims(view: string, sub: string) {
+    const res = await app.inject({
+      method: "POST",
+      url: `/live/${view}`,
+      headers: { authorization: `Bearer ${await token(sub)}` },
+    });
+    expect(res.statusCode).toBe(200);
+    const { plaintext } = await compactDecrypt(res.json().capability, realtimeKey);
+    const claims = JSON.parse(new TextDecoder().decode(plaintext)) as {
+      sql: string;
+      parameters: { type_oid: number; value: string }[];
+    };
+    // Each parameter's value travels base64-encoded: decode it to compare.
+    return {
+      sql: claims.sql,
+      parameters: claims.parameters.map((p) => ({ ...p, value: Buffer.from(p.value, "base64").toString() })),
+    };
+  }
+
+  it("[GREET-9] seals \"Mine\" with the signed-in user's id as its only parameter", async () => {
+    const sql =
+      "SELECT id, message, created_by, created_at FROM greetings WHERE created_by = $1 ORDER BY created_at, id";
+    expect(await sealedClaims("my-greetings", "user_123")).toEqual({
+      sql,
+      parameters: [{ type_oid: 0, value: "user_123" }],
+    });
+    // Another user's token gets their own id.
+    expect(await sealedClaims("my-greetings", "user_456")).toEqual({
+      sql,
+      parameters: [{ type_oid: 0, value: "user_456" }],
+    });
+  });
+
+  it("[GREET-9] takes nothing from the request but the view's name", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/live/my-greetings?userId=user_456",
+      headers: { authorization: `Bearer ${await token("user_123")}`, "content-type": "application/json" },
+      payload: { userId: "user_456", parameters: ["user_456"] },
+    });
+    expect(res.statusCode).toBe(200);
+    const { plaintext } = await compactDecrypt(res.json().capability, realtimeKey);
+    const { parameters } = JSON.parse(new TextDecoder().decode(plaintext));
+    expect(parameters).toEqual([{ type_oid: 0, value: Buffer.from("user_123").toString("base64") }]);
+  });
+
   it.each(["nope", "__proto__", "toString"])("rejects unknown view %s", async (view) => {
     const jwt = await token("user_123");
     const res = await app.inject({
@@ -142,6 +190,29 @@ describe("POST /live/:view", () => {
       headers: { authorization: `Bearer ${jwt}` },
     });
     expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("the \"Mine\" view", () => {
+  it("[GREET-8] [GREET-9] lists only the user's own greetings, oldest first", async () => {
+    await pool.query(
+      `INSERT INTO greetings (message, created_by, created_at) VALUES
+         ('second!', 'user_a', '2026-01-02'), ('theirs!', 'user_b', '2026-01-01'),
+         ('first!', 'user_a', '2026-01-01'), ('nobody''s!', NULL, '2026-01-01')`,
+    );
+    // Run the view's own SQL, with the parameters userView bound.
+    const view = VIEWS["my-greetings"]("user_a");
+    const { rows } = await pool.query(
+      view.sql,
+      view.parameters.map((p) => p.value),
+    );
+    expect(rows.map((r) => r.message)).toEqual(["first!", "second!"]);
+  });
+
+  it("userView refuses SQL with no $1, so a scoped view can't forget its filter", () => {
+    expect(() => userView("SELECT id FROM greetings")).toThrow(/\$1/);
+    expect(() => userView("SELECT id FROM greetings WHERE created_by = $10")).toThrow(/\$1/);
+    expect(() => userView("SELECT id FROM greetings WHERE created_by = $1")).not.toThrow();
   });
 });
 

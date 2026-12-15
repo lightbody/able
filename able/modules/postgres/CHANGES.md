@@ -3,6 +3,37 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-15: Live views scoped to the user ("Mine"), and how to scope one to a group
+
+Live views can now show one user's own rows. `userView(sql)` in
+`backend/src/routes/live.ts` builds a view whose `$1` is always the
+signed-in user's id, taken from their token, never from the request. It
+refuses SQL with no `$1`, so a view meant to be scoped can't quietly
+show everyone's rows. The greetings feed shows it working: a new
+`my-greetings` view, and an "Everyone" / "Mine" switch above the list
+("Everyone" stays the default).
+
+- **Why:** almost every real app shows people their own data. Until now
+  the template's only view was shared by everyone, and the docs said
+  "auth gates access, not rows yet". `AGENTS.md`'s section on this is
+  now "Who can see what". It covers shared, per-user ("Mine") and
+  per-group ("Ours") views. Groups use a join through a membership
+  table inside the live query, so leaving a group revokes access at
+  once.
+- **Also:** an index on `greetings (created_by)` (migration `003`). The
+  greetings Spec gains GREET-8 and GREET-9, and GREET-7 now covers both
+  views. The `review` skill checks that a write naming a group checks
+  membership on the server.
+- **Touches:** `backend/src/routes/live.ts`,
+  `backend/migrations/003_greetings_created_by_index.sql` (new),
+  `backend/test/postgres.test.ts`, `frontend/src/Greetings.tsx`,
+  `frontend/src/App.css`, `e2e/tests/greetings.spec.ts`,
+  `docs/specs/greetings.md`, `AGENTS.md`, `README.md`,
+  `.claude/skills/review/SKILL.md`.
+- **Needs from you:** nothing. If you've replaced the greetings example
+  with your own tables, take `userView()` and the docs, and leave the
+  rest.
+
 ## 2026-12-01: Browser tests for the greetings feed
 
 `e2e/tests/greetings.spec.ts` adds a greeting on the Preview and checks

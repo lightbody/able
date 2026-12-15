@@ -89,11 +89,14 @@ say so to the user: it may belong in Able's rules too.
 
 - SQL is parameterized (`$1`, `$2`): never text built from input.
 - A live view binds the user id as a `$1` parameter, never from the request,
+  through `userView()`,
   and scopes rows through a join (a membership table) where it can,
   so removing a member revokes access at once.
   Its query is a read-only, deterministic `SELECT`
   (no `now()`, no `gen_random_uuid()`) on tables with a primary key,
   with a test that decrypts the capability and asserts the SQL and params.
+- A write that names a group or another owner's row checks membership or
+  ownership on the server: a live view guards only reads.
 - A schema change is a new migration file, numbered after the last.
   A migration that's already on `main` is never edited:
   it has run in Production, so the edit never would.

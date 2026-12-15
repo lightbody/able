@@ -1,5 +1,7 @@
 // The live list of greetings, and the form that adds one. Reads come from a
-// Neon Realtime live query; the write is a plain REST call.
+// Neon Realtime live query; the write is a plain REST call. A switch picks
+// the view: everyone's greetings, or only the user's own ("Mine"), which the
+// backend scopes to the signed-in user (backend/src/routes/live.ts).
 
 import { formatGreeting } from "@myapp/shared";
 import type { SealedLiveQuery } from "@neon/realtime/client";
@@ -27,19 +29,37 @@ async function postGreeting(message: string, token: string): Promise<{ txid: str
   return (await res.json()) as { txid: string };
 }
 
+/** The backend's live views of the feed (GREET-8), "Everyone" first: the default. */
+const FEEDS = [
+  { view: "greetings", label: "Everyone", empty: "No greetings yet." },
+  { view: "my-greetings", label: "Mine", empty: "You haven't posted any greetings yet." },
+] as const;
+
+type Feed = (typeof FEEDS)[number];
+
 export function Greetings() {
+  const [feed, setFeed] = useState<Feed>(FEEDS[0]);
+
   return (
     <RealtimeGate>
-      <SealedGreetings />
+      <div className="feed-switch" role="group" aria-label="Show greetings from">
+        {FEEDS.map((f) => (
+          <button key={f.view} type="button" aria-pressed={f === feed} onClick={() => setFeed(f)}>
+            {f.label}
+          </button>
+        ))}
+      </div>
+      {/* Keyed by view, so switching starts a fresh live query. */}
+      <SealedGreetings key={feed.view} feed={feed} />
     </RealtimeGate>
   );
 }
 
-function SealedGreetings() {
-  const { sealedQuery, refreshQuery, error } = useSealedView<Greeting>("greetings");
+function SealedGreetings({ feed }: { feed: Feed }) {
+  const { sealedQuery, refreshQuery, error } = useSealedView<Greeting>(feed.view);
 
   return sealedQuery ? (
-    <GreetingList sealedQuery={sealedQuery} refreshQuery={refreshQuery} />
+    <GreetingList sealedQuery={sealedQuery} refreshQuery={refreshQuery} empty={feed.empty} />
   ) : error ? (
     <p role="alert">Couldn't load greetings.</p>
   ) : (
@@ -50,9 +70,11 @@ function SealedGreetings() {
 interface GreetingListProps {
   sealedQuery: SealedLiveQuery<Greeting>;
   refreshQuery: () => Promise<SealedLiveQuery<Greeting>>;
+  /** Shown in place of an empty list. */
+  empty: string;
 }
 
-function GreetingList({ sealedQuery, refreshQuery }: GreetingListProps) {
+function GreetingList({ sealedQuery, refreshQuery, empty }: GreetingListProps) {
   const { getAccessToken } = useAuth();
   const { data: greetings, status, error, utils } = useLiveQuery(sealedQuery, { refreshQuery });
   const [draft, setDraft] = useState("");
@@ -94,11 +116,15 @@ function GreetingList({ sealedQuery, refreshQuery }: GreetingListProps) {
       ) : (
         <>
           {status === "stale" && <p role="status">Reconnecting…</p>}
-          <ul className="greeting-list">
-            {greetings.map((g) => (
-              <li key={g.id}>{formatGreeting(g.message)}</li>
-            ))}
-          </ul>
+          {greetings.length === 0 ? (
+            <p>{empty}</p>
+          ) : (
+            <ul className="greeting-list">
+              {greetings.map((g) => (
+                <li key={g.id}>{formatGreeting(g.message)}</li>
+              ))}
+            </ul>
+          )}
         </>
       )}
     </>

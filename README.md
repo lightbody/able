@@ -106,9 +106,11 @@ end to end. Replace it with real features as they land.
   it signs and encrypts the query with the branch's `NEON_REALTIME_SECRET`,
   valid for 60s. The browser subscribes to the sealed query over a WebSocket
   straight to Neon's Live SQL API, and renews it through the backend before
-  it expires. The client can never change the SQL or its parameters. Views
-  don't yet scope rows to a particular user -- every signed-in user sees the
-  same shared view.
+  it expires. The client can never change the SQL or its parameters. A view
+  is shared by every signed-in user (`greetings`), or scoped to the user
+  by binding their id from the token as a parameter (`my-greetings`, the
+  feed's "Mine"). Data a group shares is scoped by a join through a
+  membership table, so leaving revokes access at once (`AGENTS.md`).
 - **Writes** are plain REST calls (`POST /greetings`), also behind auth. The
   backend validates and inserts into Postgres (recording who wrote it), then
   returns the write's transaction id. The client waits for that txid to
