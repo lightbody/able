@@ -50,7 +50,7 @@ say so to the user: it may belong in Able's rules too.
 - A PR with a Plan deletes it in its last commit before it's
   marked ready for review, and keeps the summary in its description.
 - A PR that finishes an issue says `Fixes #n`;
-  one that only moves it along (a Spec-only PR) says `Refs #n`.
+  one that only moves it along says `Refs #n`.
 
 ### Browser tests
 
