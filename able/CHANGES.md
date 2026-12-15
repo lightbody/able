@@ -20,21 +20,6 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
-## 2026-12-15: The stripper renames only whole-word handles, exactly
-
-`.claude/skills/able/strip.mjs` replaced Able's placeholder name and
-handle with plain substring replacements. The handle was replaced inside
-longer words too (`myapps`), and inside the name it had just put in, and
-an App Name or App Handle with `$` in it came out wrong, since `$&` and
-the like are patterns in a replacement string. It now renames in one
-pass, the handle only as a whole word, and puts both in exactly as given.
-
-- **Why:** the stripped output should be exactly what Able has, renamed
-  (issue #80). With today's names it made no difference.
-- **Touches:** `.claude/skills/able/strip.mjs`, which the next pull
-  updates first, as it does whenever Able has changed it.
-- **Needs from you:** nothing.
-
 ## 2026-12-14: "Pull latest Able" strips files with the app's own stripper
 
 The marker stripper is now a core file, `.claude/skills/able/strip.mjs`,
