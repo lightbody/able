@@ -102,15 +102,12 @@ A working "Ours" example comes later, as its own `groups` Module
 - The `created_by` index is included.
 - "Ours" gets a working example later, as a `groups` Module,
   not in `postgres`.
+- The docs don't mention the `groups` Module until it exists:
+  its PR adds the pointer, inside its own marked block.
 
 ## Open questions
 
-1. Until the `groups` Module exists, should the docs mention it?
-   Recommended: no. Apps get `AGENTS.md`, and a Module Able doesn't
-   have yet means nothing to them. The `groups` PR adds the pointer,
-   inside its own marked block.
-   Other option: say a `groups` Module is planned.
-2. Does "Mine" update live like the shared feed (GREET-7)?
+1. Does "Mine" update live like the shared feed (GREET-7)?
    Recommended: yes, and say so by widening GREET-7 to
    "every open copy of the page, in either view",
    covered by extending its browser test to a copy on "Mine".
