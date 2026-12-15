@@ -22,8 +22,9 @@ show everyone's rows. The greetings feed shows it working: a new
   once.
 - **Also:** an index on `greetings (created_by)` (migration `003`). The
   greetings Spec gains GREET-8 and GREET-9, and GREET-7 now covers both
-  views. The `review` skill checks that a write naming a group checks
-  membership on the server.
+  views. The `review` skill checks that a group's view joins its
+  membership table inside the live query, and that a write naming a
+  group checks membership on the server.
 - **Touches:** `backend/src/routes/live.ts`,
   `backend/migrations/003_greetings_created_by_index.sql` (new),
   `backend/test/postgres.test.ts`, `frontend/src/Greetings.tsx`,

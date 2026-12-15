@@ -220,17 +220,12 @@ parameters. A view takes one of three shapes:
   binds the userId as `$1` and refuses SQL with no `$1`:
   `userView("SELECT … FROM items WHERE owner_id = $1 ORDER BY …")`.
   `my-greetings` is the example. Never take a user id from the request.
-- **Ours:** rows a group shares (a household, a shared list, a small team).
-  Keep groups in the app's own tables and join through a membership table
-  inside the view, still through `userView`:
-  `SELECT t.… FROM items t JOIN memberships m ON m.group_id = t.group_id
-  WHERE m.user_id = $1`. Because the join is part of the live query,
-  deleting a membership revokes access immediately. A plain `WHERE`
-  against a list of group ids fetched at seal time would only take effect
-  when the 60s sealed query next fails to renew. A view only guards
-  reads: a write that names a group checks membership itself, on the
-  server. WorkOS Organizations suit business customers; households and
-  small groups are simpler on the app's own tables.
+- **Ours:** rows a group shares (a household, a shared list). Keep
+  groups in the app's own tables, and join the view through a membership
+  table on `m.user_id = $1` inside the live query, so leaving a group
+  revokes access at once. Group ids looked up at seal time and passed in
+  as parameters would keep showing the group for up to 60s. Writes that
+  name a group check membership on the server: a view only guards reads.
 
 Live queries must be read-only, deterministic `SELECT`s (no `now()`, no
 `gen_random_uuid()`), on tables with a primary key. Index the column a

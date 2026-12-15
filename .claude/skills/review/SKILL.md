@@ -89,12 +89,16 @@ say so to the user: it may belong in Able's rules too.
 
 - SQL is parameterized (`$1`, `$2`): never text built from input.
 - A live view binds the user id as a `$1` parameter, never from the request,
-  through `userView()`,
-  and scopes rows through a join (a membership table) where it can,
-  so removing a member revokes access at once.
+  through `userView()`.
   Its query is a read-only, deterministic `SELECT`
   (no `now()`, no `gen_random_uuid()`) on tables with a primary key,
   with a test that decrypts the capability and asserts the SQL and params.
+- A live view of data a group shares joins the membership table inside its
+  SQL (`JOIN memberships m … WHERE m.user_id = $1`).
+  Flag one that gets its group ids some other way: looked up at seal time
+  and bound as parameters (`group_id = ANY($2)`), or read from the request.
+  Leaving the group must revoke access at once,
+  and with ids bound at seal time it lasts until the sealed query expires (up to 60s).
 - A write that names a group or another owner's row checks membership or
   ownership on the server: a live view guards only reads.
 - A schema change is a new migration file, numbered after the last.
