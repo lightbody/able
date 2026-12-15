@@ -60,8 +60,8 @@ A working "Ours" example comes later, as its own `groups` Module
 
 ## Files
 
-- `docs/specs/greetings.md`: GREET-8, GREET-9
-  (in this PR's Spec commit, before this Plan).
+- `docs/specs/greetings.md`: GREET-8, GREET-9,
+  and GREET-7 widened to both views.
 - `backend/src/routes/live.ts`: `userView()`, `my-greetings`,
   the header comment.
 - `backend/migrations/003_greetings_created_by_index.sql`.
@@ -74,7 +74,9 @@ A working "Ours" example comes later, as its own `groups` Module
     and gets only the one user's, oldest first.
   - `userView()` throws for SQL without `$1`.
 - `frontend/src/Greetings.tsx`: the switch.
-- `e2e/tests/greetings.spec.ts`: `[GREET-8] [GREET-9]`,
+- `e2e/tests/greetings.spec.ts`: the `[GREET-7]` test opens its
+  second copy on "Mine", so the new greeting must appear there too;
+  and `[GREET-8] [GREET-9]`,
   from the `greetings` dataset:
   "Mine" lists exactly the Test User's three greetings, oldest first,
   though "Everyone" holds others' (at least the seed row);
@@ -86,7 +88,8 @@ A working "Ours" example comes later, as its own `groups` Module
 
 - GREET-8 and GREET-9: the backend tests above,
   and the browser test on the Preview.
-- GREET-1 to GREET-7: unchanged, still covered by their tests.
+- GREET-7: its browser test, now with one copy on "Mine".
+- GREET-1 to GREET-6: unchanged, still covered by their tests.
 - `npm test` in `backend/`, `npm run build` in `frontend/`,
   `npm run typecheck --workspace=e2e`, `node .github/scripts/e2e-check.mjs`,
   `node .github/scripts/criteria-check.mjs`, `node able/lint.mjs`,
@@ -102,14 +105,12 @@ A working "Ours" example comes later, as its own `groups` Module
 - The `created_by` index is included.
 - "Ours" gets a working example later, as a `groups` Module,
   not in `postgres`.
+- "Mine" updates live, and the Spec says so:
+  GREET-7 covers both views, and its browser test
+  gains a second copy of the page on "Mine".
 - The docs don't mention the `groups` Module until it exists:
   its PR adds the pointer, inside its own marked block.
 
 ## Open questions
 
-1. Does "Mine" update live like the shared feed (GREET-7)?
-   Recommended: yes, and say so by widening GREET-7 to
-   "every open copy of the page, in either view",
-   covered by extending its browser test to a copy on "Mine".
-   Other option: leave GREET-7 as is; "Mine" is live anyway,
-   just not promised by the Spec.
+None.
