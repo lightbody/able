@@ -1,9 +1,8 @@
-# Plan: Per-user live views, and groups through a membership join
+# Plan: Per-user live views
 
 Status: draft, awaiting approval
-Spec: `docs/specs/greetings.md` (new criteria GREET-8, GREET-9),
-and a new example Spec, `docs/specs/groups.md` (GROUP-1…GROUP-9)
-Issue: #44
+Spec: `docs/specs/greetings.md` (new criteria GREET-8, GREET-9)
+Issue: #44 (this PR refs it; a later `groups` Module PR fixes it)
 
 This Plan is the first commit of its PR, which stays a draft.
 No code is written until the Plan is approved,
@@ -15,27 +14,14 @@ before the PR is marked ready for review.
 
 Today the only live view, `greetings`, ignores the `userId` it's given,
 and `AGENTS.md` and README say "auth gates access, not rows yet".
-This PR makes the template show, working, both shapes real apps need:
-
-- **Mine** (owner-scoped):
-  a "Mine" view of the greetings feed,
-  through a small helper that binds the user id as `$1`.
-- **Ours** (shared by a group):
-  small groups that people create and join,
-  with greetings posted to a group seen only by its members,
-  through a join on a membership table inside the live query.
-  Leaving a group revokes access at once,
-  rather than when the 60s sealed query next fails to renew.
-
-Groups are an example for apps to grow into their own
-(households, shared lists, teams), not a finished feature.
-No Teams Module, as the issue decided.
+This PR shows the owner-scoped ("Mine") shape working in `postgres`,
+and documents the membership-join ("Ours") shape.
+A working "Ours" example comes later, as its own `groups` Module
+(requires `postgres` and `auth`), in a separate PR with its own Plan.
 
 ## Approach
 
-### Mine
-
-- **Extend the greetings example** (decided).
+- **Extend the greetings example** rather than add a table.
   `greetings.created_by` already records the poster (GREET-4),
   so a `my-greetings` view is one query.
 - **A helper in `live.ts`, `userView(sql)`.**
@@ -46,173 +32,87 @@ No Teams Module, as the issue decided.
   `$1` is always the authenticated user:
   the route takes nothing but the view's name from the request.
 - **`my-greetings`:**
-  `SELECT … FROM greetings WHERE created_by = $1 ORDER BY created_at, id`.
-- **An index on `greetings (created_by)`** (decided).
-
-### Ours
-
-- **Tables** (migration `003`):
-  - `groups`: `id`, `name`, `invite_code` (unique), `created_by`,
-    `created_at`.
-  - `memberships`: `group_id` (cascades when the group goes),
-    `user_id`, `created_at`; primary key `(group_id, user_id)`,
-    plus an index on `user_id`, which every scoped view filters on.
-  - `greetings.group_id`: nullable, cascades when the group goes.
-    `NULL` means the shared feed.
-- **Live views, all through `userView`, all joining `memberships`
-  on `m.user_id = $1`:**
-  - `my-groups`: the groups I'm in, with their invite codes
-    and member counts.
-  - `group-greetings`: greetings in every group I'm in, with `group_id`,
-    oldest first.
-    The page filters these by group itself:
-    every row in it is one I may see, and a view still takes nothing
-    from the request but its name.
-- **Writes, through REST, each checking membership on the server:**
-  - `POST /groups` `{ name }`: makes the group,
-    with a random invite code, and its creator's membership,
-    in one transaction.
-  - `POST /groups/join` `{ inviteCode }`: adds my membership
-    (joining twice is a no-op).
-  - `DELETE /groups/:id/membership`: removes mine.
-    The last member leaving deletes the group and its greetings.
-  - `POST /greetings` takes an optional `groupId`,
-    refused with 403 unless I'm a member.
-    A write that names a group must check membership:
-    the live view only guards reads.
-- **"Everyone" leaves group greetings out** (`WHERE group_id IS NULL`):
-  they're for the group's members only.
-  "Mine" shows every greeting I posted, a group's included,
-  since I wrote them.
-- **Joining by invite code**, not email:
-  it needs no `email` from sign-in, and the code is shown to members
-  for them to pass on however they like.
-  It's a bearer secret, so it's random (at least 64 bits),
-  and never logged.
-- **The page:** a switch above the list,
-  "Everyone", "Mine", then one button per group I'm in
-  (buttons with `aria-pressed`, found by role in tests).
-  "Everyone" stays the default (decided).
-  On a group, the form posts to that group,
-  and the group's invite code and a "Leave group" button show.
-  Below the switch: "New group" (a name) and "Join a group" (a code).
-  New code in `frontend/src/Groups.tsx`; `Greetings.tsx` uses it.
-- **Out of scope**, said so in the Spec:
-  roles, removing someone else, renaming a group,
-  changing its invite code, email invites.
-
-### Docs
-
-- `AGENTS.md`'s "Auth gates access, not rows yet" becomes
-  "Scoping live views":
-  `userView` for "Mine"; the membership join for "Ours",
-  pointing at `group-greetings` as the example;
-  why the join revokes at once and a plain `WHERE` doesn't;
-  that writes naming a group check membership themselves;
-  and the existing rules (deterministic `SELECT`, primary key, the test).
-  It says why there's no Teams Module
-  (households and small groups belong on the app's own tables;
-  WorkOS Organizations suits B2B).
-- README's "Views don't yet scope rows…" sentence,
-  and `live.ts`'s header comment.
-- The `review` skill's "Data" check gains one line:
+  `SELECT id, message, created_by, created_at FROM greetings`
+  `WHERE created_by = $1 ORDER BY created_at, id`.
+- **An index on `greetings (created_by)`**, migration `003`.
+- **The page:** an "Everyone" / "Mine" switch above the list
+  (two buttons with `aria-pressed`, found by role in tests).
+  "Everyone" is the default, so GREET-6 and its tests don't change.
+  Switching seals the other view through the existing `useSealedView`.
+  "Mine" with nothing in it says so, rather than showing an empty list.
+- **Docs.** `AGENTS.md`'s "Auth gates access, not rows yet"
+  becomes "Scoping live views":
+  - "Mine": `userView`, with `my-greetings` as the example.
+  - "Ours": the membership join, with its SQL
+    (`… JOIN memberships m ON m.group_id = t.group_id WHERE m.user_id = $1`),
+    why it revokes access at once when a plain `WHERE` doesn't,
+    and that a write naming a group checks membership itself,
+    since the live view only guards reads.
+  - The rules that stay: deterministic `SELECT`, a primary key,
+    and a test that decrypts the capability.
+  README's "Views don't yet scope rows…" sentence
+  and `live.ts`'s header comment change to match.
+  The `review` skill's "Data" check gains one line:
   a write that names a group checks membership.
-- Change notes in `able/modules/postgres/CHANGES.md`.
+- **Change notes** in `able/modules/postgres/CHANGES.md`.
   Everything is in `postgres`'s files or inside its marked blocks,
   so no new combination for CI.
-  `able/modules/postgres/MODULE.md` lists the new files.
 
 ## Files
 
-- `docs/specs/greetings.md`: GREET-8, GREET-9;
-  GREET-6 says the shared feed leaves out group greetings;
-  "A feed per user or per group" leaves "Out of scope".
-- `docs/specs/groups.md` (new, marked as an example like greetings):
-  - GROUP-1 A signed-in user can create a group with a name,
-    and becomes its first member.
-  - GROUP-2 A member sees the group's invite code;
-    a signed-in user who enters it joins the group.
-  - GROUP-3 A wrong invite code joins nothing.
-  - GROUP-4 A member can post a greeting to the group;
-    a non-member can't.
-  - GROUP-5 A group's greetings are seen by its members only,
-    oldest first, and not in the shared feed.
-  - GROUP-6 A group's greetings appear for every member
-    without a reload.
-  - GROUP-7 A member can leave;
-    from then on they don't see the group or its greetings,
-    on a page that's already open too.
-  - GROUP-8 When the last member leaves, the group and its greetings
-    are deleted.
-  - GROUP-9 A user sees only the groups they're in.
-- `backend/migrations/003_groups.sql`: the tables, column and indexes.
-- `backend/src/routes/live.ts`: `userView()`, the three views,
-  `group_id IS NULL` on `greetings`, and a new header comment.
-- `backend/src/routes/groups.ts` (new): the three group routes,
-  and `createGroup()` / `joinGroup()` for datasets.
-  Registered in `backend/src/server.ts` (one line, in `postgres`'s block).
-- `backend/src/routes/greetings.ts`: optional `groupId`,
-  with the membership check.
-- `backend/src/e2e/groups.ts` (new): a `group` dataset —
-  the Test User in a group with greetings,
-  including one from another (made-up) member.
-  `backend/src/e2e/datasets.ts`: one line.
-- `backend/test/groups.test.ts` (new):
-  each GROUP criterion on the routes;
-  each view's capability decrypted, asserting its SQL
-  and that its parameters are exactly the signed-in user's id;
-  each view's SQL run against Postgres for two users,
-  before and after one leaves.
-- `backend/test/postgres.test.ts`: `[GREET-8]`, `[GREET-9]`,
-  `userView()` refusing SQL without `$1`,
-  and the `greetings` capability's new SQL.
-- `frontend/src/Groups.tsx` (new), `frontend/src/Greetings.tsx`.
-- `e2e/tests/greetings.spec.ts`: `[GREET-8] [GREET-9]`.
-- `e2e/tests/groups.spec.ts` (new): create, post, see it live
-  in a second copy of the page, leave and see it go;
-  and from the `group` dataset, the other member's greeting.
+- `docs/specs/greetings.md`: GREET-8, GREET-9
+  (in this PR's Spec commit, before this Plan).
+- `backend/src/routes/live.ts`: `userView()`, `my-greetings`,
+  the header comment.
+- `backend/migrations/003_greetings_created_by_index.sql`.
+- `backend/test/postgres.test.ts`:
+  - `[GREET-9]` decrypts the `my-greetings` capability,
+    asserting its SQL and that its parameters are exactly `["user_123"]`,
+    and that another user's token gets their own id.
+  - `[GREET-8] [GREET-9]` inserts greetings by two users,
+    runs the view's SQL with its parameters against Postgres,
+    and gets only the one user's, oldest first.
+  - `userView()` throws for SQL without `$1`.
+- `frontend/src/Greetings.tsx`: the switch.
+- `e2e/tests/greetings.spec.ts`: `[GREET-8] [GREET-9]`,
+  from the `greetings` dataset:
+  "Mine" lists exactly the Test User's three greetings, oldest first,
+  though "Everyone" holds others' (at least the seed row);
+  and "Everyone" is what the page opens on.
 - `AGENTS.md`, `README.md`, `.claude/skills/review/SKILL.md`,
-  `able/modules/postgres/MODULE.md`, `able/modules/postgres/CHANGES.md`.
+  `able/modules/postgres/CHANGES.md`.
 
 ## Verification
 
-- Every GREET and GROUP criterion has a backend test,
-  and the ones about the page or live updates
-  (GREET-8, GROUP-5, GROUP-6, GROUP-7) a browser test on the Preview.
-- Two people in one group can't be tested in a browser:
-  a browser test has one Test User.
-  The `group` dataset's made-up member stands in for the second person,
-  and the backend tests cover two real users.
+- GREET-8 and GREET-9: the backend tests above,
+  and the browser test on the Preview.
+- GREET-1 to GREET-7: unchanged, still covered by their tests.
 - `npm test` in `backend/`, `npm run build` in `frontend/`,
   `npm run typecheck --workspace=e2e`, `node .github/scripts/e2e-check.mjs`,
   `node .github/scripts/criteria-check.mjs`, `node able/lint.mjs`,
   and `able/check.sh` for the combinations
   `node able/combinations.mjs` lists for `postgres`.
-- By hand on the Preview, with two accounts:
-  one creates a group, the other joins by code,
-  both post, one leaves and watches the group vanish.
+- By hand on the Preview: switch to "Mine" and back,
+  and post a greeting while on "Mine" to see it arrive live.
 
 ## Decided
 
 - "Mine" extends greetings, not a new table.
-- "Everyone" is the default view.
-- "Ours" is a working example, not only docs.
+- "Everyone" is the default.
 - The `created_by` index is included.
+- "Ours" gets a working example later, as a `groups` Module,
+  not in `postgres`.
 
 ## Open questions
 
-1. Many groups per person, or one?
-   Recommended: many. The tables are the same either way,
-   small groups often overlap, and a household app can cap it at one.
-   Other option: one group per person (a household),
-   which makes the page simpler (one "Ours" tab, no picking).
-2. How people join: invite code, or email invites?
-   Recommended: an invite code, as above.
-   Other option: invite by email, which needs the user's email
-   from sign-in and a pending-invite table.
-3. Should group greetings stay out of "Everyone"?
-   Recommended: yes, they're private to the group.
-   Other option: show them to everyone too, which makes "Ours" pointless.
-4. A separate example Spec for groups, or more criteria in greetings?
-   Recommended: separate (`docs/specs/groups.md`),
-   so an app can keep groups and drop greetings, or the reverse.
+1. Until the `groups` Module exists, should the docs mention it?
+   Recommended: no. Apps get `AGENTS.md`, and a Module Able doesn't
+   have yet means nothing to them. The `groups` PR adds the pointer,
+   inside its own marked block.
+   Other option: say a `groups` Module is planned.
+2. Does "Mine" update live like the shared feed (GREET-7)?
+   Recommended: yes, and say so by widening GREET-7 to
+   "every open copy of the page, in either view",
+   covered by extending its browser test to a copy on "Mine".
+   Other option: leave GREET-7 as is; "Mine" is live anyway,
+   just not promised by the Spec.
