@@ -11,7 +11,7 @@
 // userView(), which binds their id as $1 (`my-greetings`). For data a group
 // shares, join through a membership table on `m.user_id = $1` inside the
 // view, so removing a member revokes their access immediately (AGENTS.md,
-// "Scoping live views").
+// "Who can see what").
 
 import type { RawSqlQuery } from "@neon/realtime/server";
 import { rawSql } from "@neon/realtime/server";

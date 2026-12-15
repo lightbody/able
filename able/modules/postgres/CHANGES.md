@@ -21,10 +21,17 @@ show everyone's rows. The greetings feed shows it working: a new
   table inside the live query, so leaving a group revokes access at
   once.
 - **Also:** an index on `greetings (created_by)` (migration `003`). The
-  greetings Spec gains GREET-8 and GREET-9, and GREET-7 now covers both
-  views. The `review` skill checks that a group's view joins its
+  greetings Spec gains GREET-8 and GREET-9, GREET-7 now covers both
+  views, and GREET-6 now says it's the "Everyone" view that every user
+  shares. The `[GREET-6]` browser test waits for the last "Welcome back!"
+  in the feed: other Test Users' datasets leave rows with the same text on
+  a Preview, which made it fail Playwright's strict mode from a PR's
+  second run on. The greetings form now sits above the list, so switching
+  views keeps what the user is typing. The `review` skill checks that a group's view joins its
   membership table inside the live query, and that a write naming a
-  group checks membership on the server.
+  group checks membership on the server. Its rules no longer write SQL
+  placeholders as a dollar sign and a digit, which Claude Code replaced
+  with the skill's argument when it was run as, for example, "PR 12".
 - **Touches:** `backend/src/routes/live.ts`,
   `backend/migrations/003_greetings_created_by_index.sql` (new),
   `backend/test/postgres.test.ts`, `frontend/src/Greetings.tsx`,

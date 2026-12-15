@@ -45,7 +45,9 @@ test.describe("starting from a dataset", () => {
   test("[GREET-6] the feed lists greetings oldest first", { tag: ["@deployed", "@signed-in"] }, async ({ page }) => {
     await page.goto("/");
     const items = page.getByRole("listitem");
-    await expect(items.filter({ hasText: "Welcome back!" })).toBeVisible();
+    // Other Test Users' datasets leave their own "Welcome back!" rows in the
+    // shared feed, so wait for the last one: this user's, the newest.
+    await expect(items.filter({ hasText: "Welcome back!" }).last()).toBeVisible();
     // The feed is shared, so other tests' greetings may sit in between.
     const texts = await items.allTextContents();
     const order = ["Good morning!", "Hello from the dataset!", "Welcome back!"].map((t) => texts.lastIndexOf(t));
@@ -58,16 +60,19 @@ test.describe("starting from a dataset", () => {
     async ({ page }) => {
       await page.goto("/");
       const items = page.getByRole("listitem");
+      const othersGreeting = items.filter({ hasNotText: /^(Good morning|Hello from the dataset|Welcome back)!$/ }).first();
       await expect(page.getByRole("button", { name: "Everyone" })).toHaveAttribute("aria-pressed", "true");
-      // The shared feed holds others' greetings too: at least the seed row.
-      await expect(items.filter({ hasText: "Welcome back!" })).toBeVisible();
-      await expect(items.filter({ hasNotText: /^(Good morning|Hello from the dataset|Welcome back)!$/ }).first()).toBeVisible();
+      // The shared feed holds greetings that aren't this user's: at least the
+      // seed row. (Other Test Users' datasets add rows with the same text as
+      // this one's, so "Everyone" is checked only for a greeting that isn't.)
+      await expect(othersGreeting).toBeVisible();
 
+      // "Mine" is this user's alone, so its list is exact.
       await page.getByRole("button", { name: "Mine" }).click();
       await expect(items).toHaveText(["Good morning!", "Hello from the dataset!", "Welcome back!"]);
 
       await page.getByRole("button", { name: "Everyone" }).click();
-      await expect(items.filter({ hasNotText: /^(Good morning|Hello from the dataset|Welcome back)!$/ }).first()).toBeVisible();
+      await expect(othersGreeting).toBeVisible();
     },
   );
 });

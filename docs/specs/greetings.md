@@ -22,7 +22,8 @@ and a list that updates live from Postgres.
   (one is added if it's missing).
 - **GREET-4** Each greeting records the user who posted it.
 - **GREET-5** Only a signed-in user can read the feed.
-- **GREET-6** Every signed-in user sees the same feed, oldest first.
+- **GREET-6** The "Everyone" view is the same for every signed-in user,
+  oldest first.
 - **GREET-7** A new greeting appears without a reload
   in every open copy of the page whose view includes it:
   "Everyone", and the poster's own "Mine".
