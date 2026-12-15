@@ -3,18 +3,6 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
-## 2026-12-15: The build agent's PRs always finish their issue
-
-The `factory` skill drops its note that a Spec-only PR stays
-`Refs #<issue>`. With the core change of the same date (a Spec merges
-only with the code it describes), a build agent's PR always ends with
-`Fixes #<issue>` once it's built.
-
-- **Why:** a Spec-only PR no longer specifies unbuilt features (issue
-  #83), so a build agent never opens one to leave an issue half done.
-- **Touches:** `.claude/skills/factory/SKILL.md` ("Continue", step 5).
-- **Needs from you:** nothing.
-
 ## 2026-12-14: Agents name themselves by their job, and link their session
 
 The agents stop calling themselves "the factory" once they're running.

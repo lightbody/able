@@ -20,27 +20,6 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
-## 2026-12-15: A Spec merges only with the code it describes
-
-A Spec-only pull request now only records what existing code already
-does, with a test citing each criterion (or a "checked by hand"
-reason). It's no longer a way to pin down a feature before building
-it. To settle a feature's requirements first, open a draft PR with its
-Spec, then add the Plan and the code once the Spec is agreed, and merge
-them together. A draft whose build is parked stays a draft.
-
-- **Why:** a Spec merged ahead of its code put a Spec on `main` that the
-  code didn't match, and since the Spec wins when they disagree, `main`
-  said its own code was wrong. Such a PR also couldn't pass the
-  "Every criterion has a test" check, which stays as strict as it was
-  (issue #83).
-- **Touches:** the `spec-writing` skill ("Which one a PR needs" and
-  "The flow", step 1), `AGENTS.md` ("Issues"), the `issues` and
-  `review` skills, and `.github/pull_request_template.md`, which no
-  longer give a Spec-only PR as the example of `Refs #n`.
-- **Needs from you:** nothing. If a Spec on your `main` describes a
-  feature that isn't built yet, move it to a draft PR that builds it.
-
 ## 2026-12-14: "Pull latest Able" strips files with the app's own stripper
 
 The marker stripper is now a core file, `.claude/skills/able/strip.mjs`,
