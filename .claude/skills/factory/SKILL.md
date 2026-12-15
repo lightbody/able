@@ -191,7 +191,6 @@ or a new run found your draft PR from **Start**.
    `Refs #<issue>` to `Fixes #<issue>` (so merging closes the issue),
    and mark the PR ready, as `spec-writing` says: it's the build agent's
    own PR, so that's yours to do. That starts Review.
-   A Spec-only PR stays `Refs #<issue>`: the issue isn't done.
 6. Release the claim.
 
 ## Review

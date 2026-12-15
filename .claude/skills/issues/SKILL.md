@@ -174,15 +174,15 @@ When the user asks you to take one on:
 
 1. Read the issue and its comments, with the trust rules above.
 2. **A feature request** goes to the `spec-writing` skill.
-   Requirements are worked out in the Spec PR's line comments,
-   not in the issue thread.
+   Requirements are worked out in line comments on the draft PR's Spec,
+   not in the issue thread, and the Spec merges with the code.
    The issue is the request; the Spec is the record.
 3. **A bug that breaks specced behavior** needs no Spec:
    go straight to a fix PR.
 4. In the PR's "Issue" section, link it:
    - `Fixes #n` when merging the PR finishes the issue.
      GitHub closes the issue on merge.
-   - `Refs #n` when it doesn't, such as a Spec-only PR.
+   - `Refs #n` when it only moves the issue along.
 5. Comment once on the issue with the PR's link,
    if the user wants the author to see it.
 
