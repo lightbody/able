@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { blockProblems, isText, leftoverMarkers, loadModules, parseModules, root, strip, trackedFiles } from "./lib.mjs";
-import { render } from "../.claude/skills/able/strip.mjs";
+import { rename, render } from "../.claude/skills/able/strip.mjs";
 
 const keep = (...names) => new Set(names);
 const lines = (...l) => l.join("\n");
@@ -115,6 +115,20 @@ test("--at reads the file at an Able commit; --name and --handle rename", () => 
   const renamed = render("AGENTS.md", { able: root, modules, keep: keep(), at: head, name: "Todoable", handle: "todoable" }).text;
   assert.match(renamed, /^# Todoable$/m);
   assert.doesNotMatch(renamed, /My App|myapp/);
+});
+
+test("the handle is renamed only as a whole word", () => {
+  const placeholder = { name: "My App", handle: "myapp" };
+  const app = { name: "Todo", handle: "todo" };
+  assert.equal(rename("myapp myapps @myapp/shared myapp-ci xmyapp", placeholder, app), "todo myapps @todo/shared todo-ci xmyapp");
+  // The handle isn't matched inside the name just put in.
+  assert.equal(rename("# My App", placeholder, { name: "Not myapp", handle: "x" }), "# Not myapp");
+});
+
+test("names with $ in them go in exactly as given", () => {
+  const placeholder = { name: "My App", handle: "myapp" };
+  const app = { name: "Cash $& $$ $` $'", handle: "cash$$" };
+  assert.equal(rename("My App (myapp)", placeholder, app), "Cash $& $$ $` $' (cash$$)");
 });
 
 test("the app's copy reads Able from --able, and needs it", () => {

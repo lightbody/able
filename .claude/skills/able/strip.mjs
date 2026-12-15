@@ -16,9 +16,9 @@
 // <file> is a path relative to the clone's root, since which Modules own a
 // file depends on where it is. --at reads it as it was at that Able commit;
 // which Modules own a file still comes from the clone's checked-out
-// manifests. --name and --handle replace Able's placeholders, which it
-// reads from the clone: the title of AGENTS.md, and APP_HANDLE in
-// .github/deploy.env.
+// manifests. --name and --handle replace Able's placeholders (the handle
+// only as a whole word), which it reads from the clone: the title of
+// AGENTS.md, and APP_HANDLE in .github/deploy.env.
 //
 // The file goes to stdout, exactly. Nothing in the clone changes.
 // Exit codes: 0 done (a warning on stderr for a line that still looks like a
@@ -218,6 +218,18 @@ export function placeholdersOf(able) {
 }
 
 /**
+ * Replaces Able's placeholder name and handle with the app's, in one pass,
+ * so neither replacement is matched inside text the other put in. The
+ * handle is replaced only as a whole word, and the app's names go in
+ * exactly as given (a function replacement, so `$` is never a pattern).
+ */
+export function rename(text, placeholder, app) {
+  const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`${escape(placeholder.name)}|\\b${escape(placeholder.handle)}\\b`, "g");
+  return text.replace(pattern, (match) => (match === placeholder.name ? app.name : app.handle));
+}
+
+/**
  * One file as an app gets it: { text, warnings }. `able` is the root of a
  * clone of Able. Throws a StripError, whose code is the exit code, when it
  * can't.
@@ -245,8 +257,7 @@ export function render(file, { able, modules = loadModules(able), keep, at, name
   let out = strip(text, keep);
   const warnings = leftoverMarkers(out).map((n) => `${file}: line ${n} of the output still looks like a marker`);
   if (name !== undefined) {
-    const placeholder = placeholdersOf(able);
-    out = out.replaceAll(placeholder.name, name).replaceAll(placeholder.handle, handle);
+    out = rename(out, placeholdersOf(able), { name, handle });
   }
   return { text: out, warnings };
 }
