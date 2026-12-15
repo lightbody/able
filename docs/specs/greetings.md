@@ -22,17 +22,24 @@ and a list that updates live from Postgres.
   (one is added if it's missing).
 - **GREET-4** Each greeting records the user who posted it.
 - **GREET-5** Only a signed-in user can read the feed.
-- **GREET-6** Every signed-in user sees the same feed, oldest first.
-- **GREET-7** A new greeting appears in every open copy of the page
-  without a reload.
+- **GREET-6** The "Everyone" view is the same for every signed-in user,
+  oldest first.
+- **GREET-7** A new greeting appears without a reload
+  in every open copy of the page whose view includes it:
+  "Everyone", and the poster's own "Mine".
   Live updates need a real Neon branch, so a browser test checks this
   on each Preview.
+- **GREET-8** A signed-in user can switch the feed between everyone's
+  greetings ("Everyone", the default) and only their own ("Mine"),
+  oldest first either way.
+- **GREET-9** "Mine" shows only greetings the user posted.
+  Whose they are comes from the user's sign-in, never from the request.
 
 ## Out of scope
 
 - Editing or deleting greetings.
 - Showing who posted each one.
-- A feed per user or per group.
+- A feed per group.
 
 ## Open questions
 

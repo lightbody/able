@@ -20,6 +20,21 @@ body {
 }
 
 /* able:begin postgres */
+.feed-switch {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.feed-switch button {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+.feed-switch button[aria-pressed="true"] {
+  font-weight: 600;
+}
+
 .greeting-form {
   display: flex;
   gap: 0.5rem;

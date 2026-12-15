@@ -201,7 +201,7 @@ Browser tests, from the repo root:
   `node .github/scripts/e2e-check.mjs` -- before pushing a test change.
 
 <!-- able:begin auth -->
-## Auth gates access, not rows yet
+## Who can see what
 
 Every route except `/health` requires a valid WorkOS bearer token
 (`authenticate()` in `backend/src/auth.ts`). A new route calls it first,
@@ -212,17 +212,26 @@ Live reads are authorized at *seal time*. `POST /live/:view` in
 `backend/src/routes/live.ts` looks the view up in a fixed `VIEWS` registry,
 builds that view's SQL from the authenticated userId, and seals it. The
 client only ever names a view, and can't change the sealed SQL or its
-parameters. Today no view is scoped *per user* -- every signed-in
-user sees the same shared `greetings` view.
+parameters. A view takes one of three shapes:
 
-Before any view needs to be scoped to one person or household, bind the
-userId into its query as a `$1` parameter. Never take it from the request.
-Prefer a join through a membership table: because the join is part of the
-live query, removing a member revokes their access immediately, rather than
-when their 60s sealed query next fails to renew. Live queries must be
-read-only, deterministic `SELECT`s (no `now()`, no `gen_random_uuid()`), on
-tables with a primary key. Add a test that decrypts the capability and
-asserts the SQL and params, like the existing `POST /live/:view` test.
+- **Shared:** rows every signed-in user may see, like `greetings`. Its
+  query ignores the userId.
+- **Mine:** rows one user owns. Build the view with `userView(sql)`, which
+  binds the userId as `$1` and refuses SQL with no `$1`:
+  `userView("SELECT … FROM items WHERE owner_id = $1 ORDER BY …")`.
+  `my-greetings` is the example. Never take a user id from the request.
+- **Ours:** rows a group shares (a household, a shared list). Keep
+  groups in the app's own tables, and join the view through a membership
+  table on `m.user_id = $1` inside the live query, so leaving a group
+  revokes access at once. Group ids looked up at seal time and passed in
+  as parameters would keep showing the group for up to 60s. Writes that
+  name a group check membership on the server: a view only guards reads.
+
+Live queries must be read-only, deterministic `SELECT`s (no `now()`, no
+`gen_random_uuid()`), on tables with a primary key. Index the column a
+scoped view filters on (`owner_id`, `memberships.user_id`). Add a test
+that decrypts the capability and asserts the SQL and params, like the
+`POST /live/:view` tests in `backend/test/postgres.test.ts`.
 
 <!-- able:end -->
 <!-- able:end -->
