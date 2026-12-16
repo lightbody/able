@@ -498,7 +498,10 @@ error, can't merge until it's fixed or the owner dismisses it.
   with why, and tell the user: only the owner dismisses an alert, from
   that comment or the Security tab.
 - **Never weaken a check to get green:** no `// codeql[...]` or
-  `lgtm` suppression comments, and no changes to CodeQL's setup.
+  `lgtm` suppression comments, and no changes to CodeQL's setup, unless
+  the user explicitly asks for it, and only after you've told them what
+  the alert guards against and what they'd stop seeing. Say in the PR
+  that they asked, and why.
 
 <!-- able:begin software-factory -->
 ## Background agents
