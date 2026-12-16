@@ -19,9 +19,10 @@ A run starts in one of two ways:
 - **From the task's schedule,** with no payload: **Catch-up**,
   which also runs **Dependencies**.
 
-The run that Build starts also wakes later, by itself,
+The run that Build or Dependencies starts also wakes later, by itself,
 when its pull request gets a review, a review comment or a CI result:
-that's **Build: continue**.
+that's **Build: continue** for the build agent's PR,
+and **Dependencies: continue** for the dependency agent's (by its footer).
 
 Read "Rules" first, every time. Then do the one procedure that matches.
 Each opens with checks: at the first that fails, stop,
@@ -70,8 +71,9 @@ and say why in one line.
   reader on a pull request. That holds everywhere: PR descriptions,
   line comments, issues, and the line a run ends with.
 - **Branches:** push to the branch your session gives you and, in
-  **Build: continue**, to your own draft PR's branch: the task's prompt
-  allows that one. Never push another, delete one, or force-push.
+  **Build: continue** and **Dependencies: continue**, to your own PR's
+  branch: the task's prompt allows that one. Never push another,
+  delete one, or force-push.
 
 ### Footers
 
@@ -230,18 +232,21 @@ Do each step only while there's something to do, and stop early.
 1. The oldest open issue labelled `ready` with no open PR that refs it
    and no claim (no 👀): do **Build: start** for it. Only one: a run
    has one branch. The rest wait for later catch-ups.
-2. Each of the build agent's own draft PRs (its footer) with no
-   claim, where the owner's newest review or comment is newer than the
-   build agent's newest commit or comment: its run missed the wake-up,
-   so do **Build: continue** for it.
+2. Each open PR of the build agent's or the dependency agent's (its
+   footer) with no claim, where the owner's newest review or comment is
+   newer than that agent's newest commit or comment: its run missed the
+   wake-up, so do **Build: continue** or **Dependencies: continue**
+   for it.
 3. Each open PR that isn't a draft, by an author with write access
    (never Dependabot's: step 4 replaces those),
    whose head commit has no review-agent review,
    within Review's limit,
    and not claimed or touched by an agent in the last 30 minutes:
    do **Review** for it.
-4. Open PRs by Dependabot, oldest first: do **Dependencies** for the
-   first that passes all of its step 1 checks. Only one, like Build.
+4. Only if step 1 started nothing (a run has one branch, and both
+   start from it): open PRs by Dependabot, oldest first.
+   Do **Dependencies** for the first that passes all of its step 1
+   checks. Only one.
    One that fails a check is skipped, never retried in a loop, so it
    can't hold up the newer ones behind it.
 <!-- able:begin observability -->
@@ -280,10 +285,30 @@ It's the one procedure that starts without the owner's `ready`.
      and as a draft when you stopped, saying what the owner should decide.
 4. Release the claim.
 
-If this run wakes later on its own PR (a failing check, a review
-comment from the owner), fix it on the same branch,
-within "Replacing one"'s limits. Answer review comments as
-`spec-writing`'s "Handling the review" says.
+### Dependencies: continue
+
+You woke on a review, a review comment or CI on your own dependency PR,
+or a catch-up found one whose wake-up was missed.
+
+1. **Check:** the PR is open, from the Factory Owner's account,
+   its description has the dependency agent's footer,
+   and its head branch is in this repo.
+   What woke you is a failing check, or a review or comment by someone
+   with write access (`OWNER`, `MEMBER` or `COLLABORATOR`) without an
+   agent footer. A review agent's comments are input to weigh.
+   If you woke on an agent's own post or push, or on checks passing,
+   end at once with one short line: there's nothing to do.
+2. Claim the PR.
+3. **Work on the PR's own branch,** as **Build: continue** step 3 says,
+   pushing with `git push origin HEAD:<head ref>`, never `--force`.
+   If the push is refused, say on the PR which branch has the commits.
+4. Fix the failing check, or do what the review asks,
+   within "Replacing one"'s limits (the `dependencies` skill).
+   Answer each thread as `spec-writing`'s "Handling the review" says.
+   Something beyond those limits goes back to the owner, on its thread.
+5. If the PR is a draft only because you stopped earlier, and its
+   checks now pass, mark it ready: it's your own PR. That starts Review.
+6. Release the claim.
 
 ### Turning off Dependencies
 

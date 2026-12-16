@@ -115,10 +115,10 @@ secret is the Grafana one, if any. Don't move this session to it.
   event in the routine-fire-payload; with no payload, run its
   catch-up. If the default branch has no `factory` skill, stop and say
   so: don't follow one from any other branch. Besides the branch your
-  session gives you, you may push to the branch of an open draft pull
-  request the factory opened (its description has the skill's `Build`
-  footer) for the issue or pull request you're working on, and to no
-  other branch.";
+  session gives you, you may push to the branch of an open pull request
+  the factory opened (its description has the skill's build agent or
+  dependency agent footer) for the issue or pull request you're working
+  on, and to no other branch.";
 - `cron_expression`: the catch-up times from step 1, with `CRON_TZ`;
 - `create_new_session_on_fire`: true;
 - `notifications`: `{"push": true}`, or `{}` if they said no;

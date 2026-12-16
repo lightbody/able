@@ -29,9 +29,16 @@ Catch-up's review step now skips Dependabot's pull requests.
   `.github/workflows/factory.yml`. Needs the core's
   `.github/dependabot.yml` and `dependencies` skill (2026-12-16 in
   `able/CHANGES.md`).
-- **Needs from you:** nothing. It's on by default and is the first run
-  that starts work without your `ready` label. To turn it off, add "Don't
-  replace Dependabot pull requests." to the task's prompt on claude.ai.
+- **Needs from you:** one edit to the task's prompt on claude.ai, so a
+  later run can push fixes to a dependency agent's pull request. Replace
+  "the branch of an open draft pull request the factory opened (its
+  description has the skill's `Build` footer)" with "the branch of an
+  open pull request the factory opened (its description has the skill's
+  build agent or dependency agent footer)". Without it, the run that
+  opened the pull request can still fix it, but a later one can only say
+  what it would change. Dependencies is on by default and is the first
+  run that starts work without your `ready` label. To turn it off, add
+  "Don't replace Dependabot pull requests." to the task's prompt.
 
 ## 2026-12-14: Agents name themselves by their job, and link their session
 
