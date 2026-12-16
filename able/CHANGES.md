@@ -32,16 +32,17 @@ and don't wait. Dependabot's pull requests get no Preview:
 `deploy-config.yml` skips deploys for runs Dependabot started, because
 GitHub gives them none of the repo's secrets. Browser tests skip with
 the Preview, and the builds and unit tests still run. To test one in a
-Preview, or to make the code changes a major version needs, Claude
-replaces it with its own pull request (`Replaces #n`) rather than
-pushing to Dependabot's branch.
+Preview, or to make the code changes a major version needs, a new
+`dependencies` skill has Claude recommend replacing it with its own pull
+request (`Replaces #n`), explaining why, rather than pushing to
+Dependabot's branch.
 
 - **Why:** dependencies with known vulnerabilities, and malicious
   releases, are the cheapest attacks on a web app. Turning these on for
   Able itself found 68 known vulnerabilities in its dependencies.
   Every app wants this.
 - **Touches:** `.github/dependabot.yml` (new), its Docker part only with
-  `backend`; `.github/workflows/deploy-config.yml`; `AGENTS.md`
+  `backend`; `.claude/skills/dependencies/` (new); `.github/workflows/deploy-config.yml`; `AGENTS.md`
   ("Dependency updates", new) and `README.md` ("Dependency updates",
   new). Expect a burst of Dependabot pull requests once it merges: the
   majors among them may need code changes (fastify 5 does).

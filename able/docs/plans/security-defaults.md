@@ -61,6 +61,9 @@ Turning the settings on produced six Dependabot security PRs (#86–#91):
   Browser tests skip with them,
   and a skipped check counts as passed for the ruleset.
   The builds, unit tests and type-checks still run.
+  A new core `dependencies` skill: asked to work on a Dependabot PR,
+  an agent recommends replacing it, explains why, and doesn't refuse.
+  The background agents' Dependencies procedure follows the same skill.
   To test one in a Preview, an agent replaces it with its own PR
   (`Replaces #n`, and a "Replaced by" comment on Dependabot's).
   Nobody pushes to Dependabot's branch: people work through agents,

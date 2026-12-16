@@ -5,7 +5,8 @@ says how to write an entry.
 
 ## 2026-12-16: A dependency agent replaces Dependabot's pull requests
 
-Catch-up gains a procedure, **Dependencies** (in the `factory` skill).
+Catch-up gains a procedure, **Dependencies** (in the `factory` skill),
+which follows the core's new `dependencies` skill.
 Each scheduled run takes the oldest open Dependabot pull request, makes
 the same update on its own branch, fixes the code the update breaks
 (within the upgrade, never changing how a feature behaves), and opens a
@@ -26,7 +27,8 @@ Catch-up's review step now skips Dependabot's pull requests.
   agents" sections of `AGENTS.md` and `README.md`, the footer list in
   `.claude/skills/spec-writing/SKILL.md`, and a comment in
   `.github/workflows/factory.yml`. Needs the core's
-  `.github/dependabot.yml` (2026-12-16 in `able/CHANGES.md`).
+  `.github/dependabot.yml` and `dependencies` skill (2026-12-16 in
+  `able/CHANGES.md`).
 - **Needs from you:** nothing. It's on by default and is the first run
   that starts work without your `ready` label. To turn it off, add "Don't
   replace Dependabot pull requests." to the task's prompt on claude.ai.
