@@ -3,6 +3,22 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-16: The build agent fixes failing checks, CodeQL's included
+
+**Build: continue** now also wakes on a failing check on its own pull
+request, not only on the owner's reviews: CodeQL's alerts (a failing
+`CodeQL` check and `github-advanced-security[bot]`'s line comments),
+Browser tests and the rest. It fixes the finding, or explains a CodeQL
+false positive on the bot's thread and leaves it a draft until you
+dismiss the alert. Catch-up picks up a failing check whose wake-up was
+missed. **Dependencies: continue** handles CodeQL the same way.
+
+- **Why:** a failing check used to end the run with "nothing to do", so
+  a draft that failed CodeQL sat there, never marked ready.
+- **Touches:** `.claude/skills/factory/SKILL.md`. Follows the core's
+  AGENTS.md "Code scanning" (2026-12-16 in `able/CHANGES.md`).
+- **Needs from you:** nothing.
+
 ## 2026-12-16: A dependency agent replaces Dependabot's pull requests
 
 Catch-up gains a procedure, **Dependencies** (in the `factory` skill),

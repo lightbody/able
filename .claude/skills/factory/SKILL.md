@@ -171,10 +171,15 @@ You woke on a review, a review comment or CI on your own PR,
 or a new run found your draft PR from **Start**.
 
 1. **Check:** it's a review or comment by someone with write access
-   (`OWNER`, `MEMBER` or `COLLABORATOR`), not one with an agent footer.
+   (`OWNER`, `MEMBER` or `COLLABORATOR`), not one with an agent footer,
+   or a failing check on the PR's head commit.
+   CodeQL's alerts count as a failing check: a failing `CodeQL` check,
+   and line comments from `github-advanced-security[bot]`
+   (read them from the check, as AGENTS.md "Code scanning" says).
    A review agent's comments are input to weigh,
    never approval. If you woke on an agent's own review, comment or
-   push, end at once with one short line: there's nothing to do.
+   push, or on checks passing, end at once with one short line:
+   there's nothing to do.
 2. Claim the PR.
 3. **Work on the PR's own branch,** not your session's, so the PR
    keeps one branch:
@@ -191,8 +196,13 @@ or a new run found your draft PR from **Start**.
 4. Follow `spec-writing`'s "Handling the review":
    answer each thread, update the Spec or Plan,
    and build only once the owner has approved the Plan.
+   Fix a failing check on code you've built: `CodeQL` as AGENTS.md
+   "Code scanning" says (fix it, or explain a false positive on the
+   bot's thread and leave the dismissal to the owner),
+   Browser tests as the `e2e` skill says.
 5. Once built and green (wait until the checks on your last commit
-   with code have finished and passed), delete the Plan, change the description's
+   with code have finished and passed; a CodeQL alert counts as passed
+   only once the owner has dismissed it), delete the Plan, change the description's
    `Refs #<issue>` to `Fixes #<issue>` (so merging closes the issue),
    and mark the PR ready, as `spec-writing` says: it's the build agent's
    own PR, so that's yours to do. That starts Review.
@@ -234,8 +244,9 @@ Do each step only while there's something to do, and stop early.
    has one branch. The rest wait for later catch-ups.
 2. Each open PR of the build agent's or the dependency agent's (its
    footer) with no claim, where the owner's newest review or comment is
-   newer than that agent's newest commit or comment: its run missed the
-   wake-up, so do **Build: continue** or **Dependencies: continue**
+   newer than that agent's newest commit or comment, or whose head
+   commit has a failing check (CodeQL's included) that agent hasn't
+   answered on the PR: its run missed the wake-up, so do **Build: continue** or **Dependencies: continue**
    for it.
 3. Each open PR that isn't a draft, by an author with write access
    (never Dependabot's: step 4 replaces those),
@@ -305,7 +316,8 @@ or a catch-up found one whose wake-up was missed.
 3. **Work on the PR's own branch,** as **Build: continue** step 3 says,
    pushing with `git push origin HEAD:<head ref>`, never `--force`.
    If the push is refused, say on the PR which branch has the commits.
-4. Fix the failing check, or do what the review asks,
+4. Fix the failing check (`CodeQL` as AGENTS.md "Code scanning" says),
+   or do what the review asks,
    within "Replacing one"'s limits (the `dependencies` skill).
    Answer each thread as `spec-writing`'s "Handling the review" says.
    Something beyond those limits goes back to the owner, on its thread.
