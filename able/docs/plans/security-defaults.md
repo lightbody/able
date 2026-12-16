@@ -61,8 +61,10 @@ Turning the settings on produced six Dependabot security PRs (#86–#91):
   Browser tests skip with them,
   and a skipped check counts as passed for the ruleset.
   The builds, unit tests and type-checks still run.
-  Pushing a commit to a Dependabot branch yourself gives it a Preview,
-  because the actor is then you.
+  To test one in a Preview, an agent replaces it with its own PR
+  (`Replaces #n`, and a "Replaced by" comment on Dependabot's).
+  Nobody pushes to Dependabot's branch: people work through agents,
+  and Dependabot would stop maintaining it.
   We rejected copying the CI Tokens into Dependabot secrets
   (doubles every rotation) and Renovate (a third-party app).
   An app with `software-factory` does better:

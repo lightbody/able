@@ -31,7 +31,10 @@ react-router-dom, vite and `@vitejs/*`) kept in one. A new version waits
 and don't wait. Dependabot's pull requests get no Preview:
 `deploy-config.yml` skips deploys for runs Dependabot started, because
 GitHub gives them none of the repo's secrets. Browser tests skip with
-the Preview, and the builds and unit tests still run.
+the Preview, and the builds and unit tests still run. To test one in a
+Preview, or to make the code changes a major version needs, Claude
+replaces it with its own pull request (`Replaces #n`) rather than
+pushing to Dependabot's branch.
 
 - **Why:** dependencies with known vulnerabilities, and malicious
   releases, are the cheapest attacks on a web app. Turning these on for

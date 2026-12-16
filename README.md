@@ -306,7 +306,9 @@ each kind of dependency (npm packages, GitHub Actions) with its minor and
 patch updates, one for each major, and security fixes as soon as GitHub
 knows of a vulnerability. A new version waits a week before it's
 proposed. They don't get a Preview: GitHub gives Dependabot's runs none
-of the repo's secrets. Push a commit to the branch to get one.
+of the repo's secrets. To test one in a Preview, or to fix the code a
+major version breaks, ask Claude to replace it with its own pull request.
+The background agents do that on their own. <!-- able:only software-factory -->
 GitHub's security alerts, malware alerts, CodeQL code scanning and
 secret scanning are repo settings, turned on during setup. They're under
 the repo's **Security** tab.
