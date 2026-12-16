@@ -96,6 +96,7 @@ body {
 .landing {
   display: flex;
   /* Leaves room for the "Built with Able" footer, when the app has it. */
+  box-sizing: border-box;
   min-height: calc(100vh - 7rem);
   align-items: center;
   justify-content: center;
