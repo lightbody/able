@@ -42,8 +42,9 @@ Dependabot's branch.
   Able itself found 68 known vulnerabilities in its dependencies.
   Every app wants this.
 - **Touches:** `.github/dependabot.yml` (new), its Docker part only with
-  `backend`; `.claude/skills/dependencies/` (new); `.github/workflows/deploy-config.yml`; `AGENTS.md`
-  ("Dependency updates", new) and `README.md` ("Dependency updates",
+  `backend`; `.claude/skills/dependencies/` (new); `.github/workflows/deploy-config.yml`;
+  `.claude/skills/review/` (CodeQL); `AGENTS.md`
+  ("Dependency updates" and "Code scanning", new) and `README.md` ("Dependency updates",
   new). Expect a burst of Dependabot pull requests once it merges: the
   majors among them may need code changes (fastify 5 does).
 - **Needs from you:** four settings on GitHub, in the repo's
@@ -56,6 +57,16 @@ Dependabot's branch.
 
   On a private repo, GitHub charges for CodeQL and secret scanning;
   skip those if they aren't offered.
+
+  If you turned CodeQL on, also make its results required, so a pull
+  request that adds a serious security alert can't merge: **Settings →
+  Rules → Rulesets → New branch ruleset**, named "CodeQL must pass",
+  **Enforcement: Active**, targeting the default branch, with **Require
+  code scanning results**, tool `CodeQL`, **Alerts: Errors** and
+  **Security alerts: High or higher**. (Only with CodeQL on: otherwise
+  it blocks every merge.) AGENTS.md's new "Code scanning" section says
+  what Claude does with a finding, and the `review` skill now checks
+  CodeQL's results.
 
 ## 2026-12-14: "Pull latest Able" strips files with the app's own stripper
 

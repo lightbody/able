@@ -314,6 +314,11 @@ GitHub's security alerts, malware alerts, CodeQL code scanning and
 secret scanning are repo settings, turned on during setup. They're under
 the repo's **Security** tab.
 
+CodeQL checks every pull request for security bugs. Where a ruleset
+makes it required, a PR that adds a serious alert can't merge until
+Claude fixes it, or you dismiss it from the alert's comment on the PR
+when it's a false positive.
+
 ## Deploy setup
 
 All non-secret deploy config lives in `.github/deploy.env`: the Cloudflare

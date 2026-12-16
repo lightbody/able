@@ -33,6 +33,11 @@ The background review agent follows it too. <!-- able:only software-factory -->
    rather than repeating its work here.
 3. **This app's rules,** below. Check only the sections
    the PR's files touch, but read each of those whole.
+4. **CodeQL.** Read the `CodeQL` check's annotations
+   (AGENTS.md, "Code scanning"). Each alert the PR adds is a finding,
+   unless its thread already explains why it's a false positive
+   and you agree. Also a finding: a suppression comment
+   (`// codeql[...]`, `lgtm`) or a change to CodeQL's setup.
 
 ## Where the rules come from
 

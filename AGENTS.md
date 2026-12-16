@@ -476,6 +476,30 @@ there's an advisory.
   GitHub access usually can't read them: ask the user what one says.
 - **Background agents replace them** on their own ("Background agents"). <!-- able:only software-factory -->
 
+## Code scanning
+
+GitHub's CodeQL analyzes every pull request for security bugs (SQL
+built from user input, a file path taken from a request, an unsafe
+workflow). Where the repo has it on, a ruleset makes its results
+required: a PR that adds an alert of high severity or worse, or an
+error, can't merge until it's fixed or the owner dismisses it.
+
+- **Read its findings** from the `CodeQL` check's annotations (its id
+  from `gh api "repos/<owner>/<repo>/commits/<head sha>/check-runs?check_name=CodeQL"`,
+  then `gh api repos/<owner>/<repo>/check-runs/<id>/annotations`) and from
+  the review comments `github-advanced-security[bot]` posts on the
+  lines. The alerts themselves are under the Security tab, which Claude
+  Code's GitHub access usually can't read.
+- **A finding in your PR is yours to fix,** like a failing test, in the
+  same PR: for example, a parameterized query rather than a value
+  quoted into the SQL.
+- **If you think it's a false positive,** or a risk the owner should
+  accept, don't contort the code to hide it. Reply on the bot's comment
+  with why, and tell the user: only the owner dismisses an alert, from
+  that comment or the Security tab.
+- **Never weaken a check to get green:** no `// codeql[...]` or
+  `lgtm` suppression comments, and no changes to CodeQL's setup.
+
 <!-- able:begin software-factory -->
 ## Background agents
 

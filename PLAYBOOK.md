@@ -828,6 +828,42 @@ as above, **Enforcement: Active**, targeting the default branch, with
 that changes only `docs/`, or whose deploys skip themselves, skips the
 check, and a skipped check counts as passing.
 
+**CodeQL.** If the user turned CodeQL on in step 3, make its results
+required too, in a second ruleset, so a PR that adds a serious security
+alert can't merge. Only if it's on: a ruleset that requires a tool the
+repo doesn't run blocks every merge. Check the PR has a `CodeQL` check
+first.
+
+```bash
+gh api repos/<owner>/<repo>/rulesets --input - <<'JSON'
+{
+  "name": "CodeQL must pass",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "rules": [
+    {
+      "type": "code_scanning",
+      "parameters": {
+        "code_scanning_tools": [
+          { "tool": "CodeQL", "security_alerts_threshold": "high_or_higher", "alerts_threshold": "errors" }
+        ]
+      }
+    }
+  ]
+}
+JSON
+```
+
+Check it the same way, with the same fallbacks: if it's refused, give
+the user the steps, **Settings → Rules → Rulesets → New branch
+ruleset**, named as above, **Enforcement: Active**, targeting the
+default branch, with **Require code scanning results**, tool `CodeQL`,
+**Alerts: Errors** and **Security alerts: High or higher**. It blocks
+only alerts a PR adds, not ones already on `main`, and Dependabot's PRs
+are exempt. AGENTS.md, "Code scanning", says what Claude does with a
+finding.
+
 Then close the PR, and check the Preview is torn down (within a minute or
 so).
 
