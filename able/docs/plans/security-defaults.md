@@ -1,6 +1,6 @@
 # Plan: Core security defaults
 
-Status: draft, awaiting approval
+Status: approved
 Spec: none (Able's own work gets a Plan only)
 Issue: #47
 
@@ -156,10 +156,10 @@ An update can wait until the next scheduled run.
 - **Catch-up's Review step skips Dependabot PRs.**
   Today it would review any open PR without a review-agent review.
   A Dependabot PR is replaced, not reviewed.
-- **It starts without `ready`.**
+- **It starts without `ready`, on by default.**
   This is the first run that starts work without the owner's label.
   It's limited to Dependabot PRs, and a person still merges.
-  It's on by default, and `SETUP.md` says how to turn it off
+  `SETUP.md` says how to turn it off
   (a line in the task's prompt).
 - **Footer:** "Separate dependency agent", added to the footers
   and the naming rule.
@@ -219,7 +219,4 @@ An update can wait until the next scheduled run.
 
 ## Open questions
 
-1. Should Dependencies be on by default in apps with `software-factory`,
-   starting work without the owner's `ready`?
-   Recommended: on, with a way to turn it off.
-   Other option: off until the owner turns it on.
+None.
