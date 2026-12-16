@@ -5,7 +5,7 @@ says how to write an entry.
 
 ## 2026-12-16: The sign-in page leaves room for the "Built with Able" link
 
-`.landing` in `frontend/src/App.css` is now 6rem shorter than the
+`.landing` in `frontend/src/App.css` is now 7rem shorter than the
 window, so the "Built with Able" link (see `able/CHANGES.md`, same date)
 shows below the sign-in card without scrolling.
 
