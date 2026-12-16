@@ -501,6 +501,27 @@ made. The issue forms apply them, so they need to exist first. If the
 session can't reach GitHub's REST API, say so and
 go on: the skill creates them later, the first time it needs one.
 
+Then the security settings. A Claude Code cloud session can't change a
+repo's settings (its GitHub proxy refuses, even for an admin), so give
+the user these steps, in **Settings → Advanced Security** on GitHub
+(called "Code security" on some accounts):
+
+1. **Dependabot alerts:** Enable. Then **Malware alerts**, under it:
+   Enable.
+2. **Dependabot security updates:** Enable. (Grouping them is set in
+   `.github/dependabot.yml`, so leave "Grouped security updates" as it
+   is.)
+3. **Secret Protection:** Enable. Then **Push protection**, under it:
+   Enable.
+4. **CodeQL analysis:** Set up → Default → Enable CodeQL.
+
+Leave "Dependabot version updates" alone: `.github/dependabot.yml`
+turns those on. On a private repo, GitHub charges for CodeQL and secret
+scanning (its Code Security and Secret Protection products): if they
+aren't offered, tell the user what they'd get and that they can add them
+later, and go on. Wait for the user to say they're done (or skipped
+some) before step 4: you can't read these settings back to check.
+
 ## Step 4: Claude Code Tokens
 
 First call `get_environment`. Its `network_secrets` lists the hosts that

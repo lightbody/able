@@ -281,7 +281,13 @@ by hand, and for which files, so the review looks at them closely.
    date, even if some changes were skipped, and update Deferred.
 3. Open a pull request. In its description, list each change taken (with
    the sensitive places flagged), each one skipped and why, and anything
-   the user still has to do.
+   the user still has to do. Steps in a dashboard (a change's "Needs from
+   you": a repo setting on GitHub, a service's console) go in as a
+   checklist, one box per step, and in chat too, as numbered steps with
+   where to click. Many can't be done or read back from a Claude Code
+   cloud session (GitHub's repo settings can't), so ask the user whether
+   they're done, and tick the boxes they confirm. The pull isn't done
+   until they have, or have said to leave some.
 4. Check the Preview, then tell the user the PR is ready for them to
    review and merge. Don't merge it yourself. Review happens in the PR:
    put any question about a change as a line comment on it, as the

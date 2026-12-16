@@ -3,6 +3,31 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-16: A dependency agent replaces Dependabot's pull requests
+
+Catch-up gains a procedure, **Dependencies** (in the `factory` skill).
+Each scheduled run takes the oldest open Dependabot pull request, makes
+the same update on its own branch, fixes the code the update breaks
+(within the upgrade, never changing how a feature behaves), and opens a
+pull request that says `Replaces #<n>`, signed "Separate dependency
+agent". It reads only the Dependabot PR's diff and commits, never its
+description, which quotes the package publisher's release notes.
+Dependabot closes its own pull request once the replacement merges.
+Catch-up's review step now skips Dependabot's pull requests.
+
+- **Why:** Dependabot's pull requests get none of the repo's secrets, so
+  no Preview and no Browser tests, and a major update often needs code
+  changes. The replacement is the Factory Owner's, so it gets both, and
+  a review agent's review.
+- **Touches:** `.claude/skills/factory/SKILL.md`, the "Background
+  agents" sections of `AGENTS.md` and `README.md`, the footer list in
+  `.claude/skills/spec-writing/SKILL.md`, and a comment in
+  `.github/workflows/factory.yml`. Needs the core's
+  `.github/dependabot.yml` (2026-12-16 in `able/CHANGES.md`).
+- **Needs from you:** nothing. It's on by default and is the first run
+  that starts work without your `ready` label. To turn it off, add "Don't
+  replace Dependabot pull requests." to the task's prompt on claude.ai.
+
 ## 2026-12-14: Agents name themselves by their job, and link their session
 
 The agents stop calling themselves "the factory" once they're running.

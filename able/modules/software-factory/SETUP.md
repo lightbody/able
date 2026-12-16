@@ -210,7 +210,9 @@ On a live app it may not be quiet: catch-up reviews every open pull
 request that isn't a draft and has no review-agent review yet,
 collaborators' included, under the Factory Owner's name. Tell the user
 before they tap it, so they can mark as draft any they don't want
-reviewed.
+reviewed. It also replaces the oldest open Dependabot pull request, if
+there is one, with a separate dependency agent's (the `factory` skill,
+"Dependencies"), one per run.
 
 ## Step 10: Check a Preview
 

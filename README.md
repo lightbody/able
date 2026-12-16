@@ -273,6 +273,9 @@ Trigger":
   review from a separate review agent, at most three until it's marked
   ready again.
 - On the task's schedule, a catch-up handles anything an event missed.
+  It also replaces a Dependabot pull request with a separate dependency
+  agent's, which gets a Preview and fixes any code the update breaks.
+  To turn that off, see "Turning off Dependencies" in the `factory` skill.
 <!-- able:begin observability -->
   It also checks Production's telemetry, and files new bugs as
   `from-telemetry` issues.
@@ -295,6 +298,18 @@ ends. To hold the agents off an issue or pull request, add a 👀 yourself; to s
 altogether, turn the task off on claude.ai. To change when catch-up
 runs, edit the task's schedule there, in a web browser.
 <!-- able:end -->
+
+## Dependency updates
+
+Dependabot opens pull requests to update dependencies: one a week for
+each kind of dependency (npm packages, GitHub Actions) with its minor and
+patch updates, one for each major, and security fixes as soon as GitHub
+knows of a vulnerability. A new version waits a week before it's
+proposed. They don't get a Preview: GitHub gives Dependabot's runs none
+of the repo's secrets. Push a commit to the branch to get one.
+GitHub's security alerts, malware alerts, CodeQL code scanning and
+secret scanning are repo settings, turned on during setup. They're under
+the repo's **Security** tab.
 
 ## Deploy setup
 

@@ -20,6 +20,39 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-16: Security defaults: Dependabot, CodeQL and secret scanning
+
+A new file, `.github/dependabot.yml`, turns on Dependabot version
+updates: weekly, grouped into one pull request per kind of dependency
+for minor and patch updates, one per major version, with packages that
+must move together (fastify and `@fastify/*`, react-router and
+react-router-dom, vite and `@vitejs/*`) kept in one. A new version waits
+7 days before it's proposed. Security updates are grouped the same way
+and don't wait. Dependabot's pull requests get no Preview:
+`deploy-config.yml` skips deploys for runs Dependabot started, because
+GitHub gives them none of the repo's secrets. Browser tests skip with
+the Preview, and the builds and unit tests still run.
+
+- **Why:** dependencies with known vulnerabilities, and malicious
+  releases, are the cheapest attacks on a web app. Turning these on for
+  Able itself found 68 known vulnerabilities in its dependencies.
+  Every app wants this.
+- **Touches:** `.github/dependabot.yml` (new), its Docker part only with
+  `backend`; `.github/workflows/deploy-config.yml`; `AGENTS.md`
+  ("Dependency updates", new) and `README.md` ("Dependency updates",
+  new). Expect a burst of Dependabot pull requests once it merges: the
+  majors among them may need code changes (fastify 5 does).
+- **Needs from you:** four settings on GitHub, in the repo's
+  **Settings → Advanced Security** (Claude can't change them from a
+  cloud session):
+  1. **Dependabot alerts:** Enable, then **Malware alerts:** Enable.
+  2. **Dependabot security updates:** Enable.
+  3. **Secret Protection:** Enable, then **Push protection:** Enable.
+  4. **CodeQL analysis:** Set up → Default → Enable CodeQL.
+
+  On a private repo, GitHub charges for CodeQL and secret scanning;
+  skip those if they aren't offered.
+
 ## 2026-12-14: "Pull latest Able" strips files with the app's own stripper
 
 The marker stripper is now a core file, `.claude/skills/able/strip.mjs`,
