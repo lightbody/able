@@ -16,7 +16,8 @@ only the Dependabot PR's diff and commits, never its description, which
 quotes the package publisher's release notes. Dependabot closes its own
 pull request once the replacement merges. Closing the replacement
 without merging it tells the agent to leave that Dependabot pull request
-to you: no run replaces one twice.
+to you. When Dependabot supersedes a pull request with a newer version,
+the agent updates its open replacement rather than opening a second.
 Catch-up's review step now skips Dependabot's pull requests.
 
 - **Why:** Dependabot's pull requests get none of the repo's secrets, so

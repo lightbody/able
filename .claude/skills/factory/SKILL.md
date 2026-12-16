@@ -270,10 +270,13 @@ It's the one procedure that starts without the owner's `ready`.
      signature (`.../pulls/<n>/commits`: `author.login` and
      `commit.verification.verified`): if anyone else pushed to it,
      someone is working on it, so leave it;
-   - the `dependencies` skill's "Replacing one", step 1, passes:
-     it's Dependabot's, and not already replaced
-     (whatever state the replacement is in:
-     closed without merging means the owner declined it).
+   - the `dependencies` skill's "Replacing one", steps 1 and 2, find
+     it's Dependabot's and not handled already (declined, or covered
+     by a replacement at these versions or newer).
+     If they say to refresh an open replacement, do that instead of
+     opening a new PR, but only for one of your own (the dependency
+     agent's footer), on its branch as **Dependencies: continue** step 3
+     says. Someone else's is theirs: leave it.
 2. Claim the Dependabot PR.
 3. Do the rest of "Replacing one", on the branch your session gives
    you, with these differences:

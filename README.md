@@ -302,10 +302,11 @@ runs, edit the task's schedule there, in a web browser.
 ## Dependency updates
 
 Dependabot opens pull requests to update dependencies: one a week for
-each kind of dependency (npm packages, GitHub Actions) with its minor and
-patch updates, one for each major, and security fixes as soon as GitHub
+each kind of dependency (npm packages and GitHub Actions) with its
+minor and patch updates, one for each major, and security fixes as soon as GitHub
 knows of a vulnerability. A new version waits a week before it's
-proposed. They don't get a Preview: GitHub gives Dependabot's runs none
+proposed. The backend's Docker base image gets the same weekly check. <!-- able:only backend -->
+They don't get a Preview: GitHub gives Dependabot's runs none
 of the repo's secrets. To test one in a Preview, or to fix the code a
 major version breaks, ask Claude to replace it with its own pull request.
 The background agents do that on their own. <!-- able:only software-factory -->
