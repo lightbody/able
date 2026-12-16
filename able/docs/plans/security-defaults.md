@@ -35,7 +35,8 @@ Turning the settings on produced six Dependabot security PRs (#86–#91):
   - `github-actions`.
   - `docker` for `backend/Dockerfile`, marked `# able:only backend`.
 - **Weekly, grouped:**
-  - One PR per ecosystem for all minor and patch updates.
+  - One PR per ecosystem for all minor and patch updates,
+    production and dev dependencies together.
   - Majors come one PR each, so a breaking change is reviewed alone.
 - **Packages that must move together share a group in every update type:**
   - `fastify` with `@fastify/*`
@@ -64,12 +65,12 @@ Turning the settings on produced six Dependabot security PRs (#86–#91):
   because the actor is then you.
   We rejected copying the CI Tokens into Dependabot secrets
   (doubles every rotation) and Renovate (a third-party app).
-  A later `software-factory` PR can replace Dependabot's PRs with ones
-  a background agent opens, fixes and gets a real Preview for
-  (see "Not in this PR").
-- **Repo settings are a playbook step, done by the user.**
+  An app with `software-factory` does better:
+  a background agent replaces each Dependabot PR with its own
+  (see "Background agents take over Dependabot's PRs").
+- **Repo settings are steps the user does, for new apps and existing ones.**
   A Claude Code cloud session's GitHub proxy refuses every write to repo
-  settings, admin or not, so step 3 lists the clicks, in
+  settings, admin or not, so the user makes the clicks, in
   Settings → Advanced Security:
   - Dependabot alerts, then Malware alerts.
   - Dependabot security updates.
@@ -80,6 +81,17 @@ Turning the settings on produced six Dependabot security PRs (#86–#91):
   (Code Security, Secret Protection).
   If they aren't offered, the step says so and goes on,
   as the rulesets step does.
+  - **New apps:** PLAYBOOK.md step 3 gives the clicks,
+    and waits for the user to say they're done before step 4.
+  - **Apps that pull latest Able:** the `able/CHANGES.md` entry lists
+    the clicks under "Needs from you".
+    The `able` skill gets a general rule for any entry with dashboard
+    steps, this one included.
+    It gives the clicks in chat when the user takes the change.
+    It puts them in the PR description as a checklist.
+    Before calling the pull done, it asks whether they're done.
+    The skill can't read these settings from a cloud session,
+    so the user's word is the check.
 - **CodeQL's default setup, not a workflow file.**
   There's nothing in the repo to maintain, and it can't break CI.
 - **No `npm audit` job.**
@@ -96,12 +108,74 @@ Turning the settings on produced six Dependabot security PRs (#86–#91):
   Its fire token is an Actions secret too,
   so it couldn't fire for Dependabot anyway.
 
+## Background agents take over Dependabot's PRs
+
+For apps with `software-factory`, in this PR.
+A new procedure in the `factory` skill, **Dependencies**,
+run only from **Catch-up**, on the task's schedule.
+No fire from `factory.yml`:
+Dependabot-triggered runs can't see `FACTORY_FIRE_TOKEN`.
+An update can wait until the next scheduled run.
+
+- **Which PRs:** open ones whose author is `dependabot[bot]`
+  (checked with `gh api`: login and type `Bot`).
+  They must have no open PR from an agent that says `Replaces #<n>`,
+  and no claim.
+  One per run, oldest first, like Build: a run has one branch.
+- **What it reads:** only the Dependabot PR's diff.
+  That gives the manifests and lockfile: which packages, from and to.
+  Never its title, description or comments:
+  they carry the package's release notes, written by its publisher.
+- **What it does:**
+  1. Claims the Dependabot PR.
+  2. On its own branch from the default branch, makes the same update
+     with the package manager
+     (`npm install <pkg>@<version>` in the right workspace).
+     For Actions or the Dockerfile, it makes the same edit.
+  3. Runs the builds and tests CI runs.
+     If they break, it fixes the code.
+     That's the point: #87's fastify 5 needs `@fastify/cors` and the logger
+     setup changed.
+  4. Opens a PR that isn't a draft, with the PR template.
+     The description says `Replaces #<n>`
+     and lists what it had to change and why.
+  5. Releases the claim.
+- **Its PR gets what Dependabot's couldn't:**
+  - The Factory Owner's secrets, so a real Preview and Browser tests run.
+  - A review from a separate review agent, which `factory.yml` fires
+    because the author is the Factory Owner.
+- **When it can't get CI green with a contained fix** (a change to a
+  Spec'd behavior, or more than a dependency upgrade should need),
+  it opens the PR as a draft instead.
+  The description says what's left and why,
+  and the owner decides.
+- **Dependabot closes its own PR** once the replacement merges,
+  because the update is then already on the default branch.
+  The agent never closes it, so an abandoned replacement still leaves
+  Dependabot's PR open as the reminder.
+- **Catch-up's Review step skips Dependabot PRs.**
+  Today it would review any open PR without a review-agent review.
+  A Dependabot PR is replaced, not reviewed.
+- **It starts without `ready`.**
+  This is the first run that starts work without the owner's label.
+  It's limited to Dependabot PRs, and a person still merges.
+  It's on by default, and `SETUP.md` says how to turn it off
+  (a line in the task's prompt).
+- **Footer:** "Separate dependency agent", added to the footers
+  and the naming rule.
+
 ## Files
 
 - `.github/dependabot.yml` (new, core): the config above.
 - `.github/workflows/deploy-config.yml`: `configured=false` for Dependabot.
-- `.github/workflows/factory.yml`: the comment
-  (`software-factory`, so its `CHANGES.md` gets a line).
+- `.github/workflows/factory.yml`: the comment.
+- `.claude/skills/factory/SKILL.md`: the Dependencies procedure,
+  its Catch-up step, Review's skip, and the footer.
+- `able/modules/software-factory/MODULE.md` and `SETUP.md`:
+  what the agents do, and how to turn Dependencies off.
+- `able/modules/software-factory/CHANGES.md`: an entry.
+- `AGENTS.md`, "Background agents": a bullet for Dependencies,
+  marked `able:only software-factory`.
 - `.github/workflows/able.yml`: Change notes skips Dependabot PRs.
 - `PLAYBOOK.md`, step 3: the settings clicks, and what to say when a
   private repo can't have some.
@@ -111,6 +185,9 @@ Turning the settings on produced six Dependabot security PRs (#86–#91):
 - `README.md`: one line in the features list, if it has a fitting place.
 - `able/CHANGES.md`: an entry, so the `able` skill offers the file and
   the settings to existing apps ("Needs from you": the clicks).
+- `.claude/skills/able/SKILL.md`: dashboard steps from "Needs from you"
+  go in chat and as a checklist in the PR,
+  and the user confirms them before the pull is done.
 - `site/index.html`: mention it only if the page lists such defaults.
 
 ## Verification
@@ -127,6 +204,11 @@ Turning the settings on produced six Dependabot security PRs (#86–#91):
   so Able can't show the new Dependabot skip in `deploy-config.yml` working.
   The first real check is an app's first Dependabot PR:
   its "Check deploy config" notice should name Dependabot.
+- Dependencies can't run on Able, which has no background agents.
+  I'll check it by reading it against #87,
+  the case it exists for.
+  The first real run is in an app with `software-factory`,
+  after it pulls this change.
 
 ## Not in this PR
 
@@ -134,19 +216,10 @@ Turning the settings on produced six Dependabot security PRs (#86–#91):
   #86, #88 and #89 merge as they are.
   fastify 5 (#87), vite 6 (#91) and react-router 7 (#90) each get their
   own PR with the code changes they need, fastify first.
-- **A background agent for dependency updates** (`software-factory`).
-  A run takes each Dependabot PR's package and versions from its diff,
-  never from its description (release notes are untrusted text).
-  It opens the same update as the Factory Owner, fixes what breaks,
-  and gets a real Preview and a review.
-  Dependabot closes its own PR once the replacement merges.
-  Open questions there:
-  - Fire on the scheduled catch-up only, or also store
-    `FACTORY_FIRE_TOKEN` as a Dependabot secret.
-  - Whether a run that starts without the owner's `ready` is acceptable.
 
 ## Open questions
 
-1. Should the grouped minor/patch PR also cover dev dependencies,
-   or should those be a separate group?
-   Recommended: one group. Fewer PRs, and CI covers both.
+1. Should Dependencies be on by default in apps with `software-factory`,
+   starting work without the owner's `ready`?
+   Recommended: on, with a way to turn it off.
+   Other option: off until the owner turns it on.
