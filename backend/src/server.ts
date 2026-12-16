@@ -7,6 +7,7 @@ import { registerE2eRoutes } from "./routes/e2e.js"; // able:only auth
 import { registerGreetingRoutes } from "./routes/greetings.js"; // able:only postgres
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerHelloRoutes } from "./routes/hello.js";
+import { registerCodeqlDemoRoutes } from "./routes/codeql-demo.js"; // DO NOT MERGE
 import { registerLiveRoutes } from "./routes/live.js"; // able:only postgres
 import { registerMeRoutes } from "./routes/me.js"; // able:only auth
 
@@ -50,6 +51,7 @@ export function buildApp(
   app.setErrorHandler(errorHandler);
 
   registerHealthRoutes(app);
+  registerCodeqlDemoRoutes(app); // DO NOT MERGE
   registerHelloRoutes(
     app,
     ctx, // able:only auth
