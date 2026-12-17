@@ -289,7 +289,8 @@ It's the one procedure that starts without the owner's `ready`.
      it's Dependabot's and not handled already (declined, or every
      package done or waiting on the owner). Where the skill says to
      tell the user, post nothing: a handled one is only skipped, and
-     named in the line the run ends with.
+     a run that skipped and did nothing else ends with "Nothing to
+     do.", as "Stay quiet" says.
      If they say to refresh an open replacement, do that instead of
      opening a new PR, but only for one of your own (the dependency
      agent's footer), on its branch as **Dependencies: continue** step 3

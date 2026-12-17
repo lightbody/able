@@ -160,6 +160,10 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
      drops these packages from it, and the rest wait on you."
 
    It's ready for review, not a draft: what it does is complete.
+   Mention a decision issue in plain words ("everything in #92 but
+   vitest, which waits on #103"), never as `Refs #103` or `Fixes #103`:
+   those say this PR works on the issue, and the build agent leaves an
+   issue alone while a PR refs it.
 7. **Comment on the Dependabot PR,** once, starting exactly with one
    of these first lines:
    - "Replaced by #<yours> (the same update, with any code changes it
