@@ -20,6 +20,22 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-17: React Router 7.18.3, for its security fixes
+
+`react-router-dom` moves from 6.30.6 to 7.18.3, and `react-router` with
+it. That fixes four advisories in React Router 6
+(GHSA-x8j4-g9rr-8j87, high; GHSA-7m2v-44vx-v55w, GHSA-wrjc-x8rr-h8h6
+and GHSA-337j-9hxr-rhxg, medium). The app uses only `BrowserRouter`,
+`Routes`, `Route`, `useNavigate` and `useLocation`, which work the same
+in version 7, so no code changes.
+
+- **Why:** an app on React Router 6 has these open alerts. Take it
+  unless your app already moved to React Router 7.18.3 or later.
+- **Touches:** `frontend/package.json` and `package-lock.json`. React
+  Router 7 needs Node 20 or later, which Able's workflows and
+  Dockerfile already use.
+- **Needs from you:** nothing.
+
 ## 2026-12-16: A "Built with Able" link, and a README line crediting Able
 
 Able now has a license, MIT-0: free for any use, with no conditions. In
