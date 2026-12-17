@@ -1,8 +1,10 @@
 # Dependabot: weekly dependency updates, grouped so they arrive as a few
 # pull requests rather than dozens. AGENTS.md, "Dependency updates", says
-# how they're handled. Security updates come as soon as there's an
-# advisory, whatever the schedule. They need "Dependabot security
-# updates" turned on in the repo's settings (PLAYBOOK.md step 3).
+# how they're handled: these routine ones, majors included, wait for the
+# owner to ask for them, while security fixes are driven by the repo's
+# Dependabot alerts. Dependabot's own security updates come as soon as
+# there's an advisory, whatever the schedule. They need "Dependabot
+# security updates" turned on in the repo's settings (PLAYBOOK.md step 3).
 #
 # Groups:
 # - Packages that only work at matching versions (react-router and

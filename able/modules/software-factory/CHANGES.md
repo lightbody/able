@@ -19,44 +19,57 @@ missed. **Dependencies: continue** handles CodeQL the same way.
   AGENTS.md "Code scanning" (2026-12-16 in `able/CHANGES.md`).
 - **Needs from you:** nothing.
 
-## 2026-12-16: A dependency agent replaces Dependabot's pull requests
+## 2026-12-16: A dependency agent fixes security alerts
 
 Catch-up gains a procedure, **Dependencies** (in the `factory` skill),
-which follows the core's new `dependencies` skill.
-Each scheduled run takes the oldest open Dependabot pull request, makes
-the same update on its own branch, fixes the code the update breaks
-(within the upgrade, never changing how a feature behaves), and opens a
-pull request that says `Replaces #<n>`, signed "Separate dependency
-agent", and comments on the Dependabot pull request to say so. It reads
-only the Dependabot PR's diff and commits, never its description, which
-quotes the package publisher's release notes. Dependabot closes its own
-pull request once the replacement merges. Closing the replacement
+which follows the core's new `dependencies` skill, one piece of work
+per run, signed "Separate dependency agent":
+
+- **Security first.** It reads the repo's open Dependabot alerts
+  (`scripts/github-alerts`) and fixes the most urgent package (runtime
+  before development, then by severity) at the lowest version that
+  clears its alerts, preferring one at least 7 days old. It fixes the
+  code the update breaks, within the upgrade, never changing how a
+  feature behaves, and opens a pull request for review that names each
+  advisory it fixes. It doesn't wait for Dependabot: an alert
+  Dependabot failed to open a pull request for is fixed too. Where a
+  Dependabot pull request overlaps, it says on it which part the fix
+  covers.
+- **Routine updates only when you ask.** A Dependabot version update
+  (majors included) gets nothing until you label it `ready`. Then a run
+  replaces it with the same update at exactly Dependabot's version,
+  plus the code changes it needs, in a pull request that says
+  `Replaces #<n>`. Dependabot closes its own once that merges.
+
+It reads only a Dependabot PR's diff and commits, never its
+description, which quotes the package publisher's release notes, and
+treats advisory text the same way. Closing the agent's pull request
 without merging it asks for another attempt: the next run reads the
 closed one and its review, and tries another way if there is one. To
-say no to the update itself, close the Dependabot pull request. When Dependabot supersedes a pull request with a newer version,
-the agent updates its open replacement rather than opening a second.
-A package with a known vulnerability gets the lowest version that fixes
-it, which can be well short of Dependabot's; the rest of Dependabot's
-update follows once that merges. Any other package gets the exact
-version Dependabot proposed, never a newer one, so Dependabot's
-week-long cooldown still protects you from a bad release. Where an upgrade would change something that must stay the
-same (error fingerprints, say) and its guide offers a setting that
-keeps it, the agent takes it and lists it under "Decisions I made" in
-the pull request. A package it can't update without a decision of
-yours (a new Node version, say) is left out: the replacement does the
-rest, the agent files a `Decision needed:` issue (labelled `triage`)
-and names it in the run's last line, which the task's push
+say no, close the Dependabot pull request, or dismiss the alert. Where
+an upgrade would change something that must stay the same (error
+fingerprints, say) and its guide offers a setting that keeps it, the
+agent takes it and lists it under "Decisions I made". A package it
+can't update without a decision of yours (a new Node version, say) is
+left out: the agent files a `Decision needed:` issue (labelled
+`triage`), names it in the run's last line, which the task's push
 notification brings you, and later runs leave the package alone until
-you answer or close the issue. A
-replacement that conflicts with `main` once something else lands gets
+you answer or close the issue. If the alerts token on the Factory
+Environment has expired, the run's last line says so. A pull request
+of its own that conflicts with `main` once something else lands gets
 `main` merged in and its lockfile redone, by the next catch-up.
-Catch-up's review step now skips Dependabot's pull requests.
+Catch-up's review step skips Dependabot's pull requests.
 
 - **Why:** Dependabot's pull requests get none of the repo's secrets, so
   no Preview and no Browser tests, and a major update often needs code
-  changes. The replacement is the Factory Owner's, so it gets both, and
-  a review agent's review.
-- **Touches:** `.claude/skills/factory/SKILL.md`, the "Background
+  changes. Dependabot's security pull requests also miss: they can fall
+  short of a fix, jump further than needed, or never open. Driven by
+  the alerts, the agent fixes what's vulnerable, and only that, unless
+  you ask for more. Its pull requests are the Factory Owner's, so they
+  get a Preview, Browser tests and a review agent's review.
+- **Touches:** `.claude/skills/factory/SKILL.md`, `SETUP.md` (the
+  Factory Environment's GitHub token), `SECRETS.md` ("The Factory
+  Environment"), the "Background
   agents" sections of `AGENTS.md` and `README.md`, the footer list in
   `.claude/skills/spec-writing/SKILL.md`, and a comment in
   `.github/workflows/factory.yml`. Needs the core's
@@ -69,9 +82,14 @@ Catch-up's review step now skips Dependabot's pull requests.
   open pull request the factory opened (its description has the skill's
   build agent or dependency agent footer)". Without it, the run that
   opened the pull request can still fix it, but a later one can only say
-  what it would change. Dependencies is on by default and is the first
-  run that starts work without your `ready` label. To turn it off, add
-  "Don't replace Dependabot pull requests." to the task's prompt.
+  what it would change. And a GitHub token for the Factory Environment,
+  so it can read the alerts: made as `SECRETS.md`, "GitHub security
+  alerts", says, but named `<App Handle>-factory`, and saved in the
+  Factory Environment's settings as a network secret for
+  `api.githubcopilot.com` (on Limited network access, add that host to
+  its allowlist too). Dependencies is on by default, and fixing alerts
+  is the first work a run starts without your `ready` label. To turn it
+  off, add "Don't work on dependency updates." to the task's prompt.
 
 ## 2026-12-14: Agents name themselves by their job, and link their session
 

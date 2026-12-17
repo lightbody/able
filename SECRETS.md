@@ -136,6 +136,7 @@ is named `myapp-claude-code`.
 | Fly | `api.fly.io` and `api.machines.dev` (the same token in both, saved without any `FlyV1 ` prefix) | **Org Deploy Token** for this app's own Fly org (`FLY_ORG`) | deploy and manage apps in that org only. Fly personal access tokens no longer work. | inspect and restart Production and every Preview app | <!-- able:only backend -->
 | Cloudflare | `api.cloudflare.com` | User API token | **Account** policy for your account: `Cloudflare Pages` → `Edit`, `Account Settings` → `Read`, `Account Analytics` → `Read` | inspect and retry Pages deployments and build logs, read account analytics. Cloudflare can't narrow a token to one project. |
 | Cloudflare, custom domain only | same token | same token | **Zone** policy for that zone only: `DNS` → `Read`, `Zone` → `Read` | inspect the domain's DNS records and zone |
+| GitHub | `api.githubcopilot.com` (GitHub's MCP server), saved as `Bearer` | **fine-grained personal access token**, only this repo (see "GitHub security alerts" below) | Repository permissions **Dependabot alerts** and **Code scanning alerts**, both Read-only. GitHub adds **Metadata**: Read-only. Nothing else. | read the repo's security alerts with `scripts/github-alerts` (the `dependencies` skill). Claude Code's own GitHub access can't: its GitHub App has no permission for alerts. |
 | WorkOS | `api.workos.com` | API key from the WorkOS Production environment, named `myapp-claude-code`, with a short expiry (such as 1 hour) unless the user chose otherwise | full access: WorkOS keys have no scopes, only an expiry. When it has expired (a 401), ask for a fresh one with a card. | set the JWT template, check users and sessions, and delete leftover `e2e+…@example.com` Test Users. Nothing else without the user's say-so: it can change every real user. It can't run a password sign-in, which needs the key in the request body, where the proxy can't put it. | <!-- able:only auth -->
 | Grafana | the Grafana Stack's host (from `GRAFANA_STACK_URL`, `<stack slug>.grafana.net`), saved as `Bearer` | token of the Grafana Stack's **service account** `myapp-claude-code` (**Administration → Users and access → Service accounts**) | basic role **Viewer**, nothing added. Viewer also brings `grafana-kowalski-app.sourcemaps:write` from Frontend Observability's own defaults (uploading source maps; harmless) | query logs, traces and metrics with `scripts/gcx` (the `observability` skill) | <!-- able:only observability -->
 
@@ -184,6 +185,34 @@ Agent Environment, with the narrowest Baseline that service allows (read-only
 where it offers that), and a row in the Baseline table above. On a
 **Limited** Agent Environment, its hosts go on the allowlist too.
 
+### GitHub security alerts
+
+Claude reaches GitHub through Claude Code's own access, which can't read
+security alerts, and its proxy owns `api.github.com`. So this token goes
+to GitHub's MCP server instead, on `api.githubcopilot.com`, which
+`scripts/github-alerts` calls with read-only tools. To make it:
+
+1. Open **https://github.com/settings/personal-access-tokens/new**
+   (**Settings → Developer settings → Personal access tokens →
+   Fine-grained tokens → Generate new token**).
+2. **Token name:** `myapp-claude-code`. **Resource owner:** the repo's
+   owner. **Expiration:** your choice; when it lapses, the script says
+   so and Claude asks for a new one.
+3. **Repository access:** **Only select repositories**, this repo only.
+4. **Permissions → Repository permissions:** **Dependabot alerts** and
+   **Code scanning alerts**, both **Read-only**. Nothing else.
+5. **Generate token**, copy it (it's shown once), and paste it into the
+   card Claude shows for `api.githubcopilot.com`.
+
+Claude checks it with `scripts/github-alerts dependabot`. It's the one
+Claude Code Token that isn't for a service the app runs on.
+<!-- able:begin software-factory -->
+The Factory Environment has its own, named `myapp-factory`, made the
+same way ("The Factory Environment").
+<!-- able:end -->
+On a **Limited** Agent Environment, `api.githubcopilot.com` goes on the
+allowlist too.
+
 ## Tokens held by other services
 
 One service sometimes needs a credential for another, for example a
@@ -218,6 +247,11 @@ Code Tokens. It has:
   added. Rotate it like the Claude Code Token, in the Factory
   Environment's settings;
 <!-- able:end -->
+- a GitHub token of its own, `myapp-factory`, saved as a network secret
+  for `api.githubcopilot.com`: the same two read-only permissions as
+  the Agent Environment's ("GitHub security alerts"), so the dependency
+  agent can read the security alerts. Rotate it the same way, in the
+  Factory Environment's settings;
 - the same network access as the Agent Environment: Full, or Limited
   with its allowlist minus the hosts of the services the app runs on.
 
@@ -316,6 +350,9 @@ and copy only one thing at a time.
 <!-- able:begin backend -->
    For Fly that's an org deploy token from the org's **Tokens** page.
 <!-- able:end -->
+   For GitHub, open the token on its page
+   (https://github.com/settings/personal-access-tokens) and tap
+   **Regenerate token**: it keeps its permissions.
    For Cloudflare it's a **user** token, unlike
    the CI one: https://dash.cloudflare.com/profile/api-tokens (My Profile →
    API Tokens), where **⋯ → Roll** on the existing token gives a new value
@@ -335,7 +372,7 @@ and copy only one thing at a time.
    new one: `myapp-claude-code` → **Add service account token**, then
    replace the value for the Grafana Stack's host.
 <!-- able:end -->
-3. Revoke the old token in the service's dashboard (nothing to revoke
+3. Revoke the old token in the service's dashboard (nothing to revoke after a GitHub regenerate, or
    after a Cloudflare roll).
 <!-- able:begin observability -->
    For Grafana, delete the old token on the service account's page.

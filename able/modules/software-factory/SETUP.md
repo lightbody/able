@@ -68,13 +68,32 @@ choice from a menu in bold, not in a code block:
     credentials for them.
   - **Limited:** Limited, with package managers allowed. Copy the Agent
     Environment's allowed hosts, minus every Cloudflare, Fly, Neon and
-    WorkOS host. With `observability`, make sure the Grafana Stack's
+    WorkOS host, but keep `api.githubcopilot.com` (the security
+    alerts). With `observability`, make sure the Grafana Stack's
     host, `github.com` and `release-assets.githubusercontent.com` (for
     `scripts/gcx`) are there.
 - **Nothing else:** no network secrets or variables beyond the
-  Grafana token below, even ones the Agent Environment has. Never
-  Cloudflare, Fly, Neon or WorkOS. GitHub needs nothing here: runs reach
-  it through the session's own access.
+  GitHub and Grafana tokens below, even ones the Agent Environment has.
+  Never Cloudflare, Fly, Neon or WorkOS. GitHub itself needs nothing
+  here: runs reach it through the session's own access.
+
+It needs a **GitHub token** of its own, for the dependency agent to read
+the security alerts: made as `SECRETS.md`, "GitHub security alerts",
+says, but named
+
+```
+<App Handle>-factory
+```
+
+In the Factory Environment's settings, add a network secret for the
+host
+
+```
+api.githubcopilot.com
+```
+
+and paste the token as its value, sent as `Authorization: Bearer`, the
+form's default.
 
 With `observability`, it also needs a **Grafana token** for the sweep,
 as a network secret for the stack's host:
@@ -102,8 +121,8 @@ as a network secret for the stack's host:
    `Authorization: Bearer`, the form's default.
 
 Then check with `list_environments` that it exists, and with
-`get_environment` that its network matches, and that its only network
-secret is the Grafana one, if any. Don't move this session to it.
+`get_environment` that its network matches, and that its network
+secrets are the GitHub one and the Grafana one, if any. Don't move this session to it.
 
 **2. The task** (you). With `create_trigger`:
 

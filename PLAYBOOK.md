@@ -540,8 +540,8 @@ Walk the user through creating the missing or unusable ones, each named
 `<App Handle>-claude-code`. Open the step by saying what's coming, in a
 few lines: that these tokens are for Claude on this app only, for setting
 it up now and for building and debugging it later; which services need
-one (Cloudflare, plus one for each of `backend`, `postgres` and
-`observability` the app has); that they're saved on the Agent
+one (Cloudflare and GitHub's security alerts, plus one for each of
+`backend`, `postgres` and `observability` the app has); that they're saved on the Agent
 Environment; and that some get narrowed once setup no longer needs their
 extra permissions. Then show progress as you go ("token 2 of 4: Fly").
 Each token goes **only** into a card, never into GitHub.
@@ -608,6 +608,19 @@ card; if they no longer have it, **Roll** gives a new value to copy.
 `api.cloudflare.com`. They paste the token into the card.
 If the token has a Zone policy, also check
 `GET /client/v4/zones?name=<apex>` lists the zone, in the same account.
+
+**GitHub token**
+
+For reading the repo's security alerts, which Claude Code's own GitHub
+access can't. Skip it if `api.githubcopilot.com` is saved and
+`scripts/github-alerts dependabot` works. Give the user the steps in
+`SECRETS.md`, "GitHub security alerts", with the link: a fine-grained
+token named `<App Handle>-claude-code`, this repo only, **Dependabot
+alerts** and **Code scanning alerts** Read-only, nothing else.
+
+**After the user confirms:** call `request_credential` with host
+`api.githubcopilot.com`, then check with `scripts/github-alerts
+dependabot` (an empty list is fine on a new repo).
 
 Then each chosen Module's "Step 4" section. Re-run the checks for each new
 token.
@@ -988,6 +1001,7 @@ why:
 | `api.cloudflare.com` | the Cloudflare Claude Code Token's API (a card also allows its host, but list it anyway) |
 | `developers.cloudflare.com` | Cloudflare's docs |
 | `github.com` | step 0 reads Able's history, and the `able` skill fetches Able later |
+| `api.githubcopilot.com` | `scripts/github-alerts` reads the security alerts (a card also allows its host, but list it anyway) |
 | each chosen Module's hosts | listed under "Limited network access" in its setup file |
 
 In step 0 the Modules aren't chosen yet, so add the rows above

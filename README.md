@@ -281,11 +281,14 @@ Trigger":
   review from a separate review agent, at most three until it's marked
   ready again.
 - On the task's schedule, a catch-up handles anything an event missed.
-  It also replaces a Dependabot pull request with a separate dependency
-  agent's, which gets a Preview and fixes any code the update breaks.
-  An update that needs your decision (a new Node version, say) becomes
-  a `Decision needed:` issue, named in the run's push notification.
-  To turn that off, see "Turning off Dependencies" in the `factory` skill.
+  It also fixes the most urgent open security alert in the app's
+  dependencies, in a separate dependency agent's pull request, which
+  gets a Preview and fixes any code the update breaks. A routine
+  Dependabot update gets the same once you label it `ready`, at the
+  next catch-up. An update that needs your decision (a new Node
+  version, say) becomes a `Decision needed:` issue, named in the run's
+  push notification. To turn that off, see "Turning off Dependencies"
+  in the `factory` skill.
 <!-- able:begin observability -->
   It also checks Production's telemetry, and files new bugs as
   `from-telemetry` issues.
@@ -311,18 +314,26 @@ runs, edit the task's schedule there, in a web browser.
 
 ## Dependency updates
 
-Dependabot opens pull requests to update dependencies: one a week for
-each kind of dependency (npm packages and GitHub Actions) with its
-minor and patch updates, one for each major, and security fixes as soon as GitHub
-knows of a vulnerability. A new version waits a week before it's
-proposed. The backend's Docker base image gets the same weekly check. <!-- able:only backend -->
-They don't get a Preview: GitHub gives Dependabot's runs none
-of the repo's secrets. To test one in a Preview, or to fix the code a
-major version breaks, ask Claude to replace it with its own pull request.
-The background agents do that on their own. <!-- able:only software-factory -->
-GitHub's security alerts, malware alerts, CodeQL code scanning and
-secret scanning are repo settings, turned on during setup. They're under
-the repo's **Security** tab.
+GitHub tracks known vulnerabilities in the app's dependencies as
+**Dependabot alerts** (the repo's **Security** tab). They drive security
+fixes: ask Claude to fix them, and it updates each vulnerable package
+to the lowest version that clears its alerts, in its own pull request,
+with any code the update breaks fixed. Claude reads the alerts with a
+read-only GitHub token of their own (`SECRETS.md`).
+The background agents do that on their own, most urgent first. <!-- able:only software-factory -->
+
+Dependabot also opens pull requests: security fixes as soon as GitHub
+knows of a vulnerability, and routine updates each week (one per kind
+of dependency for minor and patch updates, one for each major). A new
+version waits a week before it's proposed.
+The backend's Docker base image gets the same weekly check. <!-- able:only backend -->
+A routine one is a reminder that something is out of date, not work to
+do: nothing happens to it until you ask Claude to take it on.
+Or label it `ready`, and the next catch-up takes it on. <!-- able:only software-factory -->
+Merge a small one that passes its checks as it is, if you like; it has
+no Preview, because GitHub gives Dependabot's runs none of the repo's
+secrets. Malware alerts, CodeQL code scanning and secret scanning are
+repo settings too, turned on during setup.
 
 CodeQL checks every pull request for security bugs. Where a ruleset
 makes it required, a PR that adds a serious alert can't merge until

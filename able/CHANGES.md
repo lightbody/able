@@ -22,35 +22,41 @@ agent, which tends to keep a note's own words.
 
 ## 2026-12-16: Security defaults: Dependabot, CodeQL and secret scanning
 
+Security fixes are now driven by the repo's **Dependabot alerts**, the
+source of truth for what's vulnerable and which version fixes it. A new
+`scripts/github-alerts` reads them through GitHub's MCP server, with a
+read-only token of their own (Claude Code's GitHub access can't read
+alerts), and tells a Dependabot pull request's security fixes from its
+routine updates. A new `dependencies` skill fixes alerts at the lowest
+version that clears them, in Claude's own pull request, with the code
+the update breaks fixed. Dependabot's own security pull requests are
+only suggestions: on Able, one never opened (Dependabot's update
+failed), and others missed part of a fix or jumped a major further than
+needed (one wanted Node 22; the fix didn't).
+
 A new file, `.github/dependabot.yml`, turns on Dependabot version
 updates: weekly, grouped into one pull request per kind of dependency
 for minor and patch updates, one per major version, with packages that
 must move together (fastify and `@fastify/*`, react-router and
 react-router-dom, vite and `@vitejs/*`) kept in one. A new version waits
-7 days before it's proposed. Security updates are grouped the same way
-and don't wait. Dependabot's pull requests get no Preview:
-`deploy-config.yml` skips deploys for runs Dependabot started, because
-GitHub gives them none of the repo's secrets. Browser tests skip with
-the Preview, and the builds and unit tests still run. To test one in a
-Preview, or to make the code changes a major version needs, a new
-`dependencies` skill has Claude recommend replacing it with its own pull
-request (`Replaces #n`), explaining why, rather than pushing to
-Dependabot's branch. A package that needs a decision of yours
-(a new Node version, say) is left out of the replacement, and Claude
-offers to file the decision as an issue. For a package with a known
-vulnerability (`npm audit`, from public advisories), it installs the
-lowest version that fixes it rather than Dependabot's, which can be a
-far bigger jump (Able's own first security update wanted Node 22; the
-fixes didn't). Any other package gets the exact version Dependabot
-proposed, never a newer one, so Dependabot's week-long cooldown still
-applies.
+7 days before it's proposed. These routine updates are reminders, not
+work: Claude takes one on only when you ask, at exactly the version
+Dependabot proposed, so the week-long wait still applies. Dependabot's
+pull requests get no Preview: `deploy-config.yml` skips deploys for runs
+Dependabot started, because GitHub gives them none of the repo's
+secrets. Browser tests skip with the Preview, and the builds and unit
+tests still run; Claude's own pull request gets both. A package that
+needs a decision of yours (a new Node version, say) is left out, and
+Claude offers to file the decision as a `Decision needed:` issue.
 
 - **Why:** dependencies with known vulnerabilities, and malicious
   releases, are the cheapest attacks on a web app. Turning these on for
   Able itself found 68 known vulnerabilities in its dependencies.
   Every app wants this.
 - **Touches:** `.github/dependabot.yml` (new), its Docker part only with
-  `backend`; `.claude/skills/dependencies/` (new); `.github/workflows/deploy-config.yml`;
+  `backend`; `.claude/skills/dependencies/` and `scripts/github-alerts`
+  (new); `SECRETS.md` (a GitHub row in the Baseline, and "GitHub
+  security alerts"); `.github/workflows/deploy-config.yml`;
   `.claude/skills/review/` (CodeQL); `AGENTS.md`
   ("Dependency updates" and "Code scanning", new) and `README.md` ("Dependency updates",
   new). Expect a burst of Dependabot pull requests once it merges: the
@@ -65,6 +71,12 @@ applies.
 
   On a private repo, GitHub charges for CodeQL and secret scanning;
   skip those if they aren't offered.
+
+  Then a **GitHub token** for Claude to read the alerts: SECRETS.md,
+  "GitHub security alerts", has the steps (a fine-grained token, this
+  repo only, **Dependabot alerts** and **Code scanning alerts**
+  Read-only). Claude shows you the card for `api.githubcopilot.com` to
+  paste it into, on the Agent Environment.
 
   If you turned CodeQL on, also make its results required, so a pull
   request that adds a serious security alert can't merge: **Settings →
