@@ -85,6 +85,9 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
        count it as done, and learn from it (below).
      - **An open or merged replacement has the package at this version
        or newer:** it's done.
+     - **An open replacement has it at a lower version that fixes its
+       advisories** (step 3): it's done for now. Once that merges, a
+       later run makes the rest of #<n>'s update as an ordinary one.
      - **A step 7 comment lists it as waiting on the owner,** and the
        owner hasn't answered since: no comment on #<n> from someone
        with write access (one with an agent's footer doesn't count),
@@ -126,11 +129,29 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    and make the update with the package manager instead:
    `npm install <package>@<version>` in the workspace whose
    `package.json` the diff changes, or the same edit for a GitHub Action.
-   Use the exact version Dependabot proposes, never a newer one:
-   Dependabot waits a week before proposing a version (`cooldown` in
-   `.github/dependabot.yml`), so a malicious release is usually caught
-   and pulled before it gets here. A newer one hasn't had that wait;
-   Dependabot proposes it once it has.
+   **Which version** depends on whether the package has a known
+   vulnerability. Find out on the default branch: `npm audit --json`
+   in a checkout of it, from the repo root. It checks the lockfile
+   against public advisories, so it needs no access to the repo's
+   security alerts, which you usually can't read. Then:
+   - **A package with advisories:** take the lowest version that fixes
+     all of them (the advisories' `fixAvailable` and `range`, and
+     `npm view <package> versions`), not Dependabot's: Dependabot can
+     propose a far bigger jump than the fix needs, a new major that
+     needs a new Node, say, and a bigger jump breaks more. Prefer one
+     at least 7 days old (`npm view <package> time`); if every fix is
+     newer than that, take the oldest and say so in the PR. If
+     Dependabot's version is the lowest fix, take it.
+   - **Every other package:** the exact version Dependabot proposes,
+     never a newer one. Dependabot waits a week before proposing a
+     version (`cooldown` in `.github/dependabot.yml`), so a malicious
+     release is usually caught and pulled before it gets here. A newer
+     one hasn't had that wait; Dependabot proposes it once it has.
+
+   Run `npm audit` again on your branch once it installs: the
+   advisories you fixed should be gone. It doesn't know which alerts
+   the owner dismissed under the Security tab; if they dismissed one,
+   they'll say so in review.
    A package Dependabot didn't propose gets the same care: one that
    must move with the update (step 5), or one the package manager
    resolves on its own. Take the oldest version that works and is at
@@ -160,6 +181,8 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    - `Replaces #<n>` on its own line;
    - the packages and versions, and each package left waiting, with
      what the owner has to decide and the evidence;
+   - for each security fix, its advisories (`GHSA-…` ids: they're
+     public) and why this version, when it isn't Dependabot's;
    - what code changed and why, with the upgrade guide's link;
    - **Decisions I made:** each choice step 5 made for the owner to
      review, what it keeps, and what it costs ("none" if there were
@@ -167,10 +190,11 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    - this line, if it does all of #<n>: "Merging this closes #<n>
      automatically. Closing it without merging asks for another
      attempt; to say no to the update, close #<n>."
-     Or, if some packages are waiting: "Merging this doesn't close
-     #<n>: Dependabot drops these packages from it, and the rest wait
-     on you. Closing it without merging asks for another attempt; to
-     say no to the update, close #<n>."
+     Or, if some packages are waiting, or take a lower version than
+     #<n>'s: "Merging this doesn't close #<n>: Dependabot drops the
+     packages this finishes from it, and the rest wait on you or on a
+     later run. Closing it without merging asks for another attempt;
+     to say no to the update, close #<n>."
 
    It's ready for review, not a draft: what it does is complete.
    Mention a decision issue in plain words ("everything in #92 but
@@ -181,9 +205,12 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    of these first lines:
    - "Replaced by #<yours> (the same update, with any code changes it
      needs). Dependabot closes this once that merges."
-   - "Replaced in part by #<yours>." when some packages wait, or
-     "Waiting on the owner." when none could be updated and you
-     opened no PR. Then one line per waiting package, starting
+   - "Replaced in part by #<yours>." when some packages wait or take a
+     lower version, or "Waiting on the owner." when none could be
+     updated and you opened no PR. Then one line per package that
+     takes a lower version, starting "Security fix in #<yours>:", with
+     the package and both versions ("vite 6.4.6, not 8.4.4; the rest
+     follows once it merges"); one line per waiting package, starting
      "Waiting on the owner:", with the package, its version and the
      decision in a few words, naming any package that must move with
      it, and ending with its decision issue (`#<issue>`) if there is one; one line per package another replacement already covers,

@@ -35,9 +35,11 @@ without merging it asks for another attempt: the next run reads the
 closed one and its review, and tries another way if there is one. To
 say no to the update itself, close the Dependabot pull request. When Dependabot supersedes a pull request with a newer version,
 the agent updates its open replacement rather than opening a second.
-It installs the exact version Dependabot proposed, never a newer one,
-so Dependabot's week-long cooldown still protects you from a bad
-release. Where an upgrade would change something that must stay the
+A package with a known vulnerability gets the lowest version that fixes
+it, which can be well short of Dependabot's; the rest of Dependabot's
+update follows once that merges. Any other package gets the exact
+version Dependabot proposed, never a newer one, so Dependabot's
+week-long cooldown still protects you from a bad release. Where an upgrade would change something that must stay the
 same (error fingerprints, say) and its guide offers a setting that
 keeps it, the agent takes it and lists it under "Decisions I made" in
 the pull request. A package it can't update without a decision of
