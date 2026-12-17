@@ -20,6 +20,26 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-17: Vitest 4 and Vite 6, for their security fixes
+
+The test runner moves from Vitest 2.1.9 to 4.1.12 in every workspace
+that has it (`frontend`, `shared`, and the `backend` and `observability`
+Modules' workspaces), and the frontend's Vite from 5.4.21 to 6.4.4.
+They're the lowest versions that clear the open Dependabot alerts
+against `vitest` (one critical), `@vitest/mocker`, `tinypool` (two
+critical, gone with Vitest 4), `vite` and the `esbuild` it pulls in.
+Vitest 4 needs Vite 6 or newer, so the two move together. No test or
+config changed: the app's tests pass as they were. Both still run on
+Node 20.
+
+- **Why:** security fixes, in development tools (nothing the app runs
+  in Production changes, apart from the frontend being built by Vite 6).
+- **Touches:** `frontend/package.json`, `shared/package.json`,
+  `package-lock.json`.
+- **Needs from you:** nothing. If your app has tests or Vite config of
+  its own, check them against Vitest's and Vite's migration guides
+  (https://vitest.dev/guide/migration, https://v6.vite.dev/guide/migration).
+
 ## 2026-12-16: A "Built with Able" link, and a README line crediting Able
 
 Able now has a license, MIT-0: free for any use, with no conditions. In

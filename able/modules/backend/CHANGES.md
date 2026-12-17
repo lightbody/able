@@ -3,6 +3,15 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-17: Vitest 4, for its security fixes
+
+The backend's tests move from Vitest 2.1.9 to 4.1.12, with the rest of
+the app (see Able's core notes). No test changed.
+
+- **Why:** security fixes in a development tool.
+- **Touches:** `backend/package.json`, `package-lock.json`.
+- **Needs from you:** nothing.
+
 ## 2026-12-01: `/health` reports the commit; smoke tests after deploys
 
 `/health` now returns `version`, the commit the backend runs
