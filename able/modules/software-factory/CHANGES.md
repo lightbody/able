@@ -33,8 +33,8 @@ per run, signed "Separate dependency agent":
   feature behaves, and opens a pull request for review that names each
   advisory it fixes. It doesn't wait for Dependabot: an alert
   Dependabot failed to open a pull request for is fixed too. Where a
-  Dependabot pull request overlaps, it says on it which part the fix
-  covers.
+  Dependabot pull request overlaps, it keeps one status comment on it,
+  saying which package is fixed where, and what's left for you.
 - **Routine updates only when you ask.** A Dependabot version update
   (majors included) gets nothing until you label it `ready`. Then a run
   replaces it with the same update at exactly Dependabot's version,

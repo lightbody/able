@@ -118,7 +118,9 @@ so when that's the case, and that it hasn't had Browser tests.
    handled already ("Handled already?"), with every package that must
    move with it. Add the others whose fix is a patch or minor update,
    if any: one PR for small fixes beats several. Leave other majors
-   for their own PR.
+   for their own PR, unless they must move with it: a package whose fix
+   needs its parent's major (esbuild inside vite) goes with the parent's
+   fix, even if the parent isn't next.
 2. **Pick each version:** `lowestPastCooldown`, or `lowest` if every fix
    is newer than 7 days (say so in the PR: it hasn't had the wait that
    lets a hijacked release be caught). Packages that must move together
@@ -126,9 +128,13 @@ so when that's the case, and that it hasn't had Browser tests.
    - **A copy something else pulls in** (its lockfile path is under
      another package): update that parent to a version that no longer
      pulls in a vulnerable one, or `npm update <package>` if the
-     parent's range already allows the fix. Only if neither works, an
+     parent's range already allows the fix (it moves every copy in
+     range, which is fine: list them). Only if neither works, an
      `overrides` entry in the root `package.json`, listed under
-     "Decisions I made".
+     "Decisions I made", and only within the range the parent asks for:
+     forcing a version the parent doesn't accept isn't a fix, because
+     the parent was never tested with it. If nothing works, leave it for
+     the parent's own update, and say so.
    - **A GitHub Action:** edit its `uses:` in `.github/workflows/` to
      the lowest fixed version, pinned the way the file pins the rest.
    - **A Dependabot PR that proposes the same version** saves you the
@@ -162,9 +168,11 @@ Look only at what someone with write access did (`author_association`
 `OWNER`, `MEMBER` or `COLLABORATOR`): anyone can comment.
 
 ```bash
-# PRs that name an advisory, or that replace a Dependabot PR:
-gh api -X GET search/issues -f q='repo:<owner>/<repo> is:pr "<GHSA id>"' \
-  --jq '.items[] | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") | "#\(.number) \(.state) \(.pull_request.merged_at)"'
+# Every PR that fixes advisories, with the ones it names (one query, not
+# one per advisory; a PR that only mentions an advisory doesn't count):
+gh api -X GET search/issues -f q='repo:<owner>/<repo> is:pr "Fixes GHSA"' -f per_page=100 \
+  --jq '.items[] | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") | "#\(.number) \(.state) merged=\(.pull_request.merged_at) \([.body | scan("(?m)^Fixes (GHSA-[0-9a-z-]+)") | .[0]] | join(" "))"'
+# PRs that replace a Dependabot PR:
 gh api -X GET search/issues -f q='repo:<owner>/<repo> is:pr in:body "Replaces #<n>"' \
   --jq '.items[] | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") | select(.body | test("(?m)^Replaces #<n>\\s*$")) | "#\(.number) \(.state)"'
 # Open decision issues:
@@ -188,7 +196,9 @@ gh api -X GET search/issues -f q='repo:<owner>/<repo> is:issue is:open in:title 
   access, for what the owner objected to, and find another way if
   there is one. If there's none, make the same change again. Either
   way, say in your PR which closed one it follows and what it does
-  differently, or that you found no other way. Only the owner closing
+  differently, or that you found no other way. If it has no review or
+  comment from someone with write access, there's nothing to learn
+  from: make the change again, and say so. Only the owner closing
   the Dependabot PR (for a routine update) or dismissing the alert
   (for a security one) means no.
 
@@ -210,10 +220,13 @@ applies but doesn't install (`npm ci` says the lockfile and
 reset, and use the package manager: `npm install <package>@<version>`
 in the workspace whose `package.json` lists it, in every workspace that
 does.
-A package that has to move with the update, or that the package manager
-resolves on its own, takes the oldest version that works and is at
-least 7 days old (`npm view <package> time`): pin back one that
-resolved newer.
+A package that must move with the update, and that you install
+yourself, takes the oldest version that works and is at least 7 days
+old (`npm view <package> time`). Packages the package manager resolves
+on its own take what it resolves; if one is under 7 days old, say so in
+the PR. **Never edit `package-lock.json` by hand:** if npm can't give you
+the versions you want, take what it gives, or leave the package out
+and say why.
 A Docker base image (the Dockerfile's `FROM`) is edited by hand. <!-- able:only backend -->
 
 Then:
@@ -266,18 +279,32 @@ waits on #103"), never as `Refs #103` or `Fixes #103`: those say this PR
 works on the issue, and the build agent leaves an issue alone while a
 PR refs it.
 
-**Then comment on each Dependabot PR your PR overlaps,** once, with one
-of these first lines:
+**Then update each Dependabot PR your work overlaps** with one status
+comment, which later work edits rather than adding another. Look for
+it first: a comment from someone with write access whose first line is
+"What's happening to this update:". Edit it (`gh api -X PATCH
+repos/<owner>/<repo>/issues/comments/<id>`) if there is one; post it if
+not. It has a line for each package the Dependabot PR changes (from
+`scripts/github-alerts pr`), keeping lines other PRs wrote:
 
-- "Replaced by #<yours>, which makes the same update, with any code
-  changes it needs. Dependabot closes this once that merges."
-- "The security fixes in this are in #<yours>." when yours does only
-  part. Then one line per package it leaves, starting "Routine, waiting
-  for you:" with the package and versions (label this PR `ready` to
-  have it done), or "Waiting on #<decision issue>:" with the package.
+```
+What's happening to this update:
+- vite 5.4.21 → 7.3.8: security fix, to 6.4.4, in #108; the rest is routine, waiting for you
+- react-router 6.30.6 → 7.18.7: security fix, to 7.18.3, in #107; the rest is routine, waiting for you
+- react-router-dom 6.30.6 → 7.18.7: moves with react-router, in #107
+- vitest 2.1.9 → 4.1.11: waiting on #103
+- source-map-js 1.2.1 → 1.3.0: the same update, in #108
+Label this PR `ready` to have its routine updates done. To say no to them, close it.
+```
+
+A package no one has worked on yet gets no line. Once a replacement
+does all of it, the comment is one line: "Replaced by #<yours>, which
+makes the same update, with any code changes it needs. Dependabot
+closes this once that merges."
 
 Never put `@dependabot` in it: Dependabot reads that as a command.
-Never close Dependabot's PR, and never comment on it beyond that.
+Never close Dependabot's PR, and never comment on it beyond that one
+comment.
 Closing it is how the owner says no to an update. For a security
 update, that doesn't dismiss the alert: it stays under the Security tab
 until they dismiss it there.
@@ -305,4 +332,4 @@ filed when the user says yes, or by the background agents on their own.
      changed). Or label it `ready` to have the work done as its own
      pull request, when it's work of its own (moving the app to a new
      Node version). Once that's on `main`, the update can go ahead.
-3. Name it in the comment on the Dependabot PR, if there is one.
+3. Name it in the status comment on the Dependabot PR, if there is one.

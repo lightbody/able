@@ -331,6 +331,22 @@ async function pr(ref) {
     }
     out.push(row);
   }
+  // A package the update removes (tinypool, once vitest 4 drops it) fixes
+  // its alerts by being gone.
+  for (const [n, list] of was) {
+    if (now.has(n) || !alerts.has(n)) continue;
+    const all = alerts.get(n);
+    const from = [...new Set(list.map((i) => i.version))].sort(cmp);
+    const vulnerable = from.filter((v) => all.some((a) => inRange(v, a.vulnerable)));
+    if (!vulnerable.length) continue;
+    const open = all.filter((a) => vulnerable.some((v) => inRange(v, a.vulnerable)));
+    out.push({
+      package: n, direct: direct.has(n), from, to: [], kind: "security", major: false, removed: true,
+      alerts: open.map((a) => a.number).sort((a, b) => a - b),
+      advisories: advisories(open),
+      toFixesAll: true,
+    });
+  }
   return { base, ref, packages: out.sort((a, b) => a.package.localeCompare(b.package)) };
 }
 
