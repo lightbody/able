@@ -83,11 +83,13 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
        declined it. Tell the user which, and stop.
      - **An open or merged replacement has the package at this version
        or newer:** it's done.
-     - **A step 7 comment lists it as waiting on the owner,** and no
-       one with write access has commented on #<n> since (a comment
-       with an agent's footer doesn't count): it's waiting. A newer
-       version doesn't change what they have to decide.
-       Once they answer, try it again, with their answer in mind.
+     - **A step 7 comment lists it as waiting on the owner,** and the
+       owner hasn't answered since: no comment on #<n> from someone
+       with write access (one with an agent's footer doesn't count),
+       and the decision's issue, if the line links one, is open with
+       no such comment either. It's waiting: a newer version doesn't
+       change what they have to decide. Once they answer, or close the
+       issue, try it again, with their answer in mind.
      - **An open replacement is a draft that stopped for the owner,**
        with no answer from them since: its packages are waiting too.
 
@@ -113,6 +115,11 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    and make the update with the package manager instead:
    `npm install <package>@<version>` in the workspace whose
    `package.json` the diff changes, or the same edit for a GitHub Action.
+   Use the exact version Dependabot proposes, never a newer one:
+   Dependabot waits a week before proposing a version (`cooldown` in
+   `.github/dependabot.yml`), so a malicious release is usually caught
+   and pulled before it gets here. A newer one hasn't had that wait;
+   Dependabot proposes it once it has.
    A Docker base image (the Dockerfile's `FROM`) is edited the same way. <!-- able:only backend -->
 4. **Run the builds and tests CI runs** (`AGENTS.md`, "Commands").
 5. **Fix what breaks,** as the package's own upgrade guide says:
@@ -120,17 +127,27 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    or needs packages around it to move too.
    Stay inside the upgrade: no change to how a feature behaves,
    no Spec edits, nothing the update doesn't need.
+   **Keep what must stay the same.** If the upgrade would change how a
+   feature behaves, or something `AGENTS.md` says to keep stable, look
+   for a way to get the upgrade and keep it: usually a setting the
+   upgrade guide documents. If there is one, take it, and list it under
+   "Decisions I made" (step 6) with what it costs: a new dependency, a
+   setting the guide calls legacy, something a later version may drop.
    **A package that can't be updated that way waits on the owner:**
    one that needs a decision only they can make (a new runtime
-   version, a change in behavior, a change to something AGENTS.md says
-   to keep stable). Leave it at its current version, with any package
-   that must move with it, and carry on with the rest.
+   version, say), or that would change behavior with no way around it.
+   Leave it at its current version, with any package that must move
+   with it, and carry on with the rest. Tell the user what they have to
+   decide; offer to file it as an issue ("Decision issues").
 6. **Open the pull request,** if anything is left to update, with the
    PR template. Its description has:
    - `Replaces #<n>` on its own line;
    - the packages and versions, and each package left waiting, with
      what the owner has to decide and the evidence;
    - what code changed and why, with the upgrade guide's link;
+   - **Decisions I made:** each choice step 5 made for the owner to
+     review, what it keeps, and what it costs ("none" if there were
+     none);
    - this line, if it does all of #<n>: "Closing this without merging
      leaves #<n> to you. Merging it closes #<n> automatically."
      Or, if some packages are waiting: "Closing this without merging
@@ -147,7 +164,7 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
      opened no PR. Then one line per waiting package, starting
      "Waiting on the owner:", with the package, its version and the
      decision in a few words, naming any package that must move with
-     it; one line per package another replacement already covers,
+     it, and ending with its decision issue (`#<issue>`) if there is one; one line per package another replacement already covers,
      starting "Covered by #<that PR>:"; and a last line: "Answer here,
      and a later run tries again with your answer."
 
@@ -157,3 +174,29 @@ Never close Dependabot's PR, and never comment on it beyond step 7.
 It closes itself once its whole update is on `main`. Until then it's
 the reminder that the update is pending, and its step 7 comments are
 the record of what waits on the owner.
+
+## Decision issues
+
+A comment on a Dependabot PR is easy to miss, and one posted from the
+owner's own account notifies no one. So a decision the owner has to
+make goes in an issue, where it's on their list until it's settled:
+filed when the user says yes, or by the background agents on their own.
+
+1. **Look for one first:** an open issue titled `Decision needed: …`
+   about the same decision (the same runtime, say). If there is one,
+   link it rather than filing another.
+2. **File it** as the `issues` skill's "Filing" says, titled
+   `Decision needed: <the decision, in a few words>` (`Decision
+   needed: move to Node 22`), labelled `triage`. Its body says:
+   - which packages wait on it, at which versions, and in which
+     Dependabot PRs;
+   - why, with the evidence (the error, the `engines` field, the test
+     that failed);
+   - the options you see, and what each costs;
+   - how to answer: comment with a choice, or close it to say "not
+     now" (later runs then try the package again, and may file it
+     again if nothing changed). Or label it `ready` to have the work
+     done as its own pull request, when it's work of its own (moving
+     the app to a new Node version). Once that's on `main`, the update
+     can go ahead.
+3. Link it from step 7's comment, on the package's line.

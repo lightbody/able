@@ -523,7 +523,9 @@ skill** (`.claude/skills/factory/SKILL.md`):
 - **Dependencies:** on the same schedule, a Dependabot PR gets replaced
   by a separate dependency agent's PR: the same update, plus any code
   changes it needs, which gets a Preview and a review. This one starts
-  without the owner's `ready`; the task's prompt can turn it off.
+  without the owner's `ready`; the task's prompt can turn it off. A
+  package that needs the owner's decision (a new Node version) is left
+  out, and the decision is filed as a `Decision needed:` issue.
 <!-- able:begin observability -->
 - **Telemetry sweep:** on the same schedule, the `health-check` skill,
   filing new bugs as `from-telemetry` issues, and reopening a fixed one

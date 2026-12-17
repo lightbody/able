@@ -275,6 +275,8 @@ Trigger":
 - On the task's schedule, a catch-up handles anything an event missed.
   It also replaces a Dependabot pull request with a separate dependency
   agent's, which gets a Preview and fixes any code the update breaks.
+  An update that needs your decision (a new Node version, say) becomes
+  a `Decision needed:` issue, named in the run's push notification.
   To turn that off, see "Turning off Dependencies" in the `factory` skill.
 <!-- able:begin observability -->
   It also checks Production's telemetry, and files new bugs as

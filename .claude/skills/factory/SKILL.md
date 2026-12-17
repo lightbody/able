@@ -304,7 +304,14 @@ It's the one procedure that starts without the owner's `ready`.
    - open the PR ready for review, so the review agent reviews it.
      Packages that wait on the owner are left out of it and listed in
      its description and the comment (the skill's steps 5 to 7);
-     when none could be updated, there's only the comment.
+     when none could be updated, there's only the comment;
+   - for each decision a waiting package needs, file a decision issue
+     without asking, as the skill's "Decision issues" says, with your
+     footer, unless an open one covers it already;
+   - end the run with a line that names each decision issue you filed,
+     before anything else: the task's push notification carries that
+     line to the owner. If you have a tool that sends the owner a push
+     notification yourself, also send one, once, naming them.
 4. Release the claim.
 
 ### Dependencies: continue
@@ -370,7 +377,7 @@ Follow the `health-check` skill. This is only the telemetry agent's part.
   file one, as the `issues` skill's "From telemetry" says,
   with `bug`, `triage` and `from-telemetry`,
   and the telemetry agent's footer.
-  This is the one time you file without being asked.
+  Along with Dependencies' decision issues, it's the only time you file without being asked.
 - For a **regression** (its fingerprint's issue was closed as completed),
   comment, reopen it, add `triage` and remove `ready`, as the
   `health-check` skill says, with the telemetry agent's footer.

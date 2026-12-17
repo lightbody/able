@@ -36,8 +36,10 @@ Preview, or to make the code changes a major version needs, a new
 `dependencies` skill has Claude recommend replacing it with its own pull
 request (`Replaces #n`), explaining why, rather than pushing to
 Dependabot's branch. A package that needs a decision of yours
-(a new Node version, say) is left out of the replacement, and listed
-in a comment on the Dependabot pull request.
+(a new Node version, say) is left out of the replacement, and Claude
+offers to file the decision as an issue. It installs the exact version
+Dependabot proposed, never a newer one, so Dependabot's week-long
+cooldown still applies.
 
 - **Why:** dependencies with known vulnerabilities, and malicious
   releases, are the cheapest attacks on a web app. Turning these on for
