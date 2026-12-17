@@ -22,10 +22,11 @@ beforeAll(async () => {
     build: {
       outDir: out,
       sourcemap: "hidden",
-      rollupOptions: {
+      rolldownOptions: {
         input: path.join(fixture, "src/main.ts"),
         preserveEntrySignatures: "exports-only",
-        output: { entryFileNames: "assets/[name]-[hash].js" },
+        // As frontend/vite.config.ts: no inlining, so every function keeps its frame.
+        output: { entryFileNames: "assets/[name]-[hash].js", minify: { compress: false, mangle: true } },
       },
     },
   });

@@ -40,6 +40,12 @@ export default defineConfig({
   // (observability/fingerprint/build-index.mjs).
   build: {
     sourcemap: "hidden",
+    // Vite 8's minifier (Oxc) inlines small functions into their callers,
+    // which drops their frames from a stack trace, and with them part of an
+    // error's fingerprint. Mangling and whitespace only, which inlines
+    // nothing, as Vite 5's esbuild didn't. The fingerprint's
+    // build-index.test.js builds with the same setting.
+    rolldownOptions: { output: { minify: { compress: false, mangle: true } } },
   },
   // able:end
   // able:begin backend
