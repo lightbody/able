@@ -141,7 +141,8 @@ so when that's the case, and that it hasn't had Browser tests.
      work: use its commits ("Making the update").
 3. **Make the update** and open the PR ("Making the update", "The pull
    request"). Before you push, check with `scripts/github-alerts pr
-   HEAD`: each package you fixed shows `toFixesAll: true`.
+   HEAD`: each package you fixed shows `toFixesAll: true`, and nothing
+   else moved that shouldn't have (below).
 
 ## Replacing a routine update
 
@@ -228,6 +229,15 @@ the PR. **Never edit `package-lock.json` by hand:** if npm can't give you
 the versions you want, take what it gives, or leave the package out
 and say why.
 A Docker base image (the Dockerfile's `FROM`) is edited by hand. <!-- able:only backend -->
+
+**Check what the lockfile moved** with `scripts/github-alerts pr HEAD`
+(or `git diff origin/<default branch> -- package-lock.json`). Every
+package in `otherChanges` must be one your update pulls in or drops
+(vitest 4's own dependencies, say). Anything unrelated (a package
+nothing in your update depends on) is churn: `npm dedupe`, or a fresh
+resolve, dragged it along. Start again from the default branch's
+lockfile and install only what you meant to, without `npm dedupe`.
+Name each package in `fresh` (under 7 days old) in the PR.
 
 Then:
 

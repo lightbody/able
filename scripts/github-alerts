@@ -347,7 +347,28 @@ async function pr(ref) {
       toFixesAll: true,
     });
   }
-  return { base, ref, packages: out.sort((a, b) => a.package.localeCompare(b.package)) };
+  // Everything else the lockfile moved, so stray churn shows (a `npm dedupe`
+  // that drags unrelated packages along), and any version that hasn't had
+  // the cooldown, which deserves a line in the PR.
+  const listed = new Set(out.map((r) => r.package));
+  const old = Date.now() - COOLDOWN_DAYS * 86400e3;
+  const others = [], fresh = [];
+  for (const [n, list] of now) {
+    const from = [...new Set((was.get(n) || []).map((i) => i.version))].sort(cmp);
+    const to = [...new Set(list.map((i) => i.version))].sort(cmp);
+    if (from.join() === to.join()) continue;
+    if (!listed.has(n)) others.push(`${n} ${from.join(",") || "(new)"} -> ${to.join(",")}`);
+    const time = published(n);
+    for (const v of to.filter((v) => !from.includes(v))) {
+      if (time[v] && Date.parse(time[v]) > old) fresh.push({ package: n, version: v, published: time[v].slice(0, 10) });
+    }
+  }
+  return {
+    base, ref,
+    packages: out.sort((a, b) => a.package.localeCompare(b.package)),
+    otherChanges: others.sort(),
+    fresh,
+  };
 }
 
 (async () => {
