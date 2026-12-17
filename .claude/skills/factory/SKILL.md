@@ -286,8 +286,10 @@ It's the one procedure that starts without the owner's `ready`.
      `commit.verification.verified`): if anyone else pushed to it,
      someone is working on it, so leave it;
    - the `dependencies` skill's "Replacing one", steps 1 and 2, find
-     it's Dependabot's and not handled already (declined, or every
-     package done or waiting on the owner). Where the skill says to
+     it's Dependabot's and not handled already (every package done or
+     waiting on the owner). A replacement the owner closed without
+     merging doesn't count: try again, learning from it, as the skill
+     says. Where the skill says to
      tell the user, post nothing: a handled one is only skipped, and
      a run that skipped and did nothing else ends with "Nothing to
      do.", as "Stay quiet" says.

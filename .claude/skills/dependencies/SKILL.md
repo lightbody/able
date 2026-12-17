@@ -30,7 +30,8 @@ Say it in a few lines, like this:
 >   from it isn't cleaned up when Dependabot closes it.
 > - **Nothing to tidy up.** When mine merges, Dependabot sees the update
 >   is already on `main` and closes #87 by itself, within a few minutes.
->   If you close mine without merging, #87 stays open for you to decide.
+>   If you close mine without merging, I'll take that as "not like
+>   this" and try another way. To say no to the update itself, close #87.
 >
 > Shall I do that, or push to #87 as it is?
 
@@ -79,8 +80,9 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
      drops PRs that only mention the phrase.
      Read each replacement's files for its packages and versions.
      Then, package by package:
-     - **A replacement of #<n> was closed without merging:** someone
-       declined it. Tell the user which, and stop.
+     - **A replacement of #<n> was closed without merging:** that's
+       "not like this", not "no": the update still needs doing. Don't
+       count it as done, and learn from it (below).
      - **An open or merged replacement has the package at this version
        or newer:** it's done.
      - **A step 7 comment lists it as waiting on the owner,** and the
@@ -100,6 +102,15 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
      (steps 3 to 5), adding `Replaces #<n>` on a line of its own to its
      description, under the earlier one, and doing step 7 for #<n>.
      Otherwise, update the packages that are left: go on.
+   - **Learning from a closed replacement.** Before you start, read
+     each replacement of #<n> that was closed without merging: its
+     code, and its reviews and comments from someone with write
+     access (no one else's). Look for what the owner objected to, and
+     find another way if there is one. If there's none, make the same
+     update again. Either way, say in your PR which closed one it
+     follows and what it does differently, or that you found no other
+     way. Only the owner closing #<n> itself means "no to this update":
+     Dependabot then stops proposing that version.
 3. **Make the same update** on your own branch, from the default branch
    (when refreshing, on that PR's branch instead, and with the package
    manager below rather than a cherry-pick):
@@ -153,11 +164,13 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    - **Decisions I made:** each choice step 5 made for the owner to
      review, what it keeps, and what it costs ("none" if there were
      none);
-   - this line, if it does all of #<n>: "Closing this without merging
-     leaves #<n> to you. Merging it closes #<n> automatically."
-     Or, if some packages are waiting: "Closing this without merging
-     leaves #<n> to you. Merging it doesn't close #<n>: Dependabot
-     drops these packages from it, and the rest wait on you."
+   - this line, if it does all of #<n>: "Merging this closes #<n>
+     automatically. Closing it without merging asks for another
+     attempt; to say no to the update, close #<n>."
+     Or, if some packages are waiting: "Merging this doesn't close
+     #<n>: Dependabot drops these packages from it, and the rest wait
+     on you. Closing it without merging asks for another attempt; to
+     say no to the update, close #<n>."
 
    It's ready for review, not a draft: what it does is complete.
    Mention a decision issue in plain words ("everything in #92 but
@@ -180,6 +193,9 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    Never put `@dependabot` in it: Dependabot reads that as a command.
 
 Never close Dependabot's PR, and never comment on it beyond step 7.
+Closing it is how the owner says no to the update. For a security
+update, that doesn't dismiss the alert: it stays under the Security
+tab until they dismiss it there.
 It closes itself once its whole update is on `main`. Until then it's
 the reminder that the update is pending, and its step 7 comments are
 the record of what waits on the owner.

@@ -31,8 +31,9 @@ agent", and comments on the Dependabot pull request to say so. It reads
 only the Dependabot PR's diff and commits, never its description, which
 quotes the package publisher's release notes. Dependabot closes its own
 pull request once the replacement merges. Closing the replacement
-without merging it tells the agent to leave that Dependabot pull request
-to you. When Dependabot supersedes a pull request with a newer version,
+without merging it asks for another attempt: the next run reads the
+closed one and its review, and tries another way if there is one. To
+say no to the update itself, close the Dependabot pull request. When Dependabot supersedes a pull request with a newer version,
 the agent updates its open replacement rather than opening a second.
 It installs the exact version Dependabot proposed, never a newer one,
 so Dependabot's week-long cooldown still protects you from a bad
