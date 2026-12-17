@@ -3,6 +3,22 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+
+## 2026-12-17: Fastify 5, for its security fixes
+
+The backend moves from Fastify 4.29.1 to 5.12.5, the lowest version that
+fixes Fastify's open security advisories (and find-my-way's, its router),
+with `@fastify/cors` 9 to 10, the first that works with Fastify 5. A
+pino logger is now passed to Fastify as `loggerInstance`: Fastify 5 only
+takes options in `logger`.
+
+- **Why:** Fastify 4 has high-severity advisories with no fix in 4.x.
+- **Touches:** `backend/package.json`, `backend/src/server.ts`,
+  `package-lock.json`.
+- **Needs from you:** nothing, unless your own code passes a logger to
+  `Fastify({ logger })`: change it to `loggerInstance`. See Fastify's
+  [v5 migration guide](https://fastify.dev/docs/latest/Guides/Migration-Guide-V5/).
+
 ## 2026-12-01: `/health` reports the commit; smoke tests after deploys
 
 `/health` now returns `version`, the commit the backend runs

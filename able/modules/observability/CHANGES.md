@@ -3,6 +3,18 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+
+## 2026-12-17: source-map-js 1.2.2, and Fastify 5 in a test
+
+`observability/fingerprint` moves source-map-js from 1.2.1 to 1.2.2, for
+a security fix. `backend/test/observability.test.ts` passes its logger
+as `loggerInstance`, as Fastify 5 needs.
+
+- **Why:** security fixes (see `backend`'s note on Fastify 5).
+- **Touches:** `observability/fingerprint/package.json`,
+  `backend/test/observability.test.ts`.
+- **Needs from you:** nothing.
+
 ## 2026-12-11: Error fingerprints, and readable browser stacks
 
 Every unexpected error gets a **fingerprint**, a short id that's the same
