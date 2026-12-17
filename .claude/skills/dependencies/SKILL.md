@@ -120,6 +120,11 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    `.github/dependabot.yml`), so a malicious release is usually caught
    and pulled before it gets here. A newer one hasn't had that wait;
    Dependabot proposes it once it has.
+   A package Dependabot didn't propose gets the same care: one that
+   must move with the update (step 5), or one the package manager
+   resolves on its own. Take the oldest version that works and is at
+   least 7 days old (`npm view <package> time`), and pin back one that
+   resolved newer, as Dependabot's lockfile has it where it has one.
    A Docker base image (the Dockerfile's `FROM`) is edited the same way. <!-- able:only backend -->
 4. **Run the builds and tests CI runs** (`AGENTS.md`, "Commands").
 5. **Fix what breaks,** as the package's own upgrade guide says:
