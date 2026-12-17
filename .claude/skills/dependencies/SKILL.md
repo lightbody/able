@@ -135,8 +135,9 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    against public advisories, so it needs no access to the repo's
    security alerts, which you usually can't read. Then:
    - **A package with advisories:** take the lowest version that fixes
-     all of them (the advisories' `fixAvailable` and `range`, and
-     `npm view <package> versions`), not Dependabot's: Dependabot can
+     all of them, from each advisory's `range` and
+     `npm view <package> versions` (`fixAvailable` isn't it: like
+     Dependabot, it names the newest version), not Dependabot's: Dependabot can
      propose a far bigger jump than the fix needs, a new major that
      needs a new Node, say, and a bigger jump breaks more. Prefer one
      at least 7 days old (`npm view <package> time`); if every fix is
