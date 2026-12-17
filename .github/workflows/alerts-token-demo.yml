@@ -1,0 +1,30 @@
+# DO NOT MERGE: tests whether a workflow's own token can list this
+# repo's Dependabot and code scanning alerts. Prints statuses and counts only.
+name: Alerts token demo
+on:
+  pull_request:
+    paths: [.github/workflows/alerts-token-demo.yml]
+jobs:
+  security-events-read:
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for p in dependabot/alerts code-scanning/alerts; do
+            code=$(curl -s -o out.json -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/${{ github.repository }}/$p?state=open&per_page=100")
+            echo "$p: HTTP $code, $(jq 'if type=="array" then "\(length) open" else .message end' out.json)"
+          done
+  read-all:
+    runs-on: ubuntu-latest
+    permissions: read-all
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=$(curl -s -o out.json -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${{ github.repository }}/dependabot/alerts?state=open&per_page=100")
+          echo "dependabot/alerts: HTTP $code, $(jq 'if type=="array" then "\(length) open" else .message end' out.json)"
