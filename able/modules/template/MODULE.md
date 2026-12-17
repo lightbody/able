@@ -6,12 +6,14 @@ requires:
 
 # template
 
-Able's own files: the playbook, this folder, and the landing page. Setup
+Able's own files: the playbook, this folder, the landing page and Able's
+license (each app chooses its own). Setup
 removes them from every new app.
 
 ## Files
 
 - `PLAYBOOK.md`
+- `LICENSE`
 - `able/`
 - `site/`
 - `.github/workflows/site.yml`

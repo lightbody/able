@@ -20,6 +20,26 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-16: A "Built with Able" link, and a README line crediting Able
+
+Able now has a license, MIT-0: free for any use, with no conditions. In
+place of a required attribution, new apps get two small credits, which
+setup asks about and the owner may remove: a "Built with Able" link at
+the foot of every page (`frontend/src/BuiltWithAble.tsx`, added in
+`main.tsx`, so it shows signed in and signed out), and a "Credits"
+section at the end of the README.
+
+- **Why:** credit helps Able reach more people, and it's a request,
+  never a condition. Take it if you're glad to credit Able; skip it
+  otherwise. Nothing else depends on it. Able's `LICENSE` isn't brought
+  over: your app's license is yours to choose.
+- **Touches:** a new `frontend/src/BuiltWithAble.tsx`, two lines in
+  `frontend/src/main.tsx`, `.built-with` in `frontend/src/App.css`, and
+  the end of `README.md`. With `auth`, the sign-in page is a little
+  shorter (`.landing` in `App.css`), so the link shows without
+  scrolling.
+- **Needs from you:** nothing, beyond saying whether to keep them.
+
 ## 2026-12-14: "Pull latest Able" strips files with the app's own stripper
 
 The marker stripper is now a core file, `.claude/skills/able/strip.mjs`,

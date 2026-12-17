@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./App.css";
 import { AuthGate } from "./auth"; // able:only auth
+import { BuiltWithAble } from "./BuiltWithAble";
 import { initTelemetry } from "./telemetry"; // able:only observability
 
 // able:begin observability
@@ -14,6 +15,12 @@ void initTelemetry().catch((e) => console.warn("telemetry init failed", e));
 // Each feature that wraps the whole app does it here, one line each.
 let app = <App />;
 app = <AuthGate>{app}</AuthGate>; // able:only auth
+app = (
+  <>
+    {app}
+    <BuiltWithAble />
+  </>
+);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

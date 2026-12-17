@@ -427,6 +427,11 @@ a time:
 6. **Agents that work by themselves?** That's the `software-factory`
    Module: do its "Step 1" section, which mentions it and settles who
    owns it if they want it now. Most people add it once the app is live.
+7. **Credit Able?** Every app shows a small "Built with Able" link at the
+   foot of its pages, and its README ends with a line crediting Able.
+   Say that Able's license doesn't require either (it's MIT-0), that
+   they're a request, and that keeping them helps Able. Keep both unless
+   the user says no; they may keep one and drop the other.
 
 The **App Handle** is derived from the App Name: lowercase letters,
 digits and hyphens only, e.g. `todoable`. It should be short, since
@@ -462,8 +467,8 @@ little slower for them.
 
 Confirm the App Name, App Handle, the Modules (in plain words: "a page, an
 API and sign-in, with Observability"), the Region Trio if there is one,
-and the Custom Domain (or "none") with the user in one line, then
-continue.
+the Custom Domain (or "none") and the credit to Able with the user in one
+line, then continue.
 
 **Limited network only:** now that the App Handle and region are known, do
 "Wildcard hosts" under "Limited network access" at the end of this file.
@@ -708,6 +713,14 @@ In the cloned repo:
      content into it.
    - **Keep `SECRETS.md`.** It's the app's guide to its tokens and to
      rotating them.
+   - **The credit to Able** (step 1, question 7). If the user said no to
+     the footer link, delete `frontend/src/BuiltWithAble.tsx`, its two
+     lines in `frontend/src/main.tsx` and `.built-with` in
+     `frontend/src/App.css`. If they said no to the README line, delete
+     its "Credits" section.
+   - **No `LICENSE`.** Able's own license was removed with the
+     `template` Module: the app is the user's, to license as they choose.
+     If they want it open source, offer to add one.
 5. Run `npm install`, which brings the lockfile in line with the new
    names and Modules. Then run the same checks CI runs:
    `npm run build --workspace=frontend`, plus the ones in each Module's
