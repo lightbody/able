@@ -3,6 +3,17 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-17: Vitest 4
+
+`backend` and `shared` move from Vitest 2.1.9 to 4.1.12, for the
+security fixes in Vitest and `@vitest/mocker` (`able/CHANGES.md` has the
+rest). The tests needed no changes.
+
+- **Why:** critical Dependabot alerts against Vitest 2. Tests only.
+- **Touches:** `backend/package.json` and `shared/package.json`
+  (`vitest` `^4.1.12`).
+- **Needs from you:** nothing.
+
 ## 2026-12-01: `/health` reports the commit; smoke tests after deploys
 
 `/health` now returns `version`, the commit the backend runs

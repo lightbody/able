@@ -3,6 +3,17 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-17: Vitest 4 and Vite 6 for the fingerprint workspace
+
+`observability/fingerprint` moves to Vite `^6.4.4` and Vitest
+`^4.1.12`, with the core's update (`able/CHANGES.md`). Its tests needed
+no changes.
+
+- **Why:** critical and high Dependabot alerts against Vitest 2 and
+  Vite 5. Tests and the source map index builder only.
+- **Touches:** `observability/fingerprint/package.json`.
+- **Needs from you:** nothing.
+
 ## 2026-12-11: Error fingerprints, and readable browser stacks
 
 Every unexpected error gets a **fingerprint**, a short id that's the same
