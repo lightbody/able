@@ -57,6 +57,17 @@ body {
 }
 /* able:end */
 
+.built-with {
+  margin: 3rem auto 1.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+  opacity: 0.6;
+}
+
+.built-with a {
+  color: inherit;
+}
+
 .status {
   max-width: 32rem;
   margin: 2rem auto;
@@ -84,7 +95,9 @@ body {
 
 .landing {
   display: flex;
-  min-height: 100vh;
+  /* Leaves room for the "Built with Able" footer, when the app has it. */
+  box-sizing: border-box;
+  min-height: calc(100vh - 7rem);
   align-items: center;
   justify-content: center;
   padding: 1rem;

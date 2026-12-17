@@ -23,17 +23,23 @@ you're not sure, ask the user.
 
 | The PR | When |
 |---|---|
-| **Spec only** | Pinning down what a feature should do, without building it yet. Or recording what existing code already does. |
+| **Spec only** | Recording what existing code already does, with a test citing each criterion (or a "checked by hand" reason). Never a feature that isn't built yet. |
 | **Spec, then Plan, then code** | A new feature, or a change to how one behaves, worked out with the user and built in one PR. |
-| **Plan and code** | A change big enough to agree on first that doesn't change what a Spec says: building on a Spec that's already merged, a larger refactor, new infrastructure. |
+| **Plan and code** | A change big enough to agree on first that doesn't change what a Spec says: a larger refactor, new infrastructure. |
 | **Neither** | A bug fix that restores what a Spec already says, copy tweaks, small refactors, dependency bumps. |
 
-A change to how a feature behaves always updates its Spec, so a Plan for
-one comes with a Spec change in the same PR or follows a merged Spec PR.
+A Spec reaches `main` only with the code it describes, so `main` never
+has a Spec its own code doesn't match (and the Spec wins when they
+disagree).
+A change to how a feature behaves updates its Spec in the same PR as the
+code.
+To settle what a feature should do before building it, open the draft
+PR with its Spec, then add the Plan and the code once the Spec is
+agreed. A draft whose build is parked stays a draft.
 
 Work that starts from a GitHub issue links it in the PR's "Issue"
-section: `Refs #n` for a Spec-only PR, so merging it doesn't close the
-issue, and `Fixes #n` for the PR that finishes the work. Requirements are
+section: `Fixes #n` for the PR that finishes the work, so merging it
+closes the issue, and `Refs #n` for one that only moves it along. Requirements are
 settled here, in the PR, not in the issue thread (the `issues` skill).
 
 ## Writing them
@@ -61,7 +67,9 @@ skipped when the PR doesn't have that part.
 1. **Spec.** Write or edit it first, ask your questions (see "Asking"),
    and work through the review until it has no open questions, or the
    user has deferred them explicitly.
-   - A Spec-only PR stops here: mark it ready for review.
+   - A Spec-only PR adds a test citing each criterion (or marks it
+     "checked by hand" with the reason), then stops here: mark it
+     ready for review.
 2. **Plan.** Add it as the next commit (the first, if there's no Spec).
    **No code until the user approves it**, by an approving review or a
    comment saying so. When the PR has both, the user can approve the Spec

@@ -5,7 +5,7 @@
 ## Issue
 
 <!-- `Fixes #n` if merging this finishes the issue, `Refs #n` if it only moves
-     it along (a Spec-only PR), or "none". -->
+     it along, or "none". -->
 
 ## Spec and Plan
 

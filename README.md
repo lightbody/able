@@ -61,6 +61,14 @@ as placeholder names. `PLAYBOOK.md` opens with a glossary ("Terms") of the
 names it uses: the App Name, the App Handle, the App Environments
 (Development, Preview, Production) and the Agent Environment.
 
+**License:** Able is [MIT-0](LICENSE): free for any use, with no
+conditions, not even attribution. An app made from it is its owner's, to
+license however they like. If Able helped you, though, please say so:
+
+- Keep the small **"Built with Able"** link at the foot of your app's
+  pages. Every new app has it; setup asks whether to keep it.
+- In an open-source app, keep the line crediting Able in its README.
+
 ---
 <!-- able:end -->
 
@@ -464,3 +472,8 @@ SECRETS.md ("Tokens held by other services") says why that's acceptable and
 how to rotate it.
 <!-- able:end -->
 <!-- able:end -->
+
+## Credits
+
+Started from [Able](https://github.com/lightbody/able), a template for
+apps that Claude Code sets up and deploys.
