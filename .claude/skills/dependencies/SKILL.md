@@ -76,6 +76,11 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
        declined it. Tell the user which, and stop.
      - **One, open or merged, has these packages at these versions or
        newer:** it's handled. Tell the user which, and stop.
+     - **An open one is a draft that stopped for the owner** (step 5),
+       with no answer from them since: it's waiting on them, and a
+       newer version doesn't change what they have to decide. Tell the
+       user which, and stop. Once the owner answers on it, its work
+       goes on there, not here.
      - **An open one has the same packages at older versions:** don't
        open another. **Refresh it**: make this update on its branch
        (steps 3 to 5), add `Replaces #<n>` on a line of its own to its
@@ -92,7 +97,9 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    git commit -m "<what you're updating, in your own words>"
    ```
    If that conflicts (usually the lockfile, once `main` has moved on),
-   reset, and make the same update with the package manager instead:
+   or applies but doesn't install (`npm ci` says the lockfile and
+   `package.json` disagree), reset, and make the same update with the
+   package manager instead:
    `npm install <package>@<version>` in the workspace whose
    `package.json` the diff changes, or the same edit for a GitHub Action.
    A Docker base image (the Dockerfile's `FROM`) is edited the same way. <!-- able:only backend -->
@@ -102,7 +109,8 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    or needs packages around it to move too.
    Stay inside the upgrade: no change to how a feature behaves,
    no Spec edits, nothing the update doesn't need.
-   If it can't be done that way, stop, and say what's left.
+   If it can't be done that way, stop, and say what's left
+   and what the owner has to decide.
 6. **Open the pull request** with the PR template. Its description has:
    - `Replaces #<n>` on its own line;
    - the packages and versions;
