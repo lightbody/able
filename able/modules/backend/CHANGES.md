@@ -3,6 +3,24 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-17: Fastify 5, for its security fixes
+
+The backend moves from Fastify 4.29.1 to 5.12.5, the lowest version that
+fixes the open Dependabot alerts against Fastify (five high, three medium,
+one low), and against `find-my-way` and `semver`, which it pulls in.
+`@fastify/cors` moves from 9 to 10.0.0, the first release for Fastify 5.
+Fastify 5 no longer takes a logger instance as `logger`, so `buildApp()`
+passes the app's pino logger as `loggerInstance`. Request logging is
+unchanged.
+
+- **Why:** Fastify 4 has unfixed vulnerabilities, including high-severity
+  ones; the fixes are only in Fastify 5.
+- **Touches:** `backend/package.json`, `package-lock.json`,
+  `backend/src/server.ts`, `backend/test/observability.test.ts`.
+- **Needs from you:** nothing. If your app has its own routes or plugins,
+  check them against Fastify's v5 migration guide
+  (https://fastify.dev/docs/latest/Guides/Migration-Guide-V5/).
+
 ## 2026-12-01: `/health` reports the commit; smoke tests after deploys
 
 `/health` now returns `version`, the commit the backend runs

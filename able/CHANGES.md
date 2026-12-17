@@ -20,6 +20,17 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-17: Lockfile updates for security fixes
+
+`package-lock.json` changes with the backend's move to Fastify 5 and
+`source-map-js` 1.2.2 (see those Modules' notes). It also clears the
+alerts against `fast-uri` and `semver` that Fastify 4 pulled in.
+
+- **Why:** security fixes.
+- **Touches:** `package-lock.json`.
+- **Needs from you:** nothing. If your app has other dependencies,
+  `npm install` after taking it, rather than copying Able's lockfile.
+
 ## 2026-12-16: A "Built with Able" link, and a README line crediting Able
 
 Able now has a license, MIT-0: free for any use, with no conditions. In

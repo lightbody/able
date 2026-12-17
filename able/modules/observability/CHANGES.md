@@ -3,6 +3,17 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-17: source-map-js 1.2.2
+
+`observability/fingerprint` moves from `source-map-js` 1.2.1 to 1.2.2,
+the lowest version that fixes a high-severity Dependabot alert
+(GHSA-68fv-2mgg-jv7q). It's a development dependency (the source map
+index builder), so nothing the app runs changes.
+
+- **Why:** clears the alert.
+- **Touches:** `observability/fingerprint/package.json`, `package-lock.json`.
+- **Needs from you:** nothing.
+
 ## 2026-12-11: Error fingerprints, and readable browser stacks
 
 Every unexpected error gets a **fingerprint**, a short id that's the same
