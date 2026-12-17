@@ -70,11 +70,13 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
      # PRs that replace it, and every open replacement:
      gh api -X GET search/issues \
        -f q="repo:<owner>/<repo> is:pr in:body \"Replaces #<n>\"" \
-       --jq '.items[] | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") | "#\(.number) \(.state)"'
+       --jq '.items[] | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") | select(.body | test("(?m)^Replaces #<n>\\s*$")) | "#\(.number) \(.state)"'
      gh api -X GET search/issues \
        -f q="repo:<owner>/<repo> is:pr is:open in:body \"Replaces #\"" \
-       --jq '.items[] | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") | "#\(.number)"'
+       --jq '.items[] | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") | select(.body | test("(?m)^Replaces #[0-9]+\\s*$")) | "#\(.number)"'
      ```
+     A replacement says it on a line of its own (step 6): the `select`
+     drops PRs that only mention the phrase.
      Read each replacement's files for its packages and versions.
      Then, package by package:
      - **A replacement of #<n> was closed without merging:** someone
@@ -138,14 +140,16 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    It's ready for review, not a draft: what it does is complete.
 7. **Comment on the Dependabot PR,** once, starting exactly with one
    of these first lines:
-   - "Replaced by #<yours> (the same update, plus the code changes it
+   - "Replaced by #<yours> (the same update, with any code changes it
      needs). Dependabot closes this once that merges."
    - "Replaced in part by #<yours>." when some packages wait, or
      "Waiting on the owner." when none could be updated and you
      opened no PR. Then one line per waiting package, starting
      "Waiting on the owner:", with the package, its version and the
-     decision in a few words, and a last line: "Answer here, and a
-     later run tries again with your answer."
+     decision in a few words, naming any package that must move with
+     it; one line per package another replacement already covers,
+     starting "Covered by #<that PR>:"; and a last line: "Answer here,
+     and a later run tries again with your answer."
 
    Never put `@dependabot` in it: Dependabot reads that as a command.
 

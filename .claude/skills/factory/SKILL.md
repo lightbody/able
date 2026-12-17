@@ -287,8 +287,10 @@ It's the one procedure that starts without the owner's `ready`.
      `commit.verification.verified`): if anyone else pushed to it,
      someone is working on it, so leave it;
    - the `dependencies` skill's "Replacing one", steps 1 and 2, find
-     it's Dependabot's and not handled already (declined, or covered
-     by a replacement at these versions or newer).
+     it's Dependabot's and not handled already (declined, or every
+     package done or waiting on the owner). Where the skill says to
+     tell the user, post nothing: a handled one is only skipped, and
+     named in the line the run ends with.
      If they say to refresh an open replacement, do that instead of
      opening a new PR, but only for one of your own (the dependency
      agent's footer), on its branch as **Dependencies: continue** step 3
