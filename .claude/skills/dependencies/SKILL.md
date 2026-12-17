@@ -54,15 +54,19 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    - **Is it handled already?** Go by the packages, not the PR's
      number: Dependabot closes a PR as "superseded" and opens a new
      one when a newer version comes out, and updates a grouped PR in
-     place. Look at the replacements, from someone with write access
-     (`author_association` `OWNER`, `MEMBER` or `COLLABORATOR`):
-     PRs that say `Replaces #<n>`, open, merged or closed,
-     the one a "Replaced by #" comment on #<n> names,
-     and every open PR that says `Replaces #` at all.
+     place (dropping a package once it's on `main` another way).
+     Look at what was done for these packages before, by someone with
+     write access (`author_association` `OWNER`, `MEMBER` or
+     `COLLABORATOR`): PRs that say `Replaces #<n>`, open, merged or
+     closed; the comments on #<n> that step 7 posts, which name a
+     replacement and the packages waiting on the owner; and every open
+     PR that says `Replaces #` at all.
      ```bash
-     # "Replaced by #" comments on it: read nothing else, anyone can comment.
+     # Comments on it by someone with write access, oldest first, with
+     # their dates: step 7's, and the owner's answers to them.
+     # Read no one else's: anyone can comment.
      gh api "repos/<owner>/<repo>/issues/<n>/comments?per_page=100" \
-       --jq '.[] | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") | select(.body | startswith("Replaced by #")) | .body | split("\n")[0]'
+       --jq '.[] | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") | "--- \(.created_at)\n\(.body)"'
      # PRs that replace it, and every open replacement:
      gh api -X GET search/issues \
        -f q="repo:<owner>/<repo> is:pr in:body \"Replaces #<n>\"" \
@@ -71,22 +75,27 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
        -f q="repo:<owner>/<repo> is:pr is:open in:body \"Replaces #\"" \
        --jq '.items[] | select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR") | "#\(.number)"'
      ```
-     Read each one's files for its packages and versions. Then:
-     - **One replacing #<n> was closed without merging:** someone
+     Read each replacement's files for its packages and versions.
+     Then, package by package:
+     - **A replacement of #<n> was closed without merging:** someone
        declined it. Tell the user which, and stop.
-     - **One, open or merged, has these packages at these versions or
-       newer:** it's handled. Tell the user which, and stop.
-     - **An open one is a draft that stopped for the owner** (step 5),
-       with no answer from them since: it's waiting on them, and a
-       newer version doesn't change what they have to decide. Tell the
-       user which, and stop. Once the owner answers on it, its work
-       goes on there, not here.
-     - **An open one has the same packages at older versions:** don't
-       open another. **Refresh it**: make this update on its branch
-       (steps 3 to 5), add `Replaces #<n>` on a line of its own to its
-       description, under the earlier one, and do step 7 for #<n>.
-     - **Otherwise** (none, or a merged one with older versions),
-       it's a new update: go on.
+     - **An open or merged replacement has the package at this version
+       or newer:** it's done.
+     - **A step 7 comment lists it as waiting on the owner,** and no
+       one with write access has commented on #<n> since (a comment
+       with an agent's footer doesn't count): it's waiting. A newer
+       version doesn't change what they have to decide.
+       Once they answer, try it again, with their answer in mind.
+     - **An open replacement is a draft that stopped for the owner,**
+       with no answer from them since: its packages are waiting too.
+
+     If every package is done or waiting, it's handled: tell the user
+     which PRs and comments cover it, and stop.
+     If an open replacement has some of the rest at older versions,
+     don't open another: **refresh it**, making the update on its branch
+     (steps 3 to 5), adding `Replaces #<n>` on a line of its own to its
+     description, under the earlier one, and doing step 7 for #<n>.
+     Otherwise, update the packages that are left: go on.
 3. **Make the same update** on your own branch, from the default branch
    (when refreshing, on that PR's branch instead, and with the package
    manager below rather than a cherry-pick):
@@ -98,8 +107,8 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    ```
    If that conflicts (usually the lockfile, once `main` has moved on),
    or applies but doesn't install (`npm ci` says the lockfile and
-   `package.json` disagree), reset, and make the same update with the
-   package manager instead:
+   `package.json` disagree), or step 2 left some packages out, reset,
+   and make the update with the package manager instead:
    `npm install <package>@<version>` in the workspace whose
    `package.json` the diff changes, or the same edit for a GitHub Action.
    A Docker base image (the Dockerfile's `FROM`) is edited the same way. <!-- able:only backend -->
@@ -109,21 +118,38 @@ is. Say so when that's the case, and that it hasn't had Browser tests.
    or needs packages around it to move too.
    Stay inside the upgrade: no change to how a feature behaves,
    no Spec edits, nothing the update doesn't need.
-   If it can't be done that way, stop, and say what's left
-   and what the owner has to decide.
-6. **Open the pull request** with the PR template. Its description has:
+   **A package that can't be updated that way waits on the owner:**
+   one that needs a decision only they can make (a new runtime
+   version, a change in behavior, a change to something AGENTS.md says
+   to keep stable). Leave it at its current version, with any package
+   that must move with it, and carry on with the rest.
+6. **Open the pull request,** if anything is left to update, with the
+   PR template. Its description has:
    - `Replaces #<n>` on its own line;
-   - the packages and versions;
+   - the packages and versions, and each package left waiting, with
+     what the owner has to decide and the evidence;
    - what code changed and why, with the upgrade guide's link;
-   - this line: "Closing this without merging leaves #<n> to you.
-     Merging it closes #<n> automatically."
+   - this line, if it does all of #<n>: "Closing this without merging
+     leaves #<n> to you. Merging it closes #<n> automatically."
+     Or, if some packages are waiting: "Closing this without merging
+     leaves #<n> to you. Merging it doesn't close #<n>: Dependabot
+     drops these packages from it, and the rest wait on you."
 
-   Open it as a draft if you stopped in step 5.
-7. **Comment on the Dependabot PR,** once, starting exactly
-   "Replaced by #<yours>": "Replaced by #<yours> (the same update, plus
-   the code changes it needs). Dependabot closes this once that merges."
+   It's ready for review, not a draft: what it does is complete.
+7. **Comment on the Dependabot PR,** once, starting exactly with one
+   of these first lines:
+   - "Replaced by #<yours> (the same update, plus the code changes it
+     needs). Dependabot closes this once that merges."
+   - "Replaced in part by #<yours>." when some packages wait, or
+     "Waiting on the owner." when none could be updated and you
+     opened no PR. Then one line per waiting package, starting
+     "Waiting on the owner:", with the package, its version and the
+     decision in a few words, and a last line: "Answer here, and a
+     later run tries again with your answer."
+
    Never put `@dependabot` in it: Dependabot reads that as a command.
 
 Never close Dependabot's PR, and never comment on it beyond step 7.
-It closes itself once yours merges, because the update is then on
-`main`. Until then it's the reminder that the update is pending.
+It closes itself once its whole update is on `main`. Until then it's
+the reminder that the update is pending, and its step 7 comments are
+the record of what waits on the owner.

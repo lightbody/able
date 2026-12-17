@@ -34,6 +34,12 @@ pull request once the replacement merges. Closing the replacement
 without merging it tells the agent to leave that Dependabot pull request
 to you. When Dependabot supersedes a pull request with a newer version,
 the agent updates its open replacement rather than opening a second.
+A package it can't update without a decision of yours (a new Node
+version, say) is left out: the replacement does the rest, and the
+agent's comment on the Dependabot pull request lists what waits on
+you, so later runs leave it alone until you answer there. A
+replacement that conflicts with `main` once something else lands gets
+`main` merged in and its lockfile redone, by the next catch-up.
 Catch-up's review step now skips Dependabot's pull requests.
 
 - **Why:** Dependabot's pull requests get none of the repo's secrets, so

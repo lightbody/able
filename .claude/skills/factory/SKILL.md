@@ -172,7 +172,8 @@ or a new run found your draft PR from **Start**.
 
 1. **Check:** it's a review or comment by someone with write access
    (`OWNER`, `MEMBER` or `COLLABORATOR`), not one with an agent footer,
-   or a failing check on the PR's head commit.
+   or a failing check on the PR's head commit,
+   or (from a catch-up) a conflict with the default branch.
    CodeQL's alerts count as a failing check: a failing `CodeQL` check,
    and line comments from `github-advanced-security[bot]`
    (read them from the check, as AGENTS.md "Code scanning" says).
@@ -200,6 +201,7 @@ or a new run found your draft PR from **Start**.
    "Code scanning" says (fix it, or explain a false positive on the
    bot's thread and leave the dismissal to the owner),
    Browser tests as the `e2e` skill says.
+   Fix a conflict with the default branch as "Conflicts" says.
 5. Once built and green (wait until the checks on your last commit
    with code have finished and passed; a CodeQL alert counts as passed
    only once the owner has dismissed it), delete the Plan, change the description's
@@ -246,8 +248,11 @@ Do each step only while there's something to do, and stop early.
    footer) with no claim, where the owner's newest review or comment is
    newer than that agent's newest commit or comment, or whose head
    commit has a failing check (CodeQL's included) that agent hasn't
-   answered on the PR: its run missed the wake-up, so do **Build: continue** or **Dependencies: continue**
-   for it.
+   answered on the PR, or that conflicts with the default branch
+   (`mergeable` is `false` on `gh api .../pulls/<n>`: once `main`
+   moves on, usually the lockfile). Nothing wakes a run for those, or
+   its run missed the wake-up, so do **Build: continue** or
+   **Dependencies: continue** for it.
 3. Each open PR that isn't a draft, by an author with write access
    (never Dependabot's: step 4 replaces those),
    whose head commit has no review-agent review,
@@ -294,9 +299,10 @@ It's the one procedure that starts without the owner's `ready`.
    - run the builds and tests your environment can;
    - end the PR description and the "Replaced by" comment with your
      footer;
-   - open the PR ready for review when the builds and tests passed,
-     so the review agent reviews it,
-     and as a draft when you stopped, saying what the owner should decide.
+   - open the PR ready for review, so the review agent reviews it.
+     Packages that wait on the owner are left out of it and listed in
+     its description and the comment (the skill's steps 5 to 7);
+     when none could be updated, there's only the comment.
 4. Release the claim.
 
 ### Dependencies: continue
@@ -307,9 +313,10 @@ or a catch-up found one whose wake-up was missed.
 1. **Check:** the PR is open, from the Factory Owner's account,
    its description has the dependency agent's footer,
    and its head branch is in this repo.
-   What woke you is a failing check, or a review or comment by someone
+   What woke you is a failing check, a review or comment by someone
    with write access (`OWNER`, `MEMBER` or `COLLABORATOR`) without an
-   agent footer. A review agent's comments are input to weigh.
+   agent footer, or (from a catch-up) a conflict with the default
+   branch. A review agent's comments are input to weigh.
    If you woke on an agent's own post or push, or on checks passing,
    end at once with one short line: there's nothing to do.
 2. Claim the PR.
@@ -317,13 +324,30 @@ or a catch-up found one whose wake-up was missed.
    pushing with `git push origin HEAD:<head ref>`, never `--force`.
    If the push is refused, say on the PR which branch has the commits.
 4. Fix the failing check (`CodeQL` as AGENTS.md "Code scanning" says),
-   or do what the review asks,
+   or the conflict ("Conflicts"), or do what the review asks,
    within "Replacing one"'s limits (the `dependencies` skill).
    Answer each thread as `spec-writing`'s "Handling the review" says.
    Something beyond those limits goes back to the owner, on its thread.
 5. If the PR is a draft only because you stopped earlier, and its
    checks now pass, mark it ready: it's your own PR. That starts Review.
 6. Release the claim.
+
+### Conflicts
+
+When your own PR conflicts with the default branch, merge the default
+branch into it: never rebase or force-push, because the PR keeps its
+history and its review threads. For `package-lock.json`, don't edit
+the conflict: take the default branch's lockfile and run `npm install`
+again, so it holds the PR's versions on top of everything that landed:
+```bash
+git fetch origin <default branch> && git merge origin/<default branch>
+git checkout --theirs package-lock.json && npm install
+git add package-lock.json && git commit --no-edit
+```
+Any other file in conflict you resolve by hand, keeping both sides' intent.
+Then the builds and tests again, and push. A PR whose update is now
+on the default branch already (another PR made it) has nothing left
+to do: say so on it, and leave closing it to the owner.
 
 ### Turning off Dependencies
 
