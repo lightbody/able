@@ -9,6 +9,12 @@ name: Deploy config
 # request that leaves a value empty fails instead: skipping would show
 # green and deploy nothing, Production included. A PR that adds a Module
 # fills in its config before it merges.
+#
+# A run Dependabot started reports "not configured" too: GitHub gives it
+# only Dependabot secrets, none of the app's, so a deploy would fail.
+# Its pull request gets no Preview, and so no Browser tests, while its
+# builds and unit tests still run. A pull request that replaces it gets
+# both (AGENTS.md, "Dependency updates").
 on:
   workflow_call:
     outputs:
@@ -27,7 +33,13 @@ jobs:
       - id: check
         env:
           BASE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || '' }}
+          ACTOR: ${{ github.actor }}
         run: |
+          if [ "$ACTOR" = "dependabot[bot]" ]; then
+            echo "::notice::Skipping deploys: Dependabot started this run, and GitHub gives it none of the app's secrets. A pull request that replaces it gets a Preview (AGENTS.md, \"Dependency updates\")."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # Empty keys, except one right under a comment saying "(optional)".
           empty() { awk '/^[A-Z_]+=[[:space:]]*$/ && prev !~ /^#.*\(optional\)/ { sub(/=.*/, ""); print } { prev = $0 }' | paste -sd' '; }
           missing="$(empty < .github/deploy.env)"

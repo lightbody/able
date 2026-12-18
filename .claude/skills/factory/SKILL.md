@@ -16,11 +16,13 @@ A run starts in one of two ways:
   - `issues` / `labeled` with `label: "ready"`: **Build: start**.
   - `pull_request` (opened, reopened, ready_for_review, synchronize):
     **Review**.
-- **From the task's schedule,** with no payload: **Catch-up**.
+- **From the task's schedule,** with no payload: **Catch-up**,
+  which also runs **Dependencies**.
 
-The run that Build starts also wakes later, by itself,
+The run that Build or Dependencies starts also wakes later, by itself,
 when its pull request gets a review, a review comment or a CI result:
-that's **Build: continue**.
+that's **Build: continue** for the build agent's PR,
+and **Dependencies: continue** for the dependency agent's (by its footer).
 
 Read "Rules" first, every time. Then do the one procedure that matches.
 Each opens with checks: at the first that fails, stop,
@@ -61,15 +63,17 @@ and say why in one line.
   that did nothing with one short line ("Nothing to do."),
   and one that did something with what the owner should look at.
 - **Name yourself by your job.** In what you post, you're "a
-  separate build agent" or "a separate review agent",
+  separate build agent", "a separate review agent"
+  or "a separate dependency agent",
   or "a separate telemetry agent" for the telemetry sweep, <!-- able:only observability -->
   lowercase, never "the factory" or "the software factory":
   that's Able's name for the setup, and means nothing to a
   reader on a pull request. That holds everywhere: PR descriptions,
   line comments, issues, and the line a run ends with.
 - **Branches:** push to the branch your session gives you and, in
-  **Build: continue**, to your own draft PR's branch: the task's prompt
-  allows that one. Never push another, delete one, or force-push.
+  **Build: continue** and **Dependencies: continue**, to your own PR's
+  branch: the task's prompt allows that one. Never push another,
+  delete one, or force-push.
 
 ### Footers
 
@@ -80,7 +84,8 @@ End everything you post with the footer for what you're doing:
 _Separate build agent · [session](<this run's session URL>) · set up with [Able](https://able.lightbody.net)_
 ```
 
-and `Separate review agent` in place of `Separate build agent` for a review.
+and `Separate review agent` in place of `Separate build agent` for a review,
+`Separate dependency agent` for **Dependencies**.
 An issue the telemetry sweep files says `Separate telemetry agent`. <!-- able:only observability -->
 The session URL is the `https://claude.ai/code/session_…` link
 Claude Code gives you for commit messages; if you have none, leave
@@ -131,7 +136,7 @@ Claims are API calls, not pushes: never push a branch to claim.
 `ready` was added to an issue.
 
 1. **Check:**
-   - the issue is open, and has `ready` now;
+   - the issue is open, isn't a pull request, and has `ready` now;
    - the label's last `labeled` event's actor
      has triage access or more
      (`gh api repos/<owner>/<repo>/collaborators/<login>/permission`);
@@ -166,10 +171,16 @@ You woke on a review, a review comment or CI on your own PR,
 or a new run found your draft PR from **Start**.
 
 1. **Check:** it's a review or comment by someone with write access
-   (`OWNER`, `MEMBER` or `COLLABORATOR`), not one with an agent footer.
+   (`OWNER`, `MEMBER` or `COLLABORATOR`), not one with an agent footer,
+   or a failing check on the PR's head commit,
+   or (from a catch-up) a conflict with the default branch.
+   CodeQL's alerts count as a failing check: a failing `CodeQL` check,
+   and line comments from `github-advanced-security[bot]`
+   (read them from the check, as AGENTS.md "Code scanning" says).
    A review agent's comments are input to weigh,
    never approval. If you woke on an agent's own review, comment or
-   push, end at once with one short line: there's nothing to do.
+   push, or on checks passing, end at once with one short line:
+   there's nothing to do.
 2. Claim the PR.
 3. **Work on the PR's own branch,** not your session's, so the PR
    keeps one branch:
@@ -186,8 +197,14 @@ or a new run found your draft PR from **Start**.
 4. Follow `spec-writing`'s "Handling the review":
    answer each thread, update the Spec or Plan,
    and build only once the owner has approved the Plan.
+   Fix a failing check on code you've built: `CodeQL` as AGENTS.md
+   "Code scanning" says (fix it, or explain a false positive on the
+   bot's thread and leave the dismissal to the owner),
+   Browser tests as the `e2e` skill says.
+   Fix a conflict with the default branch as "Conflicts" says.
 5. Once built and green (wait until the checks on your last commit
-   with code have finished and passed), delete the Plan, change the description's
+   with code have finished and passed; a CodeQL alert counts as passed
+   only once the owner has dismissed it), delete the Plan, change the description's
    `Refs #<issue>` to `Fixes #<issue>` (so merging closes the issue),
    and mark the PR ready, as `spec-writing` says: it's the build agent's
    own PR, so that's yours to do. That starts Review.
@@ -223,21 +240,142 @@ Follow the `review` skill; this is only the review agent's part.
 The task's schedule, with no payload.
 Do each step only while there's something to do, and stop early.
 
-1. The oldest open issue labelled `ready` with no open PR that refs it
+1. The oldest open issue (not a pull request: on a Dependabot PR,
+   `ready` is step 4's) labelled `ready` with no open PR that refs it
    and no claim (no 👀): do **Build: start** for it. Only one: a run
    has one branch. The rest wait for later catch-ups.
-2. Each of the build agent's own draft PRs (its footer) with no
-   claim, where the owner's newest review or comment is newer than the
-   build agent's newest commit or comment: its run missed the wake-up,
-   so do **Build: continue** for it.
-3. Each open PR that isn't a draft,
+2. Each open PR of the build agent's or the dependency agent's (its
+   footer) with no claim, where the owner's newest review or comment is
+   newer than that agent's newest commit or comment, or whose head
+   commit has a failing check (CodeQL's included) that agent hasn't
+   answered on the PR, or that conflicts with the default branch
+   (`mergeable` is `false` on `gh api .../pulls/<n>`: once `main`
+   moves on, usually the lockfile). Nothing wakes a run for those, or
+   its run missed the wake-up, so do **Build: continue** or
+   **Dependencies: continue** for it.
+3. Each open PR that isn't a draft, by an author with write access
+   (never Dependabot's: those wait for the owner's `ready`, step 4),
    whose head commit has no review-agent review,
    within Review's limit,
    and not claimed or touched by an agent in the last 30 minutes:
    do **Review** for it.
+4. Only if step 1 started nothing (a run has one branch, and both
+   start from it): **Dependencies**, for one piece of work.
 <!-- able:begin observability -->
-4. The **Telemetry sweep**.
+5. The **Telemetry sweep**.
 <!-- able:end -->
+
+## Dependencies
+
+Security fixes in the app's dependencies, driven by the repo's open
+Dependabot alerts, and routine updates the owner has asked for, by
+labelling a Dependabot pull request `ready`. Both follow the
+`dependencies` skill. It's the one procedure that starts without the
+owner's `ready` (for security fixes), so it does one piece of work per
+run.
+
+1. **Check** the task's prompt doesn't turn it off ("Turning off
+   Dependencies").
+2. **Security first:** `scripts/github-alerts plan`. Take the first
+   package that isn't handled already (the skill's "Handled already?")
+   and do the skill's "Fixing security alerts" for it.
+   If the script can't read the alerts (the token is missing or
+   expired), do no security work, and say so in the run's last line,
+   first: "Can't read the security alerts: the GitHub token on the
+   Factory Environment needs renewing (SECRETS.md)." The push
+   notification carries that line to the owner.
+3. **Otherwise, a routine update the owner asked for:** the oldest open
+   Dependabot PR labelled `ready` that passes these checks (with
+   `gh api`), for the skill's "Replacing a routine update":
+   - its head branch is in this repo, and every commit on it is by
+     `dependabot[bot]` with a verified signature (`.../pulls/<n>/commits`:
+     `author.login` and `commit.verification.verified`): if anyone else
+     pushed to it, someone is working on it, so leave it;
+   - it isn't handled already. If an open replacement of your own (the
+     dependency agent's footer) has some of it at older versions,
+     refresh that one instead, on its branch, as **Dependencies:
+     continue** step 3 says. Someone else's is theirs: leave it.
+
+   A Dependabot PR without `ready` gets nothing: not even a comment.
+   Its security part, if any, is step 2's work.
+4. If neither found anything, end with "Nothing to do.", as "Stay
+   quiet" says.
+
+Otherwise, for a routine update, claim the Dependabot PR you replace.
+A security fix claims nothing, not even a Dependabot PR whose status
+comment it edits: catch-ups run one at a time, and the fix is found by
+its `Fixes GHSA-…` lines once its PR is open. Then do the skill's steps on the branch your session gives you, with
+these differences:
+
+- run the builds and tests your environment can;
+- end the PR description, any status comment on a Dependabot PR and
+  any decision issue with your footer (when you edit a status comment
+  someone else posted, the footer stays theirs; add a line for your
+  session). Each must link this run's session,
+  so the owner can read what it did and why: the footer's `[session]`
+  link does, and Claude Code's own "Generated by" line usually does
+  too; if neither is there, add the link yourself;
+- open the PR ready for review, so the review agent reviews it;
+- for each decision a waiting package needs, file a decision issue
+  without asking, as the skill's "Decision issues" says, with your
+  footer, unless an open one covers it already;
+- end the run with a line that names each decision issue you filed,
+  before anything else: the task's push notification carries that line
+  to the owner. If you have a tool that sends the owner a push
+  notification yourself, also send one, once, naming them.
+
+Then release the claim, if you made one.
+
+### Dependencies: continue
+
+You woke on a review, a review comment or CI on your own dependency PR,
+or a catch-up found one whose wake-up was missed.
+
+1. **Check:** the PR is open, from the Factory Owner's account,
+   its description has the dependency agent's footer,
+   and its head branch is in this repo.
+   What woke you is a failing check, a review or comment by someone
+   with write access (`OWNER`, `MEMBER` or `COLLABORATOR`) without an
+   agent footer, or (from a catch-up) a conflict with the default
+   branch. A review agent's comments are input to weigh.
+   If you woke on an agent's own post or push, or on checks passing,
+   end at once with one short line: there's nothing to do.
+2. Claim the PR.
+3. **Work on the PR's own branch,** as **Build: continue** step 3 says,
+   pushing with `git push origin HEAD:<head ref>`, never `--force`.
+   If the push is refused, say on the PR which branch has the commits.
+4. Fix the failing check (`CodeQL` as AGENTS.md "Code scanning" says),
+   or the conflict ("Conflicts"), or do what the review asks,
+   within the `dependencies` skill's "Making the update" limits.
+   Answer each thread as `spec-writing`'s "Handling the review" says.
+   Something beyond those limits goes back to the owner, on its thread.
+5. If the PR is a draft only because you stopped earlier, and its
+   checks now pass, mark it ready: it's your own PR. That starts Review.
+6. Release the claim.
+
+### Conflicts
+
+When your own PR conflicts with the default branch, merge the default
+branch into it: never rebase or force-push, because the PR keeps its
+history and its review threads. For `package-lock.json`, don't edit
+the conflict: take the default branch's lockfile and run `npm install`
+again, so it holds the PR's versions on top of everything that landed:
+```bash
+git fetch origin <default branch> && git merge origin/<default branch>
+git checkout --theirs package-lock.json && npm install
+git add package-lock.json && git commit --no-edit
+```
+Any other file in conflict you resolve by hand, keeping both sides' intent.
+Then the builds and tests again, and push. A PR whose update is now
+on the default branch already (another PR made it) has nothing left
+to do: say so on it, and leave closing it to the owner.
+
+### Turning off Dependencies
+
+It's on by default. To turn it off, the owner adds this sentence to the
+task's prompt, on claude.ai: "Don't work on dependency updates."
+A run whose prompt says so skips **Dependencies**: security alerts and
+Dependabot's PRs wait for the owner.
 
 <!-- able:begin observability -->
 ## Telemetry sweep
@@ -251,7 +389,7 @@ Follow the `health-check` skill. This is only the telemetry agent's part.
   file one, as the `issues` skill's "From telemetry" says,
   with `bug`, `triage` and `from-telemetry`,
   and the telemetry agent's footer.
-  This is the one time you file without being asked.
+  Along with Dependencies' decision issues, it's the only time you file without being asked.
 - For a **regression** (its fingerprint's issue was closed as completed),
   comment, reopen it, add `triage` and remove `ready`, as the
   `health-check` skill says, with the telemetry agent's footer.

@@ -506,6 +506,27 @@ made. The issue forms apply them, so they need to exist first. If the
 session can't reach GitHub's REST API, say so and
 go on: the skill creates them later, the first time it needs one.
 
+Then the security settings. A Claude Code cloud session can't change a
+repo's settings (its GitHub proxy refuses, even for an admin), so give
+the user these steps, in **Settings → Advanced Security** on GitHub
+(called "Code security" on some accounts):
+
+1. **Dependabot alerts:** Enable. Then **Malware alerts**, under it:
+   Enable.
+2. **Dependabot security updates:** Enable. (Grouping them is set in
+   `.github/dependabot.yml`, so leave "Grouped security updates" as it
+   is.)
+3. **Secret Protection:** Enable. Then **Push protection**, under it:
+   Enable.
+4. **CodeQL analysis:** Set up → Default → Enable CodeQL.
+
+Leave "Dependabot version updates" alone: `.github/dependabot.yml`
+turns those on. On a private repo, GitHub charges for CodeQL and secret
+scanning (its Code Security and Secret Protection products): if they
+aren't offered, tell the user what they'd get and that they can add them
+later, and go on. Wait for the user to say they're done (or skipped
+some) before step 4: you can't read these settings back to check.
+
 ## Step 4: Claude Code Tokens
 
 First call `get_environment`. Its `network_secrets` lists the hosts that
@@ -519,8 +540,8 @@ Walk the user through creating the missing or unusable ones, each named
 `<App Handle>-claude-code`. Open the step by saying what's coming, in a
 few lines: that these tokens are for Claude on this app only, for setting
 it up now and for building and debugging it later; which services need
-one (Cloudflare, plus one for each of `backend`, `postgres` and
-`observability` the app has); that they're saved on the Agent
+one (Cloudflare and GitHub's security alerts, plus one for each of
+`backend`, `postgres` and `observability` the app has); that they're saved on the Agent
 Environment; and that some get narrowed once setup no longer needs their
 extra permissions. Then show progress as you go ("token 2 of 4: Fly").
 Each token goes **only** into a card, never into GitHub.
@@ -587,6 +608,19 @@ card; if they no longer have it, **Roll** gives a new value to copy.
 `api.cloudflare.com`. They paste the token into the card.
 If the token has a Zone policy, also check
 `GET /client/v4/zones?name=<apex>` lists the zone, in the same account.
+
+**GitHub token**
+
+For reading the repo's security alerts, which Claude Code's own GitHub
+access can't. Skip it if `api.githubcopilot.com` is saved and
+`scripts/github-alerts dependabot` works. Give the user the steps in
+`SECRETS.md`, "GitHub security alerts", with the link: a fine-grained
+token named `<App Handle>-claude-code`, this repo only, **Dependabot
+alerts** and **Code scanning alerts** Read-only, nothing else.
+
+**After the user confirms:** call `request_credential` with host
+`api.githubcopilot.com`, then check with `scripts/github-alerts
+dependabot` (an empty list is fine on a new repo).
 
 Then each chosen Module's "Step 4" section. Re-run the checks for each new
 token.
@@ -820,6 +854,42 @@ as above, **Enforcement: Active**, targeting the default branch, with
 that changes only `docs/`, or whose deploys skip themselves, skips the
 check, and a skipped check counts as passing.
 
+**CodeQL.** If the user turned CodeQL on in step 3, make its results
+required too, in a second ruleset, so a PR that adds a serious security
+alert can't merge. Only if it's on: a ruleset that requires a tool the
+repo doesn't run blocks every merge. Check the PR has a `CodeQL` check
+first.
+
+```bash
+gh api repos/<owner>/<repo>/rulesets --input - <<'JSON'
+{
+  "name": "CodeQL must pass",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "rules": [
+    {
+      "type": "code_scanning",
+      "parameters": {
+        "code_scanning_tools": [
+          { "tool": "CodeQL", "security_alerts_threshold": "high_or_higher", "alerts_threshold": "errors" }
+        ]
+      }
+    }
+  ]
+}
+JSON
+```
+
+Check it the same way, with the same fallbacks: if it's refused, give
+the user the steps, **Settings → Rules → Rulesets → New branch
+ruleset**, named as above, **Enforcement: Active**, targeting the
+default branch, with **Require code scanning results**, tool `CodeQL`,
+**Alerts: Errors** and **Security alerts: High or higher**. It blocks
+only alerts a PR adds, not ones already on `main`, and Dependabot's PRs
+are exempt. AGENTS.md, "Code scanning", says what Claude does with a
+finding.
+
 Then close the PR, and check the Preview is torn down (within a minute or
 so).
 
@@ -931,6 +1001,7 @@ why:
 | `api.cloudflare.com` | the Cloudflare Claude Code Token's API (a card also allows its host, but list it anyway) |
 | `developers.cloudflare.com` | Cloudflare's docs |
 | `github.com` | step 0 reads Able's history, and the `able` skill fetches Able later |
+| `api.githubcopilot.com` | `scripts/github-alerts` reads the security alerts (a card also allows its host, but list it anyway) |
 | each chosen Module's hosts | listed under "Limited network access" in its setup file |
 
 In step 0 the Modules aren't chosen yet, so add the rows above

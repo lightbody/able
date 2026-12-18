@@ -281,7 +281,28 @@ by hand, and for which files, so the review looks at them closely.
    date, even if some changes were skipped, and update Deferred.
 3. Open a pull request. In its description, list each change taken (with
    the sensitive places flagged), each one skipped and why, and anything
-   the user still has to do.
+   the user still has to do. Steps in a dashboard (a change's "Needs from
+   you": a repo setting on GitHub, a service's console) go in as a
+   checklist, one box per step, and in chat too, as numbered steps with
+   where to click. Many can't be done or read back from a Claude Code
+   cloud session (GitHub's repo settings can't), so ask the user whether
+   they're done, and tick the boxes they confirm. The pull isn't done
+   until they have, or have said to leave some.
+   A new token for this session's environment (a Claude Code Token,
+   saved as a network secret) is not a checkbox: take it on its own,
+   one token at a time. Send only its creation steps, with the direct
+   link the change notes or `SECRETS.md` give, ending with "copy it,
+   then tell me when you have it copied", and end the turn. Once they
+   confirm, say in a line which token the card is for, call
+   `request_credential` with its host, then run the check the notes
+   name. If you have no `request_credential`, say so, and give the
+   steps for adding it in the environment's settings (**Network
+   secrets**: host, `Authorization`, `Bearer` and the token) in its
+   place. A token for another cloud environment can't be saved from
+   here: after this environment's token, give the steps for making it
+   and for adding it in that environment's settings, which the user
+   opens from https://claude.ai/code (the environment menu at the
+   bottom of the prompt box), naming the environment.
 4. Check the Preview, then tell the user the PR is ready for them to
    review and merge. Don't merge it yourself. Review happens in the PR:
    put any question about a change as a line comment on it, as the

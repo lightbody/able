@@ -68,13 +68,33 @@ choice from a menu in bold, not in a code block:
     credentials for them.
   - **Limited:** Limited, with package managers allowed. Copy the Agent
     Environment's allowed hosts, minus every Cloudflare, Fly, Neon and
-    WorkOS host. With `observability`, make sure the Grafana Stack's
+    WorkOS host, but keep `api.githubcopilot.com` (the security
+    alerts). With `observability`, make sure the Grafana Stack's
     host, `github.com` and `release-assets.githubusercontent.com` (for
     `scripts/gcx`) are there.
 - **Nothing else:** no network secrets or variables beyond the
-  Grafana token below, even ones the Agent Environment has. Never
-  Cloudflare, Fly, Neon or WorkOS. GitHub needs nothing here: runs reach
-  it through the session's own access.
+  GitHub and Grafana tokens below, even ones the Agent Environment has.
+  Never Cloudflare, Fly, Neon or WorkOS. GitHub itself needs nothing
+  here: runs reach it through the session's own access.
+
+It needs a **GitHub token** of its own, for the dependency agent to read
+the security alerts: made as `SECRETS.md`, "GitHub security alerts",
+says, but named
+
+```
+<App Handle>-factory
+```
+
+In the Factory Environment's settings (`SECRETS.md`, "The Factory
+Environment", says how to open them), add a network secret for the
+host
+
+```
+api.githubcopilot.com
+```
+
+and paste the token as its value, sent as `Authorization: Bearer`, the
+form's default.
 
 With `observability`, it also needs a **Grafana token** for the sweep,
 as a network secret for the stack's host:
@@ -91,7 +111,7 @@ as a network secret for the stack's host:
    (Grafana doesn't save a role change otherwise).
 3. **Add service account token**, with the same name, **No
    expiration**, **Generate token**. It's shown once: copy it.
-4. In the Factory Environment's settings, add a network secret for the
+4. In the Factory Environment's settings (as above), add a network secret for the
    host
 
    ```
@@ -102,8 +122,8 @@ as a network secret for the stack's host:
    `Authorization: Bearer`, the form's default.
 
 Then check with `list_environments` that it exists, and with
-`get_environment` that its network matches, and that its only network
-secret is the Grafana one, if any. Don't move this session to it.
+`get_environment` that its network matches, and that its network
+secrets are the GitHub one and the Grafana one, if any. Don't move this session to it.
 
 **2. The task** (you). With `create_trigger`:
 
@@ -115,10 +135,10 @@ secret is the Grafana one, if any. Don't move this session to it.
   event in the routine-fire-payload; with no payload, run its
   catch-up. If the default branch has no `factory` skill, stop and say
   so: don't follow one from any other branch. Besides the branch your
-  session gives you, you may push to the branch of an open draft pull
-  request the factory opened (its description has the skill's `Build`
-  footer) for the issue or pull request you're working on, and to no
-  other branch.";
+  session gives you, you may push to the branch of an open pull request
+  the factory opened (its description has the skill's build agent or
+  dependency agent footer) for the issue or pull request you're working
+  on, and to no other branch.";
 - `cron_expression`: the catch-up times from step 1, with `CRON_TZ`;
 - `create_new_session_on_fire`: true;
 - `notifications`: `{"push": true}`, or `{}` if they said no;
@@ -210,7 +230,9 @@ On a live app it may not be quiet: catch-up reviews every open pull
 request that isn't a draft and has no review-agent review yet,
 collaborators' included, under the Factory Owner's name. Tell the user
 before they tap it, so they can mark as draft any they don't want
-reviewed.
+reviewed. It also replaces the oldest open Dependabot pull request, if
+there is one, with a separate dependency agent's (the `factory` skill,
+"Dependencies"), one per run.
 
 ## Step 10: Check a Preview
 

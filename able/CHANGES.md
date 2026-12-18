@@ -20,6 +20,76 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-16: Security defaults: Dependabot, CodeQL and secret scanning
+
+Security fixes are now driven by the repo's **Dependabot alerts**, the
+source of truth for what's vulnerable and which version fixes it. A new
+`scripts/github-alerts` reads them through GitHub's MCP server, with a
+read-only token of their own (Claude Code's GitHub access can't read
+alerts), and tells a Dependabot pull request's security fixes from its
+routine updates. A new `dependencies` skill fixes alerts at the lowest
+version that clears them, in Claude's own pull request, with the code
+the update breaks fixed. Dependabot's own security pull requests are
+only suggestions: on Able, one never opened (Dependabot's update
+failed), and others missed part of a fix or jumped a major further than
+needed (one wanted Node 22; the fix didn't).
+
+A new file, `.github/dependabot.yml`, turns on Dependabot version
+updates: weekly, grouped into one pull request per kind of dependency
+for minor and patch updates, one per major version, with packages that
+must move together (fastify and `@fastify/*`, react-router and
+react-router-dom, vite and `@vitejs/*`) kept in one. A new version waits
+7 days before it's proposed. These routine updates are reminders, not
+work: Claude takes one on only when you ask, at exactly the version
+Dependabot proposed, so the week-long wait still applies. Dependabot's
+pull requests get no Preview: `deploy-config.yml` skips deploys for runs
+Dependabot started, because GitHub gives them none of the repo's
+secrets. Browser tests skip with the Preview, and the builds and unit
+tests still run; Claude's own pull request gets both. A package that
+needs a decision of yours (a new Node version, say) is left out, and
+Claude offers to file the decision as a `Decision needed:` issue.
+
+- **Why:** dependencies with known vulnerabilities, and malicious
+  releases, are the cheapest attacks on a web app. Turning these on for
+  Able itself found 68 known vulnerabilities in its dependencies.
+  Every app wants this.
+- **Touches:** `.github/dependabot.yml` (new), its Docker part only with
+  `backend`; `.claude/skills/dependencies/` and `scripts/github-alerts`
+  (new); `SECRETS.md` (a GitHub row in the Baseline, and "GitHub
+  security alerts"); `.github/workflows/deploy-config.yml`;
+  `.claude/skills/review/` (CodeQL); `AGENTS.md`
+  ("Dependency updates" and "Code scanning", new) and `README.md` ("Dependency updates",
+  new). Expect a burst of Dependabot pull requests once it merges: the
+  majors among them may need code changes (fastify 5 does).
+- **Needs from you:** four settings on GitHub, in the repo's
+  **Settings → Advanced Security** (Claude can't change them from a
+  cloud session):
+  1. **Dependabot alerts:** Enable, then **Malware alerts:** Enable.
+  2. **Dependabot security updates:** Enable.
+  3. **Secret Protection:** Enable, then **Push protection:** Enable.
+  4. **CodeQL analysis:** Set up → Default → Enable CodeQL.
+
+  On a private repo, GitHub charges for CodeQL and secret scanning;
+  skip those if they aren't offered.
+
+  Then a **GitHub token** for Claude to read the alerts: SECRETS.md,
+  "GitHub security alerts", has the steps (a fine-grained token, this
+  repo only, **Dependabot alerts** and **Code scanning alerts**
+  Read-only). Claude shows you the card for `api.githubcopilot.com` to
+  paste it into, on the Agent Environment, then checks it with
+  `scripts/github-alerts dependabot`. (The `able` skill now takes any
+  new token this way, on its own, rather than as a checklist box.)
+
+  If you turned CodeQL on, also make its results required, so a pull
+  request that adds a serious security alert can't merge: **Settings →
+  Rules → Rulesets → New branch ruleset**, named "CodeQL must pass",
+  **Enforcement: Active**, targeting the default branch, with **Require
+  code scanning results**, tool `CodeQL`, **Alerts: Errors** and
+  **Security alerts: High or higher**. (Only with CodeQL on: otherwise
+  it blocks every merge.) AGENTS.md's new "Code scanning" section says
+  what Claude does with a finding, and the `review` skill now checks
+  CodeQL's results.
+
 ## 2026-12-16: A "Built with Able" link, and a README line crediting Able
 
 Able now has a license, MIT-0: free for any use, with no conditions. In

@@ -17,6 +17,12 @@ Software Factory Trigger", owned by one person (the **Factory Owner**):
 - **Telemetry sweep** (with `observability`): on the task's schedule, a
   run follows the `health-check` skill and files new bugs.
 - **Catch-up:** on the same schedule, anything an event missed.
+- **Dependencies:** on the same schedule, the most urgent open security
+  alert in the app's dependencies is fixed in the Factory Owner's own
+  pull request, at the lowest version that clears it, with the code
+  changes it needs, a Preview and a review. A routine Dependabot update
+  gets the same once the owner labels it `ready`. On by default; a
+  sentence in the task's prompt turns it off.
 
 A workflow calls the task's API trigger when a GitHub event matters, and
 the task runs on its own cloud environment, the **Factory Environment**,
