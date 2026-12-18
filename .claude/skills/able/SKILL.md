@@ -288,6 +288,18 @@ by hand, and for which files, so the review looks at them closely.
    cloud session (GitHub's repo settings can't), so ask the user whether
    they're done, and tick the boxes they confirm. The pull isn't done
    until they have, or have said to leave some.
+   A new token for this session's environment (a Claude Code Token,
+   saved as a network secret) is not a checkbox: take it on its own,
+   one token at a time. Send only its creation steps, with the direct
+   link the change notes or `SECRETS.md` give, ending with "copy it,
+   then tell me when you have it copied", and end the turn. Once they
+   confirm, say in a line which token the card is for, call
+   `request_credential` with its host, then run the check the notes
+   name. If you have no `request_credential`, say so, and give the
+   steps for adding it in the environment's settings (**Network
+   secrets**: host, `Authorization`, `Bearer` and the token) in its
+   place. A token for another cloud environment can't be saved from
+   here: give those same settings steps for that environment by name.
 4. Check the Preview, then tell the user the PR is ready for them to
    review and merge. Don't merge it yourself. Review happens in the PR:
    put any question about a change as a line comment on it, as the

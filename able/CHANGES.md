@@ -76,7 +76,9 @@ Claude offers to file the decision as a `Decision needed:` issue.
   "GitHub security alerts", has the steps (a fine-grained token, this
   repo only, **Dependabot alerts** and **Code scanning alerts**
   Read-only). Claude shows you the card for `api.githubcopilot.com` to
-  paste it into, on the Agent Environment.
+  paste it into, on the Agent Environment, then checks it with
+  `scripts/github-alerts dependabot`. (The `able` skill now takes any
+  new token this way, on its own, rather than as a checklist box.)
 
   If you turned CodeQL on, also make its results required, so a pull
   request that adds a serious security alert can't merge: **Settings →
