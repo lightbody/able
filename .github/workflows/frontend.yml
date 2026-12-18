@@ -138,14 +138,14 @@ jobs:
         run: grep -Ev '^\s*(#|$)' .github/deploy.env >> "$GITHUB_ENV"
 
       - name: Download build artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: frontend-dist
           path: frontend/dist
 
       # able:begin observability
       - name: Download the source map indexes
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: sourcemap-index
           path: frontend/sourcemap-index
