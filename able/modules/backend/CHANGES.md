@@ -3,6 +3,15 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-18: Vitest 4
+
+The backend's tests run on Vitest 4.1.12 (from 2), for its security
+fixes; see the core's note of the same date. No test changed.
+
+- **Why:** the advisories against Vitest 2 and `@vitest/mocker`.
+- **Touches:** `vitest` in `backend/package.json`, and `package-lock.json`.
+- **Needs from you:** nothing.
+
 ## 2026-12-01: `/health` reports the commit; smoke tests after deploys
 
 `/health` now returns `version`, the commit the backend runs

@@ -3,6 +3,18 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-18: Vitest 4 and Vite 6 for the error fingerprints' tests
+
+`observability/fingerprint` moves to Vitest 4.1.12 and Vite 6, for
+their security fixes; see the core's note of the same date. No code or
+test changed, and fingerprints are unchanged (`test/golden.test.js`
+passes as it was).
+
+- **Why:** the advisories against Vitest 2 and Vite 5.
+- **Touches:** `vitest` and `vite` in `observability/fingerprint/package.json`,
+  and `package-lock.json`.
+- **Needs from you:** nothing.
+
 ## 2026-12-11: Error fingerprints, and readable browser stacks
 
 Every unexpected error gets a **fingerprint**, a short id that's the same
