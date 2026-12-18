@@ -20,6 +20,17 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-18: Security fixes in the lockfile
+
+`package-lock.json` moves `fast-uri` (to 3.1.9 and 4.2.4) and `semver`
+(to 6.3.2 and 7.8.6) to versions that fix their open security
+advisories. The rest of the lockfile's changes come from the backend's
+move to Fastify 5 (`backend`'s notes).
+
+- **Why:** security fixes.
+- **Touches:** `package-lock.json`.
+- **Needs from you:** nothing.
+
 ## 2026-12-16: A "Built with Able" link, and a README line crediting Able
 
 Able now has a license, MIT-0: free for any use, with no conditions. In

@@ -24,7 +24,7 @@ function loadItem(): never {
 beforeAll(async () => {
   context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
   const logger = pino({ level: "info", mixin: errorLogMixin }, { write: (l: string) => void lines.push(JSON.parse(l)) });
-  app = Fastify({ logger });
+  app = Fastify({ loggerInstance: logger });
   app.setErrorHandler(errorHandler);
   // A server span per request, active while it's handled, as the http
   // instrumentation makes in production (inject() doesn't carry a caller's
