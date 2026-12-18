@@ -84,12 +84,15 @@ Catch-up's review step skips Dependabot's pull requests.
   opened the pull request can still fix it, but a later one can only say
   what it would change. And a GitHub token for the Factory Environment,
   so it can read the alerts: made as `SECRETS.md`, "GitHub security
-  alerts", says, but named `<App Handle>-factory`, and saved in the
-  Factory Environment's settings as a network secret for
+  alerts", says, but named `<App Handle>-factory`. Claude's card can
+  only save the Agent Environment's token, so you add this one by hand,
+  in the Factory Environment's settings, as a network secret for
   `api.githubcopilot.com` (on Limited network access, add that host to
-  its allowlist too). Dependencies is on by default, and fixing alerts
-  is the first work a run starts without your `ready` label. To turn it
-  off, add "Don't work on dependency updates." to the task's prompt.
+  its allowlist too). `SECRETS.md`, "The Factory Environment", now says
+  how to open those settings from https://claude.ai/code. Dependencies
+  is on by default, and fixing alerts is the first work a run starts
+  without your `ready` label. To turn it off, add "Don't work on
+  dependency updates." to the task's prompt.
 
 ## 2026-12-14: Agents name themselves by their job, and link their session
 

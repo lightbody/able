@@ -85,7 +85,8 @@ says, but named
 <App Handle>-factory
 ```
 
-In the Factory Environment's settings, add a network secret for the
+In the Factory Environment's settings (`SECRETS.md`, "The Factory
+Environment", says how to open them), add a network secret for the
 host
 
 ```
@@ -110,7 +111,7 @@ as a network secret for the stack's host:
    (Grafana doesn't save a role change otherwise).
 3. **Add service account token**, with the same name, **No
    expiration**, **Generate token**. It's shown once: copy it.
-4. In the Factory Environment's settings, add a network secret for the
+4. In the Factory Environment's settings (as above), add a network secret for the
    host
 
    ```

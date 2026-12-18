@@ -255,6 +255,14 @@ Code Tokens. It has:
 - the same network access as the Agent Environment: Full, or Limited
   with its allowlist minus the hosts of the services the app runs on.
 
+**To open its settings,** since no session of yours runs on it: open
+https://claude.ai/code, tap the environment menu at the bottom of the
+prompt box, and open the settings of "My App Factory" from there. Its
+tokens are under **Network secrets** (**API credentials** in older app
+versions). A session on the Agent Environment can't save anything
+there: its cards save to the Agent Environment, so the Factory
+Environment's tokens are always added by hand here.
+
 **It has no credentials for the services the app runs on, in any
 form:** none of the Claude Code Tokens. With Limited access, their hosts
 aren't on its allowlist either; with Full, they're reachable, but with

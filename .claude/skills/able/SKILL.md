@@ -299,7 +299,10 @@ by hand, and for which files, so the review looks at them closely.
    steps for adding it in the environment's settings (**Network
    secrets**: host, `Authorization`, `Bearer` and the token) in its
    place. A token for another cloud environment can't be saved from
-   here: give those same settings steps for that environment by name.
+   here: after this environment's token, give the steps for making it
+   and for adding it in that environment's settings, which the user
+   opens from https://claude.ai/code (the environment menu at the
+   bottom of the prompt box), naming the environment.
 4. Check the Preview, then tell the user the PR is ready for them to
    review and merge. Don't merge it yourself. Review happens in the PR:
    put any question about a change as a line comment on it, as the
