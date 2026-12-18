@@ -196,7 +196,7 @@ jobs:
 
       - name: Update preview environment comment
         if: github.event_name == 'pull_request'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const { upsertPreviewComment } = require('./.github/scripts/preview-comment.js');
