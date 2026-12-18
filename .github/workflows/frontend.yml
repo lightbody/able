@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -132,7 +132,7 @@ jobs:
       url: ${{ steps.deploy.outputs.pages-deployment-alias-url || steps.deploy.outputs.deployment-url }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Load deploy config
         run: grep -Ev '^\s*(#|$)' .github/deploy.env >> "$GITHUB_ENV"
@@ -225,7 +225,7 @@ jobs:
       PREVIEW_URL: ${{ needs.deploy.outputs.url }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Load deploy config
         run: grep -Ev '^\s*(#|$)' .github/deploy.env >> "$GITHUB_ENV"

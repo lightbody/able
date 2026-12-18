@@ -50,7 +50,7 @@ jobs:
     # able:end
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -80,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Load deploy config
         run: grep -Ev '^\s*(#|$)' .github/deploy.env >> "$GITHUB_ENV"
@@ -110,7 +110,7 @@ jobs:
       cancel-in-progress: false
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Load deploy config
         run: grep -Ev '^\s*(#|$)' .github/deploy.env >> "$GITHUB_ENV"
