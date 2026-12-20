@@ -9,9 +9,9 @@ fi
 
 cd "$CLAUDE_PROJECT_DIR"
 
-# Run the Node the rest of the app runs (`scripts/github-alerts runtime`
-# lists where), and keep this line in step with it. The containers
-# default to Node 22, but ship Node 24 in /opt/node24: put it
+# Run the Node CI runs (the workflows' node-version) and the app's
+# Dockerfile, if it has one, and keep this line in step with them. The
+# containers default to Node 22, but ship Node 24 in /opt/node24: put it
 # first on PATH, for this script and (through CLAUDE_ENV_FILE) every later
 # command. It brings npm 11 with it.
 NODE_DIR=/opt/node24
