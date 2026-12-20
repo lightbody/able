@@ -3,6 +3,17 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-20: Fastify 5.12.6
+
+Fastify moves from 5.12.5 to 5.12.6 for GHSA-389g-gv7q-r4x8 (low), an
+advisory against 5.12.2 to 5.12.5 that only became an alert once the
+backend was on Fastify 5. See the core note of the same day on how
+fixes are now checked against every advisory.
+
+- **Why:** the new alert.
+- **Touches:** `backend/package.json`, `package-lock.json`.
+- **Needs from you:** nothing.
+
 ## 2026-12-20: Fastify 5, for security fixes
 
 The backend moves from Fastify 4.29.1 to 5.12.5, and `@fastify/cors`

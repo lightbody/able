@@ -20,6 +20,25 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-20: Security fixes checked against every advisory, not just the alerts
+
+**Why:** `scripts/github-alerts` picked each fix as the lowest version no
+open alert covered. An advisory against only the version an app moves
+to isn't an alert until the app is on it, so a fix could land straight
+on a known vulnerability. Able's own React Router 7.18.3 and Fastify
+5.12.5 did that, and four new alerts opened on merge. Now `plan` also
+skips any version that an advisory in GitHub's advisory database
+covers. `pr` adds `newlyVulnerable`: each version the lockfile moves to
+that an advisory already covers. The `dependencies` skill says to keep
+that empty. React Router moves to 7.18.5 for the three advisories it
+missed.
+
+**Touches:** `scripts/github-alerts`, `.claude/skills/dependencies/SKILL.md`,
+`frontend/package.json` (react-router-dom), `package-lock.json`.
+
+**Needs from you:** nothing. The alerts token reads the advisory
+database too, since GitHub's advisories are public.
+
 ## 2026-12-20: Vite 6, Vitest 4 and React Router 7, for security fixes
 
 **Why:** open Dependabot alerts on Vite 5 (one critical), Vitest 2 (one

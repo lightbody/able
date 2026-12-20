@@ -7,8 +7,10 @@
 //                                           alerts, most urgent first, and
 //                                           the lowest version fixing each
 //   scripts/github-alerts pr <git ref>      each package a branch changes,
-//                                           security or routine, and what
-//                                           else its lockfile moved
+//                                           security or routine, what else
+//                                           its lockfile moved, and any
+//                                           version it moves to that a
+//                                           published advisory covers
 //   scripts/github-alerts runtime           where the app sets Node's major
 //                                           version, and when its support
 //                                           ends (no alerts cover that)
@@ -206,14 +208,66 @@ function published(pkg) {
   return npmCache.get(pkg);
 }
 
-// The lowest version above `from` that no open alert for the package covers,
-// and the lowest such one that's had the cooldown.
+// --- GitHub's global advisories -----------------------------------------
+//
+// The repo's alerts only name advisories against the versions it has now.
+// One that covers only a newer version (a bug in React Router 7, while the
+// app is on 6) isn't an alert until the app moves onto it, so a fix is checked
+// against every published advisory for the package, not just the alerts.
+
+const rangesOf = (a, pkg) =>
+  a.withdrawn_at
+    ? []
+    : (a.vulnerabilities || [])
+        .filter((v) => v.package?.name === pkg && v.vulnerable_version_range)
+        .map((v) => ({ ghsa: a.ghsa_id, severity: a.severity, vulnerable: v.vulnerable_version_range }));
+
+function globalAdvisories(affects) {
+  const all = [];
+  for (let page = 1; ; page++) {
+    const got = call("security_advisories", "list_global_security_advisories", {
+      ecosystem: "npm", affects, perPage: 100, page,
+    });
+    all.push(...got);
+    if (got.length < 100) break;
+  }
+  return all;
+}
+
+// Every published advisory's vulnerable range for an npm package.
+const knownCache = new Map();
+function knownAdvisories(pkg) {
+  if (!knownCache.has(pkg)) knownCache.set(pkg, globalAdvisories(pkg).flatMap((a) => rangesOf(a, pkg)));
+  return knownCache.get(pkg);
+}
+
+// Which of these package versions a published advisory already covers: the
+// versions an update moves to, which would be new alerts once it merges.
+function coveredVersions(pairs) {
+  const out = [];
+  for (let i = 0; i < pairs.length; i += 100) {
+    const chunk = pairs.slice(i, i + 100);
+    for (const a of globalAdvisories(chunk.map((p) => `${p.package}@${p.version}`).join(","))) {
+      for (const p of chunk) {
+        for (const r of rangesOf(a, p.package)) {
+          if (inRange(p.version, r.vulnerable)) out.push({ package: p.package, version: p.version, ...r });
+        }
+      }
+    }
+  }
+  return [...new Map(out.map((o) => [`${o.package}@${o.version} ${o.ghsa}`, o])).values()];
+}
+
+// The lowest version above `from` that no open alert, and no other published
+// advisory, for the package covers, and the lowest such one that's had the
+// cooldown.
 function lowestFix(pkg, from, alerts) {
   const time = published(pkg);
   const pre = parse(from)?.pre.length > 0;
+  const ranges = [...alerts, ...knownAdvisories(pkg)];
   const candidates = Object.keys(time)
     .filter((v) => parse(v) && (pre || !parse(v).pre.length) && cmp(v, from) > 0)
-    .filter((v) => !alerts.some((a) => inRange(v, a.vulnerable)))
+    .filter((v) => !ranges.some((a) => inRange(v, a.vulnerable)))
     .sort(cmp);
   const old = Date.now() - COOLDOWN_DAYS * 86400e3;
   const lowest = candidates[0] ?? null;
@@ -366,11 +420,24 @@ async function pr(ref) {
       if (time[v] && Date.parse(time[v]) > old) fresh.push({ package: n, version: v, published: time[v].slice(0, 10) });
     }
   }
+  // Any version the update moves to that a published advisory already
+  // covers: it would be a new alert once this merges.
+  const moved = [];
+  for (const [n, list] of now) {
+    const from = new Set((was.get(n) || []).map((i) => i.version));
+    for (const v of new Set(list.map((i) => i.version))) if (!from.has(v)) moved.push({ package: n, version: v });
+  }
+  const newlyVulnerable = coveredVersions(moved);
+  for (const row of out) {
+    const hit = newlyVulnerable.filter((h) => h.package === row.package);
+    if (hit.length) row.toAdvisories = hit;
+  }
   return {
     base, ref,
     packages: out.sort((a, b) => a.package.localeCompare(b.package)),
     otherChanges: others.sort(),
     fresh,
+    newlyVulnerable,
   };
 }
 

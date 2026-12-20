@@ -50,8 +50,11 @@ GitHub's MCP server with a token of their own (`SECRETS.md`, "GitHub
 security alerts"). `plan` lists each package with open alerts: runtime
 before development, then by severity. For an npm package it gives each
 vulnerable copy in the lockfile (its path shows what pulls it in) and
-`fix`: the lowest version no open alert covers (`lowest`), and the
-lowest of those that's at least 7 days old (`lowestPastCooldown`).
+`fix`: the lowest version that no open alert, and none of GitHub's
+other published advisories, covers (`lowest`), and the lowest of those
+that's at least 7 days old (`lowestPastCooldown`). The alerts alone
+aren't enough: an advisory against only a newer major (React Router 7,
+while the app is on 6) isn't an alert until the app moves onto it.
 One advisory raises an alert per manifest, so a package often has
 several: they're all one fix.
 
@@ -106,7 +109,8 @@ Browser tests, rather than one per package.
    there), so it doesn't hold back the rest.
 4. **Open the PR** ("The pull request"). Before you push, check with
    `scripts/github-alerts pr HEAD`: each package you fixed shows
-   `toFixesAll: true`, and nothing else moved that shouldn't have.
+   `toFixesAll: true`, `newlyVulnerable` is empty, and nothing else
+   moved that shouldn't have.
 
 **An open security PR of your own** (or the background agents'
 dependency agent's, by its footer) is where new alerts go: add them to
@@ -250,6 +254,13 @@ nothing in your update depends on) is churn: `npm dedupe`, or a fresh
 resolve, dragged it along. Start again from the default branch's
 lockfile and install only what you meant to, without `npm dedupe`.
 Name each package in `fresh` (under 7 days old) in the PR.
+
+**Check nothing it moved to is vulnerable already:** `newlyVulnerable`
+lists every version the lockfile moves to that a published advisory
+covers, so it would be a new alert once the PR merges. It should be
+empty. If it isn't, take the version that advisory names as patched
+instead (a package's own fix, or `npm update` for one something else
+pulls in), or say in the PR why it can't move yet.
 
 Then:
 
