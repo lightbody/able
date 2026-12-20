@@ -10,23 +10,23 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@myapp/shared": "*",
     "@grafana/faro-web-sdk": "2.13.0",
     "@grafana/faro-web-tracing": "2.13.0",
+    "@myapp/shared": "*",
     "@neon/realtime": "0.1.2",
     "@neon/realtime-react": "0.1.1",
     "@opentelemetry/api": "1.9.1",
     "@workos-inc/authkit-react": "^0.16.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.0"
+    "react-router-dom": "^7.18.3"
   },
   "devDependencies": {
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.1",
     "typescript": "^5.4.5",
-    "vite": "^5.3.1",
-    "vitest": "^2.0.5"
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
   }
 }

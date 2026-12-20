@@ -3,6 +3,22 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-20: Fastify 5, for security fixes
+
+The backend moves from Fastify 4.29.1 to 5.12.5, and `@fastify/cors`
+from 9 to 10.0.0, the oldest that supports Fastify 5. Its Vitest moves to
+4.1.12 with the core's (see the core note of the same day).
+
+- **Why:** nine Dependabot alerts on Fastify 4 (five high), with no fix
+  on Fastify 4, plus find-my-way, fast-uri and semver inside it.
+- **Touches:** `backend/package.json`, `package-lock.json`,
+  `backend/src/server.ts`: Fastify 5 takes a ready-made pino logger as
+  `loggerInstance`, not `logger`, and without that the backend throws at
+  boot. If your app passes a logger to `Fastify()` anywhere else, change
+  it the same way. Fastify's "V5 Migration Guide" lists the rest; nothing
+  else in Able used what it changes.
+- **Needs from you:** nothing.
+
 ## 2026-12-20: Browser tests wait for the Preview's backend deploy
 
 On a pull request, Browser tests now waits for `preview.yml`'s `Deploy
