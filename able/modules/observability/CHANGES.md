@@ -3,6 +3,18 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-20: Fingerprint tests on Vite 6 and Vitest 4, for security fixes
+
+`observability/fingerprint/` moves to Vite 6.4.6 and Vitest 4.1.12 with
+the core (its note of the same day), and source-map-js to ^1.2.2 for a
+high-severity alert.
+
+- **Why:** the alerts on Vite 5, Vitest 2 and source-map-js 1.2.1.
+- **Touches:** `observability/fingerprint/package.json`,
+  `test/observability.test.ts` in the backend (Fastify 5's
+  `loggerInstance`, see `backend`'s note), `package-lock.json`.
+- **Needs from you:** nothing. Fingerprints don't change.
+
 ## 2026-12-20: protobufjs's install script approved
 
 OpenTelemetry's gRPC exporter pulls in protobufjs, whose install script

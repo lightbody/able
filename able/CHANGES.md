@@ -20,6 +20,26 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-20: Vite 6, Vitest 4 and React Router 7, for security fixes
+
+**Why:** open Dependabot alerts on Vite 5 (one critical), Vitest 2 (one
+critical, with tinypool and `@vitest/mocker` inside it), esbuild inside
+Vite, and React Router 6 (one high), none of which have fixes on those
+majors. Each moves to its lowest fixed version: Vite 6.4.6, Vitest
+4.1.12 (the higher of its own fix and `@vitest/mocker`'s), React Router
+7.18.3. `@vitejs/plugin-react` 4.7.0 already accepts Vite 6, and the
+existing tests and config run unchanged on Vitest 4. React Router 7's
+new defaults (relative splat paths, `startTransition`) change nothing in
+Able's one splat route. If your app has added routes, look for relative
+links inside a splat route (`path="/*"`), whose meaning v7 changes
+(React Router's "Upgrading from v6" guide).
+
+**Touches:** `frontend/package.json` (vite, vitest, react-router-dom),
+`shared/package.json` (vitest), `package-lock.json`.
+
+**Needs from you:** nothing. If npm leaves a second copy of Vite in your
+lockfile (`npm ls vite`), Vitest and the build may load different ones.
+
 ## 2026-12-20: Browser tests say why they're waiting
 
 **Why:** the step that waits for a deploy to serve this commit printed
