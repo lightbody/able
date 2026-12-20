@@ -35,9 +35,8 @@ jobs:
     # Build: the owner's `ready` label (only people with triage access can
     # label). Review: a pull request that isn't a draft, by someone with
     # write access, from a branch in this repo (fork PRs get no secrets).
-    # Dependabot's PRs don't fire: it has no write access, and its runs
-    # get no secrets anyway. Catch-up replaces them (the Dependencies
-    # procedure in the factory skill).
+    # Dependabot opens no PRs here (AGENTS.md, "Dependency updates"); if
+    # one turns up, it doesn't fire: it has no write access.
     if: >-
       (github.event_name == 'issues' && github.event.label.name == 'ready' && !github.event.issue.pull_request) ||
       (github.event_name == 'pull_request' && !github.event.pull_request.draft &&

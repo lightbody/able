@@ -3,6 +3,25 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-20: The dependency agent keeps one security pull request
+
+**Why:** it fixed one package per run, and replaced Dependabot's pull
+requests, which now aren't opened at all (`able/CHANGES.md`). Now each
+scheduled run fixes every open alert it can in one pull request, and
+later runs add new alerts to that pull request while it's open, unless
+you've approved it or are reviewing it. A package that needs your
+decision is left out and filed as a `Decision needed:` issue, as
+before. It also files one when the app's Node version is past or near
+the end of its support. It no longer does routine updates, even ones
+labelled `ready` on a Dependabot pull request: ask in a session, or
+label an issue `ready`.
+
+**Touches:** the `factory` skill ("Catch-up" and "Dependencies"),
+AGENTS.md ("Background agents"), README.md and `MODULE.md`.
+
+**Needs from you:** nothing. A run on an app still on Node 20 files a
+decision issue about it on its first catch-up.
+
 ## 2026-12-16: The build agent fixes failing checks, CodeQL's included
 
 **Build: continue** now also wakes on a failing check on its own pull

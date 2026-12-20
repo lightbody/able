@@ -20,6 +20,35 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-20: Dependabot is down to its alerts; routine upgrades when you ask
+
+**Why:** Dependabot's pull requests cost more than they gave. Each one
+ran CI, got no Preview (GitHub gives them none of the repo's secrets),
+and was often wrong: a version that left part of an alert open, or a
+major further than the fix needed. Claude fixed the alerts in its own
+pull requests anyway. Now Dependabot opens none: its alerts stay on,
+as the source of truth, and Claude fixes every alert it can in one
+pull request. Routine upgrades with no security reason happen when you
+ask ("what's out of date?", "update what's safe", "move to Node 24").
+And since no alert covers Node itself, `scripts/github-alerts runtime`
+says where the app sets Node's version and when its support ends:
+Node 20, Able's version so far, ended on 2026-04-30.
+
+**Touches:** `.github/dependabot.yml` (deleted), the `dependencies`
+skill (rewritten: one security PR, made one package at a time, each
+checked to clear its alerts; a "Routine upgrades" procedure on request;
+and "Node and the Docker base image"),
+`scripts/github-alerts` (a new `runtime` command), AGENTS.md and
+README.md ("Dependency updates"), and two comments in
+`deploy-config.yml` and `factory.yml`.
+
+**Needs from you:** in the repo's **Settings → Advanced Security** on
+GitHub, turn **Dependabot security updates** off (and **Dependabot
+version updates**, if it shows as on); leave **Dependabot alerts** on.
+Close any Dependabot pull requests still open: their alerts stay in
+the Security tab, and Claude fixes them from there. If the app is on
+Node 20, ask Claude to move it to a supported version.
+
 ## 2026-12-16: Security defaults: Dependabot, CodeQL and secret scanning
 
 Security fixes are now driven by the repo's **Dependabot alerts**, the
