@@ -3,6 +3,19 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-20: source-map-js 1.2.2, and the move to vite 6 and vitest 4
+
+`observability/fingerprint` moves source-map-js 1.2.1 -> 1.2.2, the fix
+for its Dependabot alert, and takes vite 6.4.6 and vitest 4.1.12 with the
+rest of the app (`able/CHANGES.md`). The backend's telemetry test passes
+its pino logger to Fastify as `loggerInstance`, as Fastify 5 requires
+(`able/modules/backend/CHANGES.md`).
+
+- **Why:** security fixes.
+- **Touches:** `observability/fingerprint/package.json`,
+  `backend/test/observability.test.ts`, `package-lock.json`.
+- **Needs from you:** nothing.
+
 ## 2026-12-11: Error fingerprints, and readable browser stacks
 
 Every unexpected error gets a **fingerprint**, a short id that's the same

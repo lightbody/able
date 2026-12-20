@@ -20,6 +20,28 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-20: Security fixes: react-router 7, vite 6, vitest 4
+
+The open Dependabot alerts against the frontend and the test tooling are
+fixed, each at the lowest version that clears it: react-router and
+react-router-dom 6.30.6 -> 7.18.3, vite 5.4.21 -> 6.4.6 (which brings
+esbuild 0.25), and vitest 2.1.9 -> 4.1.12 in every workspace (with
+`@vitest/mocker` 4.1.12; tinypool, which vitest 2 used, is gone). Vite
+and vitest move together: vitest 2 kept a copy of vite 5 in the lockfile.
+
+- **Why:** known vulnerabilities in the router and the dev server, two
+  of them critical in the test tooling. Every app on these versions has
+  the same alerts.
+- **Touches:** `frontend/package.json`, `shared/package.json`,
+  `package-lock.json`. No code changes: the app's routing uses only
+  `BrowserRouter`, `Routes`, `Route`, `useNavigate` and `useLocation`,
+  which v7 keeps. An app that has added its own routes, loaders or
+  relative links should check them against React Router's v6 to v7
+  upgrade guide (https://reactrouter.com/upgrading/v6); one with a
+  vitest config, against vitest's migration guide
+  (https://vitest.dev/guide/migration).
+- **Needs from you:** nothing.
+
 ## 2026-12-16: Security defaults: Dependabot, CodeQL and secret scanning
 
 Security fixes are now driven by the repo's **Dependabot alerts**, the
