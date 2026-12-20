@@ -20,6 +20,21 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-20: Browser tests say why they're waiting
+
+**Why:** the step that waits for a deploy to serve this commit printed
+nothing until it gave up, so a 6-minute stall looked like a slow deploy.
+It now prints curl's error, or the version a URL reports, whenever that
+changes, and how long the wait took. Its timeout error ends with the last
+reason. curl gets `--max-time 20` and the wait is bounded by 15 minutes
+of elapsed time, not a number of attempts, so a host that accepts the
+connection and hangs can't hold the runner for 45 minutes. It works in
+macOS's bash 3.2 and with BSD tools, for apps on self-hosted runners.
+
+**Touches:** `.github/actions/browser-tests/action.yml`
+
+**Needs from you:** nothing.
+
 ## 2026-12-20: npm 11 in every cloud session, and approved install scripts
 
 **Why:** npm 10's resolver crashes on some dependency trees: `npm

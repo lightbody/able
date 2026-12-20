@@ -220,6 +220,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      checks: read # able:only backend
     env:
       PR_NUMBER: ${{ github.event.pull_request.number }}
       PREVIEW_URL: ${{ needs.deploy.outputs.url }}
@@ -253,6 +254,53 @@ jobs:
             echo "E2E_API_URL=${api_url:-}"
           } >> "$GITHUB_ENV"
 
+      # able:begin backend
+      # Nothing looks up the Preview backend's name until preview.yml's
+      # "Deploy preview" check has passed on the PR's head commit (not
+      # GITHUB_SHA, the merge commit). A lookup made before Fly.io publishes
+      # the name fails, and a resolver may cache that failure for minutes
+      # (fly.dev says 300s), long after the backend is live. Portable to
+      # macOS's bash 3.2 and BSD tools, for self-hosted runners.
+      - name: Wait for the Preview's backend deploy
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs?check_name=Deploy%20preview&filter=latest"
+          last=""
+          while :; do
+            if body="$(curl -fsS --max-time 20 \
+                -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Accept: application/vnd.github+json" "$api" 2>&1)"; then
+              state="$(printf '%s' "$body" | jq -r '
+                [.check_runs[]] | sort_by(.id) | last
+                | if . == null then "not started"
+                  else .status + (if .conclusion then " (" + .conclusion + ")" else "" end) end' 2>/dev/null)" \
+                || state="an answer that isn't a list of check runs"
+            else
+              state="the API call failed: $body"
+            fi
+            case "$state" in
+              "completed (success)")
+                echo "Deploy preview passed (after ${SECONDS}s)"
+                break ;;
+              "completed ("*)
+                echo "::error::The Preview's backend wasn't deployed: Deploy preview is $state. An Environment failure: see preview.yml's run."
+                exit 1 ;;
+            esac
+            if [ "$state" != "$last" ]; then
+              echo "${SECONDS}s: Deploy preview is $state"
+              last="$state"
+            fi
+            if [ "$SECONDS" -ge 900 ]; then
+              echo "::error::Deploy preview didn't pass within 15 minutes. An Environment failure. Last: $state"
+              exit 1
+            fi
+            sleep 5
+          done
+
+      # able:end
       - uses: ./.github/actions/browser-tests
         with:
           base-url: ${{ env.BASE_URL }}

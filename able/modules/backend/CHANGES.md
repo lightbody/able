@@ -3,6 +3,28 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-20: Browser tests wait for the Preview's backend deploy
+
+On a pull request, Browser tests now waits for `preview.yml`'s `Deploy
+preview` check to pass on the PR's head commit before anything looks up
+the Preview backend's name.
+
+- **Why:** Browser tests only waited for the frontend's deploy, so on a
+  PR's first push it looked up `<app>-backend-pr-<n>.fly.dev` before
+  Fly.io had published it. The "no such host" answer gets cached (fly.dev
+  says for 300s), and on self-hosted runners (macOS's resolver, or a
+  router behind it) that held the tests for about 6 minutes after the
+  backend was live. Now a first push waits only as long as the deploy
+  takes. It fails at once, as an Environment failure, if the deploy
+  failed, and gives up after 15 minutes. On GitHub-hosted runners it
+  costs a few seconds at most.
+- **Touches:** `.github/workflows/frontend.yml` (a step in the Browser
+  tests job, and `checks: read` for its token), a comment in
+  `.github/workflows/preview.yml` (the step finds the check by the job's
+  name, `Deploy preview`).
+- **Needs from you:** nothing. If you've renamed the `Deploy preview`
+  job, rename it in the new step too.
+
 ## 2026-12-20: Node 24
 
 The backend's image and CI move from Node 20, past its end of life, to
