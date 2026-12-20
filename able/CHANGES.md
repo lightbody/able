@@ -20,6 +20,31 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-20: Node 24 everywhere, cloud sessions included
+
+**Why:** Node 20 reached its end of life on 2026-04-30 and gets no more
+security fixes. Able now runs Node 24 (supported until 2028-04-30) in
+CI and in Claude Code cloud sessions. Node 26 is newer, but cloud
+sessions' containers don't ship it, and the session-start hook can only
+pick a Node the container has: on 26, Claude would build and test on a
+different Node from the one CI and Production run. Cloud sessions used
+to run the container's default Node 22, with npm 10. Now the
+session-start hook puts the container's Node 24 first on PATH, for the
+hook and every later command in the session, so they get npm 11 too, as
+CI does. `scripts/github-alerts runtime` now also finds the Node
+version in `.github/actions/` and in the session-start hook, and lists
+the Node lines a cloud session's container ships (`cloudSession`). The
+`dependencies` skill moves to the newest of those that's in LTS by
+default.
+
+**Touches:** `node-version` in `.github/workflows/frontend.yml`,
+`specs.yml` and `.github/actions/browser-tests/action.yml`,
+`.claude/hooks/session-start.sh`, `@types/node` (`^24.19.5`) in
+`e2e/package.json` and `package-lock.json`, `scripts/github-alerts`,
+and the `dependencies` skill ("Node and the Docker base image").
+
+**Needs from you:** nothing.
+
 ## 2026-12-20: Dependabot is down to its alerts; routine upgrades when you ask
 
 **Why:** Dependabot's pull requests cost more than they gave. Each one

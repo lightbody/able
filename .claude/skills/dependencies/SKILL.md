@@ -188,13 +188,29 @@ Then, once the user says which:
 
 No alert covers the runtime. `scripts/github-alerts runtime` lists
 every place the app sets Node's major version (the Dockerfile's `FROM`,
-the workflows' `node-version`, `engines`, `.nvmrc`) and when that line's
-support ends, from Node's release schedule.
+`node-version` in the workflows and `.github/actions/`, the
+session-start hook's `NODE_DIR`, `engines`, `.nvmrc`) and when that
+line's support ends, from Node's release schedule.
+
+The places that run the app's Node should all be on one line:
+
+- CI: the workflows' `node-version`.
+- The backend on Fly.io: the Dockerfile's `FROM`, built by Fly's remote builder. <!-- able:only backend -->
+- Claude Code cloud sessions: the session-start hook puts
+  `/opt/node<major>` first on PATH, so they can only use a Node their
+  container already ships. `runtime` lists those lines as
+  `cloudSession` (in a cloud session only).
+
+Cloudflare Pages has no Node of its own here: CI builds the frontend
+and its Functions, and uploads them built.
 
 - A tag like `node:20-slim` floats: each build takes that line's
   newest patch and base image. Nothing to do for those.
 - **`needsMove: true`** (a line past its end, or ending within four
-  months) means moving to a new major, `newestLts` by default. That's
+  months) means moving to a new major: by default the newest line that's
+  both in LTS and in `cloudSession`, which may be older than
+  `newestLts`. If `newestLts` isn't in `cloudSession`, say so: taking it
+  leaves cloud sessions on an older Node than CI. That's
   the owner's decision, not a security fix: tell the user, or
   file it as a decision issue (below). The move itself is a routine
   upgrade, in its own pull request: every place `runtime` lists, at

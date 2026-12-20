@@ -1,7 +1,7 @@
 # Build context is the repo root (see fly.backend.toml and
 # .github/workflows/backend.yml), since this needs shared/ and the root
 # lockfile alongside backend/.
-FROM node:20-slim AS builder
+FROM node:24-slim AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY shared/package.json shared/
@@ -15,7 +15,7 @@ COPY shared ./shared
 COPY backend ./backend
 RUN npm run build --workspace=shared && npm run build --workspace=backend
 
-FROM node:20-slim AS runtime
+FROM node:24-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080
 COPY --from=builder /app/node_modules ./node_modules

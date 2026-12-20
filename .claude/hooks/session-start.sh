@@ -9,6 +9,23 @@ fi
 
 cd "$CLAUDE_PROJECT_DIR"
 
+# Run the Node CI and Production run (the workflows' node-version,
+# backend/Dockerfile's FROM), and keep this line in step with them. The
+# containers default to Node 22, but ship Node 24 in /opt/node24: put it
+# first on PATH, for this script and (through CLAUDE_ENV_FILE) every later
+# command. It brings npm 11 with it.
+NODE_DIR=/opt/node24
+if [ "$(node -p 'process.versions.node.split(".")[0]')" != "${NODE_DIR##*node}" ]; then
+  if [ -x "$NODE_DIR/bin/node" ]; then
+    export PATH="$NODE_DIR/bin:$PATH"
+    if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
+      echo "export PATH=\"$NODE_DIR/bin:\$PATH\"" >> "$CLAUDE_ENV_FILE"
+    fi
+  else
+    echo "session-start: no $NODE_DIR; staying on Node $(node -v), unlike CI and Production" >&2
+  fi
+fi
+
 npm install --no-audit --no-fund
 # able:begin backend
 # backend consumes shared's compiled dist/.

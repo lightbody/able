@@ -389,6 +389,7 @@ function nodePlaces() {
     const base = file.split("/").pop();
     let text;
     if (/(^|\.)Dockerfile$|^Dockerfile\./.test(base) || /^\.github\/workflows\/.*\.ya?ml$/.test(file) ||
+        /^\.github\/actions\/.*\.ya?ml$/.test(file) || /^\.claude\/hooks\/.*\.sh$/.test(file) ||
         base === ".nvmrc" || base === ".node-version" || base === "package.json") {
       try { text = require("node:fs").readFileSync(file, "utf8"); } catch { continue; }
     } else continue;
@@ -401,7 +402,10 @@ function nodePlaces() {
       continue;
     }
     text.split("\n").forEach((l, i) => {
+      // A cloud session's Node: the session-start hook picks a preinstalled
+      // one (NODE_DIR=/opt/node24).
       const m = l.match(/^\s*FROM\s+(?:--\S+\s+)*node:(\d+)/i) || l.match(/node-version:\s*['"]?(\d+)/) ||
+        (base.endsWith(".sh") && l.match(/^\s*NODE_DIR=\S*\/node(\d+)\b/)) ||
         ((base === ".nvmrc" || base === ".node-version") && l.match(/^\s*v?(\d+)/));
       if (m) add(file, `${i + 1}: ${l.trim()}`, m[1]);
     });
@@ -446,10 +450,21 @@ function runtime() {
       if (s.lts && s.lts <= today && (!s.maintenance || s.maintenance > today) && (!newestLts || n > newestLts)) newestLts = n;
     }
   }
+  // The Node lines this container ships (/opt/node<major>), when it's a
+  // Claude Code cloud session: the session-start hook can only pick one of
+  // these, so a move to a line not here leaves sessions on another Node.
+  let cloudSession = null;
+  if (process.env.CLAUDE_CODE_REMOTE === "true") {
+    try {
+      cloudSession = require("node:fs").readdirSync("/opt")
+        .map((d) => d.match(/^node(\d+)$/)?.[1]).filter(Boolean).map(Number).sort((a, b) => a - b);
+    } catch {}
+  }
   return {
     today, source, majors,
     mixed: majors.length > 1,
     newestLts,
+    cloudSession,
     needsMove: majors.some((m) => m.status === "end-of-life" || m.status === "ending"),
   };
 }

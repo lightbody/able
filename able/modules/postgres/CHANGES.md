@@ -3,6 +3,17 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-20: Node 24 in the Neon steps
+
+`postgres-stage` and `postgres-preview-up` ran Neon's CLI on Node 22.
+They now use Node 24, like the rest of the app (see Able's core note of
+the same day).
+
+- **Why:** one Node everywhere.
+- **Touches:** `.github/actions/postgres-stage/action.yml`,
+  `.github/actions/postgres-preview-up/action.yml`.
+- **Needs from you:** nothing.
+
 ## 2026-12-15: Live views scoped to the user ("Mine"), and how to scope one to a group
 
 Live views can now show one user's own rows. `userView(sql)` in
