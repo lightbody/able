@@ -20,6 +20,30 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-20: npm 11 in every cloud session, and approved install scripts
+
+**Why:** npm 10's resolver crashes on some dependency trees: `npm
+install` of vitest 4 fails with "Cannot read properties of null
+(reading 'edgesOut')". Cloud sessions already get npm 11 with Node 24,
+but a container without `/opt/node24` stayed on its own Node and npm 10.
+The session-start hook now upgrades npm to 11 when it's older (pinned to
+major 11), so `npm install` works in every cloud session, background
+agents' included. npm 11 also checks dependencies' install scripts
+against a new `allowScripts` field in `package.json`. It warns about
+any script that field doesn't list, and says a future release will
+block them. The root `package.json` now approves the ones Able needs, by
+name: esbuild (through Vite and tsx) and fsevents (macOS only, through
+Vite). A new dependency with an install script still shows up in the
+warning, and the `dependencies` skill has Claude name it in the PR for
+you to approve, never approve it itself.
+
+**Touches:** `.claude/hooks/session-start.sh`, `package.json`
+(`allowScripts`), the `dependencies` skill ("Making the update").
+
+**Needs from you:** nothing. If npm warns about install scripts of a
+package your app added, approve it once you've checked what it runs:
+`npm approve-scripts --no-allow-scripts-pin <package>`.
+
 ## 2026-12-20: Node 24 everywhere, cloud sessions included
 
 **Why:** Node 20 reached its end of life on 2026-04-30 and gets no more

@@ -122,6 +122,8 @@ if (!kept("backend")) {
 if (!kept("observability")) {
   editJson("package.json", (pkg) => {
     pkg.workspaces = pkg.workspaces.filter((w) => w !== "observability/fingerprint");
+    // OpenTelemetry's gRPC exporter is what pulls protobufjs in.
+    delete pkg.allowScripts?.protobufjs;
   });
   editJson("frontend/tsconfig.json", (tsconfig) => {
     tsconfig.include = tsconfig.include.filter((dir) => dir !== "functions");
