@@ -33,7 +33,7 @@
     "@opentelemetry/sdk-trace": "3.0.0",
     "@opentelemetry/semantic-conventions": "1.44.0",
     "dotenv": "^16.4.5",
-    "fastify": "^5.12.5",
+    "fastify": "^5.12.6",
     "jose": "^5.9.6",
     "pg": "^8.13.0",
     "pino": "9.14.0"
