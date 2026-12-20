@@ -78,7 +78,9 @@ Browser tests, rather than one per package.
 1. **Pick what to fix:** every package `plan` lists that isn't handled
    already ("Handled already?"), with every package that must move with
    it. A package whose fix needs its parent's major (esbuild inside
-   vite) goes with the parent's fix.
+   vite) goes with the parent's fix. So do tools that pin each other's
+   majors: vite and vitest (a vitest keeps its own vite in the lockfile
+   until it moves too), a framework and its plugins.
 2. **Pick each version:** `lowestPastCooldown`, or `lowest` if every fix
    is newer than 7 days (say so in the PR: it hasn't had the wait that
    lets a hijacked release be caught). Packages that must move together
@@ -96,9 +98,12 @@ Browser tests, rather than one per package.
    - **A GitHub Action:** edit its `uses:` in `.github/workflows/` to
      the lowest fixed version, pinned the way the file pins the rest.
 3. **Make the updates one package at a time** ("Making the update"),
-   building and testing after each. One that breaks something you can't
-   fix within those limits, or needs the owner's decision, is left out
-   (step 4 there), so it doesn't hold back the rest.
+   building and testing after each, and checking with
+   `scripts/github-alerts pr HEAD` that its alerts clear
+   (`toFixesAll: true`): a green build doesn't mean the vulnerable copy
+   left the lockfile. One that breaks something you can't fix within
+   those limits, or needs the owner's decision, is left out (step 4
+   there), so it doesn't hold back the rest.
 4. **Open the PR** ("The pull request"). Before you push, check with
    `scripts/github-alerts pr HEAD`: each package you fixed shows
    `toFixesAll: true`, and nothing else moved that shouldn't have.

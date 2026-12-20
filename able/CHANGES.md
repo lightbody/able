@@ -35,8 +35,9 @@ says where the app sets Node's version and when its support ends:
 Node 20, Able's version so far, ended on 2026-04-30.
 
 **Touches:** `.github/dependabot.yml` (deleted), the `dependencies`
-skill (rewritten: one security PR, a "Routine upgrades" procedure on
-request, and "Node and the Docker base image"),
+skill (rewritten: one security PR, made one package at a time, each
+checked to clear its alerts; a "Routine upgrades" procedure on request;
+and "Node and the Docker base image"),
 `scripts/github-alerts` (a new `runtime` command), AGENTS.md and
 README.md ("Dependency updates"), and two comments in
 `deploy-config.yml` and `factory.yml`.
