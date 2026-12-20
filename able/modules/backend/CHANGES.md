@@ -3,6 +3,17 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-20: Node 24
+
+The backend's image and CI move from Node 20, past its end of life, to
+Node 24, with Able's core (see its note of the same day).
+
+- **Why:** Node 20 gets no more security fixes.
+- **Touches:** `backend/Dockerfile` (`FROM node:24-slim`, both stages),
+  `.github/workflows/backend.yml` (`node-version: 24`), `@types/node`
+  (`^24.19.5`) in `backend/package.json`.
+- **Needs from you:** nothing. The next deploy builds on Node 24.
+
 ## 2026-12-01: `/health` reports the commit; smoke tests after deploys
 
 `/health` now returns `version`, the commit the backend runs

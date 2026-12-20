@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@opentelemetry/context-async-hooks": "3.0.0",
-    "@types/node": "^20.14.0",
+    "@types/node": "^24.19.5",
     "@types/pg": "^8.11.10",
     "tsx": "^4.19.1",
     "typescript": "^5.4.5",
