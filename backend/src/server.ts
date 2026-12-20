@@ -38,7 +38,7 @@ export function buildApp(
   allowedOrigin: string,
   opts: BuildAppOptions = {},
 ): FastifyInstance {
-  const app = Fastify({ logger: opts.logger ?? false });
+  const app = Fastify(opts.logger ? { loggerInstance: opts.logger } : { logger: false });
   registerRouteNaming(app); // able:only observability
   quietCorsPreflights(app);
 
