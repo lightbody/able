@@ -38,7 +38,11 @@ export function buildApp(
   allowedOrigin: string,
   opts: BuildAppOptions = {},
 ): FastifyInstance {
-  const app = Fastify({ logger: opts.logger ?? false });
+  // Fastify 5 takes a ready-made logger as `loggerInstance`; `logger` is
+  // only for options it builds one from.
+  const app = opts.logger
+    ? Fastify({ loggerInstance: opts.logger })
+    : Fastify({ logger: false });
   registerRouteNaming(app); // able:only observability
   quietCorsPreflights(app);
 
