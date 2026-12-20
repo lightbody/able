@@ -68,19 +68,36 @@ runs:
         WAIT_FOR: ${{ inputs.wait-for }}
       run: |
         # Polls, never sleeps a fixed time: tests must never run against the
-        # previous commit's deploy.
+        # previous commit's deploy. Says why it's still waiting (curl's
+        # error, or the version a URL reports) whenever that changes, and
+        # gives up after 15 minutes in all. --max-time keeps a host that
+        # accepts the connection and hangs from holding the runner.
+        # Portable to macOS's bash 3.2 and BSD tools, for self-hosted runners.
+        start=$SECONDS
         for url in $WAIT_FOR; do
-          for i in $(seq 1 90); do
+          last=""
+          while :; do
             # The query string skips any cache in front of the file.
-            got="$(curl -fsS "$url?commit=$GITHUB_SHA" 2>/dev/null | jq -r '.version // empty' || true)"
-            if [ "$got" = "$GITHUB_SHA" ]; then
-              echo "$url serves $GITHUB_SHA"
-              continue 2
+            if out="$(curl -fsS --max-time 20 "$url?commit=$GITHUB_SHA" 2>&1)"; then
+              got="$(printf '%s' "$out" | jq -r '.version // empty' 2>/dev/null || true)"
+              if [ "$got" = "$GITHUB_SHA" ]; then
+                echo "$url serves $GITHUB_SHA (after $((SECONDS - start))s)"
+                continue 2
+              fi
+              reason="it reports version '${got:-nothing}'"
+            else
+              reason="$out"
+            fi
+            if [ "$reason" != "$last" ]; then
+              echo "$((SECONDS - start))s: waiting for $url: $reason"
+              last="$reason"
+            fi
+            if [ $((SECONDS - start)) -ge 900 ]; then
+              echo "::error::$url still doesn't serve $GITHUB_SHA after 15 minutes. An Environment failure: the deploy didn't finish. Last: $reason"
+              exit 1
             fi
             sleep 10
           done
-          echo "::error::$url still doesn't serve $GITHUB_SHA after 15 minutes (it reports '${got:-nothing}'). An Environment failure: the deploy didn't finish."
-          exit 1
         done
 
     - name: Run the tests

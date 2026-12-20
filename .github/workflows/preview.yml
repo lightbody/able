@@ -25,6 +25,7 @@ jobs:
 
   # able:begin backend
   deploy:
+    # frontend.yml's Browser tests waits for this job's check by this name.
     name: Deploy preview
     needs: [config, docs]
     # A PR that changes only Specs and Plans gets no Preview.
