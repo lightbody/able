@@ -12,9 +12,9 @@ name: Deploy config
 #
 # A run Dependabot started reports "not configured" too: GitHub gives it
 # only Dependabot secrets, none of the app's, so a deploy would fail.
-# Its pull request gets no Preview, and so no Browser tests, while its
-# builds and unit tests still run. A pull request that replaces it gets
-# both (AGENTS.md, "Dependency updates").
+# Dependabot opens no pull requests here (AGENTS.md, "Dependency
+# updates"), but one that turns up gets no Preview this way rather than
+# a failed deploy.
 on:
   workflow_call:
     outputs:

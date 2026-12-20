@@ -281,13 +281,13 @@ Trigger":
   review from a separate review agent, at most three until it's marked
   ready again.
 - On the task's schedule, a catch-up handles anything an event missed.
-  It also fixes the most urgent open security alert in the app's
-  dependencies, in a separate dependency agent's pull request, which
-  gets a Preview and fixes any code the update breaks. A routine
-  Dependabot update gets the same once you label it `ready`, at the
-  next catch-up. An update that needs your decision (a new Node
-  version, say) becomes a `Decision needed:` issue, named in the run's
-  push notification. To turn that off, see "Turning off Dependencies"
+  It also fixes every open security alert in the app's dependencies
+  that it can, in one pull request from a separate dependency agent,
+  which gets a Preview and fixes any code the updates break; later
+  catch-ups add new alerts to it while it's open. An update that needs
+  your decision becomes a `Decision needed:` issue, named in the run's
+  push notification, and so does a Node version near the end of its
+  support. To turn that off, see "Turning off Dependencies"
   in the `factory` skill.
 <!-- able:begin observability -->
   It also checks Production's telemetry, and files new bugs as
@@ -320,20 +320,16 @@ fixes: ask Claude to fix them, and it updates each vulnerable package
 to the lowest version that clears its alerts, in its own pull request,
 with any code the update breaks fixed. Claude reads the alerts with a
 read-only GitHub token of their own (`SECRETS.md`).
-The background agents do that on their own, most urgent first. <!-- able:only software-factory -->
+The background agents do that on their own, in one pull request they keep up to date. <!-- able:only software-factory -->
 
-Dependabot also opens pull requests: security fixes as soon as GitHub
-knows of a vulnerability, and routine updates each week (one per kind
-of dependency for minor and patch updates, one for each major). A new
-version waits a week before it's proposed.
-The backend's Docker base image gets the same weekly check. <!-- able:only backend -->
-A routine one is a reminder that something is out of date, not work to
-do: nothing happens to it until you ask Claude to take it on.
-Or label it `ready`, and the next catch-up takes it on. <!-- able:only software-factory -->
-Merge a small one that passes its checks as it is, if you like; it has
-no Preview, because GitHub gives Dependabot's runs none of the repo's
-secrets. Malware alerts, CodeQL code scanning and secret scanning are
-repo settings too, turned on during setup.
+Dependabot opens no pull requests: each would run CI and get no
+Preview, since GitHub gives its runs none of the repo's secrets. Only
+its alerts are on. Routine upgrades, with no security reason, happen
+when you ask: "what's out of date?", "update what's safe", "move to
+Node 24". Claude checks Node's own support too, which no alert covers,
+and says when the app's version is near its end. Malware alerts,
+CodeQL code scanning and secret scanning are repo settings too, turned
+on during setup.
 
 CodeQL checks every pull request for security bugs. Where a ruleset
 makes it required, a PR that adds a serious alert can't merge until

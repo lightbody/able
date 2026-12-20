@@ -1,14 +1,17 @@
 #!/usr/bin/env node
-// github-alerts -- read this repo's security alerts, and sort a dependency
-// update into security fixes and routine updates. The `dependencies` skill
-// says when to use each command.
+// github-alerts -- read this repo's security alerts, check what a branch
+// changes in the lockfile against them, and check the app's Node version
+// is still supported. The `dependencies` skill says when to use each.
 //
 //   scripts/github-alerts plan              packages with open Dependabot
 //                                           alerts, most urgent first, and
 //                                           the lowest version fixing each
-//   scripts/github-alerts pr <git ref>      each package a branch changes
-//                                           (a Dependabot PR's head, say),
-//                                           security or routine
+//   scripts/github-alerts pr <git ref>      each package a branch changes,
+//                                           security or routine, and what
+//                                           else its lockfile moved
+//   scripts/github-alerts runtime           where the app sets Node's major
+//                                           version, and when its support
+//                                           ends (no alerts cover that)
 //   scripts/github-alerts dependabot [open|fixed|dismissed|auto_dismissed]
 //   scripts/github-alerts code-scanning [<git ref, e.g. refs/pull/12/head>]
 //
@@ -27,7 +30,7 @@
 const { execFileSync } = require("node:child_process");
 
 const MCP = "https://api.githubcopilot.com/mcp/x";
-const COOLDOWN_DAYS = 7; // .github/dependabot.yml's cooldown
+const COOLDOWN_DAYS = 7; // how old a new version must be before we take it
 const SEVERITY = { critical: 4, high: 3, medium: 2, moderate: 2, low: 1 };
 
 function die(msg) {
@@ -371,16 +374,97 @@ async function pr(ref) {
   };
 }
 
+// Node's major version, wherever the app sets it, against Node's release
+// schedule. Alerts don't cover the runtime: a Docker tag like node:20-slim
+// gets each patch on the next build, but nothing says when line 20 itself
+// stops getting them.
+const SCHEDULE = "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json";
+const ENDING_DAYS = 120;
+
+function nodePlaces() {
+  const files = sh("git", ["ls-files"]).split("\n").filter(Boolean);
+  const places = [];
+  const add = (file, line, major) => places.push({ file, line, major: Number(major) });
+  for (const file of files) {
+    const base = file.split("/").pop();
+    let text;
+    if (/(^|\.)Dockerfile$|^Dockerfile\./.test(base) || /^\.github\/workflows\/.*\.ya?ml$/.test(file) ||
+        base === ".nvmrc" || base === ".node-version" || base === "package.json") {
+      try { text = require("node:fs").readFileSync(file, "utf8"); } catch { continue; }
+    } else continue;
+    if (base === "package.json") {
+      try {
+        const e = JSON.parse(text).engines?.node;
+        const m = e && String(e).match(/(\d+)/);
+        if (m) add(file, `engines.node: ${e}`, m[1]);
+      } catch {}
+      continue;
+    }
+    text.split("\n").forEach((l, i) => {
+      const m = l.match(/^\s*FROM\s+(?:--\S+\s+)*node:(\d+)/i) || l.match(/node-version:\s*['"]?(\d+)/) ||
+        ((base === ".nvmrc" || base === ".node-version") && l.match(/^\s*v?(\d+)/));
+      if (m) add(file, `${i + 1}: ${l.trim()}`, m[1]);
+    });
+  }
+  return places;
+}
+
+function schedule() {
+  try {
+    return { source: SCHEDULE, lines: JSON.parse(sh("curl", ["-sSf", "--max-time", "20", SCHEDULE])) };
+  } catch {
+    // Unreachable (a Limited network without the host, say): Node's even
+    // lines have ended on April 30, three years after release, since v12
+    // (v16 ended early). Good enough to warn on, and said so.
+    return { source: "estimated: even lines end April 30 of the year (major / 2 + 2016)", lines: null };
+  }
+}
+
+function runtime() {
+  const places = nodePlaces();
+  const { source, lines } = schedule();
+  const today = new Date().toISOString().slice(0, 10);
+  const soon = new Date(Date.now() + ENDING_DAYS * 86400e3).toISOString().slice(0, 10);
+  const info = (major) => {
+    if (lines) return lines[`v${major}`] || null;
+    return major % 2 === 0 ? { end: `${major / 2 + 2016}-04-30` } : null;
+  };
+  const majors = [...new Set(places.map((p) => p.major))].sort((a, b) => a - b).map((major) => {
+    const s = info(major);
+    const status = !s ? "unknown"
+      : s.end < today ? "end-of-life"
+      : s.end <= soon ? "ending"
+      : s.maintenance && s.maintenance <= today ? "maintenance"
+      : "active";
+    return { major, status, end: s?.end || null, files: places.filter((p) => p.major === major).map((p) => `${p.file}:${p.line}`) };
+  });
+  // The newest line in Active LTS: what a move should go to.
+  let newestLts = null;
+  if (lines) {
+    for (const [k, s] of Object.entries(lines)) {
+      const n = Number(k.slice(1));
+      if (s.lts && s.lts <= today && (!s.maintenance || s.maintenance > today) && (!newestLts || n > newestLts)) newestLts = n;
+    }
+  }
+  return {
+    today, source, majors,
+    mixed: majors.length > 1,
+    newestLts,
+    needsMove: majors.some((m) => m.status === "end-of-life" || m.status === "ending"),
+  };
+}
+
 (async () => {
   const [cmd, arg] = process.argv.slice(2);
   let result;
   switch (cmd) {
     case "plan": result = await plan(); break;
     case "pr": result = await pr(arg); break;
+    case "runtime": result = runtime(); break;
     case "dependabot": result = await dependabotAlerts(arg || "open"); break;
     case "code-scanning": result = await codeScanningAlerts(arg); break;
     default:
-      die("usage: scripts/github-alerts plan | pr <git ref> | dependabot [state] | code-scanning [git ref]");
+      die("usage: scripts/github-alerts plan | pr <git ref> | runtime | dependabot [state] | code-scanning [git ref]");
   }
   console.log(JSON.stringify(result, null, 2));
 })().catch((e) => die(e.stack || String(e)));

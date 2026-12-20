@@ -240,8 +240,8 @@ Follow the `review` skill; this is only the review agent's part.
 The task's schedule, with no payload.
 Do each step only while there's something to do, and stop early.
 
-1. The oldest open issue (not a pull request: on a Dependabot PR,
-   `ready` is step 4's) labelled `ready` with no open PR that refs it
+1. The oldest open issue (not a pull request) labelled `ready` with
+   no open PR that refs it
    and no claim (no 👀): do **Build: start** for it. Only one: a run
    has one branch. The rest wait for later catch-ups.
 2. Each open PR of the build agent's or the dependency agent's (its
@@ -253,14 +253,13 @@ Do each step only while there's something to do, and stop early.
    moves on, usually the lockfile). Nothing wakes a run for those, or
    its run missed the wake-up, so do **Build: continue** or
    **Dependencies: continue** for it.
-3. Each open PR that isn't a draft, by an author with write access
-   (never Dependabot's: those wait for the owner's `ready`, step 4),
+3. Each open PR that isn't a draft, by an author with write access,
    whose head commit has no review-agent review,
    within Review's limit,
    and not claimed or touched by an agent in the last 30 minutes:
    do **Review** for it.
 4. Only if step 1 started nothing (a run has one branch, and both
-   start from it): **Dependencies**, for one piece of work.
+   start from it): **Dependencies**.
 <!-- able:begin observability -->
 5. The **Telemetry sweep**.
 <!-- able:end -->
@@ -268,50 +267,41 @@ Do each step only while there's something to do, and stop early.
 ## Dependencies
 
 Security fixes in the app's dependencies, driven by the repo's open
-Dependabot alerts, and routine updates the owner has asked for, by
-labelling a Dependabot pull request `ready`. Both follow the
-`dependencies` skill. It's the one procedure that starts without the
-owner's `ready` (for security fixes), so it does one piece of work per
-run.
+Dependabot alerts, all in one pull request, and a check that the app's
+Node version is still supported. Both follow the `dependencies` skill.
+It's the one procedure that starts without the owner's `ready`.
+Routine upgrades aren't part of it: they're done when the owner asks.
 
 1. **Check** the task's prompt doesn't turn it off ("Turning off
    Dependencies").
-2. **Security first:** `scripts/github-alerts plan`. Take the first
-   package that isn't handled already (the skill's "Handled already?")
-   and do the skill's "Fixing security alerts" for it.
+2. **The alerts:** `scripts/github-alerts plan`, and what's handled
+   already (the skill's "Handled already?").
    If the script can't read the alerts (the token is missing or
    expired), do no security work, and say so in the run's last line,
    first: "Can't read the security alerts: the GitHub token on the
    Factory Environment needs renewing (SECRETS.md)." The push
    notification carries that line to the owner.
-3. **Otherwise, a routine update the owner asked for:** the oldest open
-   Dependabot PR labelled `ready` that passes these checks (with
-   `gh api`), for the skill's "Replacing a routine update":
-   - its head branch is in this repo, and every commit on it is by
-     `dependabot[bot]` with a verified signature (`.../pulls/<n>/commits`:
-     `author.login` and `commit.verification.verified`): if anyone else
-     pushed to it, someone is working on it, so leave it;
-   - it isn't handled already. If an open replacement of your own (the
-     dependency agent's footer) has some of it at older versions,
-     refresh that one instead, on its branch, as **Dependencies:
-     continue** step 3 says. Someone else's is theirs: leave it.
-
-   A Dependabot PR without `ready` gets nothing: not even a comment.
-   Its security part, if any, is step 2's work.
-4. If neither found anything, end with "Nothing to do.", as "Stay
+3. **One security PR.** If an open PR of the dependency agent's (its
+   footer) fixes alerts, it's the one: add every alert not handled yet
+   to it, on its branch, as **Dependencies: continue** step 3 says,
+   unless the skill's "Fixing security alerts" says to leave it alone
+   (the owner approved it, or is mid-review). Otherwise open one, on
+   the branch your session gives you, with every alert not handled yet.
+   Either way, the skill's "Fixing security alerts". Nothing left to
+   fix: no PR.
+4. **Node:** `scripts/github-alerts runtime`. With `needsMove: true`,
+   file a decision issue to move to `newestLts`, unless an open one
+   covers it (the skill's "Node and the Docker base image").
+5. If neither found anything, end with "Nothing to do.", as "Stay
    quiet" says.
 
-Otherwise, for a routine update, claim the Dependabot PR you replace.
-A security fix claims nothing, not even a Dependabot PR whose status
-comment it edits: catch-ups run one at a time, and the fix is found by
-its `Fixes GHSA-…` lines once its PR is open. Then do the skill's steps on the branch your session gives you, with
-these differences:
+Claim the security PR you add to. A new one needs no claim: catch-ups
+run one at a time, and its alerts are found by its `Fixes GHSA-…`
+lines once it's open. Do the skill's steps with these differences:
 
 - run the builds and tests your environment can;
-- end the PR description, any status comment on a Dependabot PR and
-  any decision issue with your footer (when you edit a status comment
-  someone else posted, the footer stays theirs; add a line for your
-  session). Each must link this run's session,
+- end the PR description, a comment saying what you added, and any
+  decision issue with your footer. Each must link this run's session,
   so the owner can read what it did and why: the footer's `[session]`
   link does, and Claude Code's own "Generated by" line usually does
   too; if neither is there, add the link yourself;
@@ -375,7 +365,7 @@ to do: say so on it, and leave closing it to the owner.
 It's on by default. To turn it off, the owner adds this sentence to the
 task's prompt, on claude.ai: "Don't work on dependency updates."
 A run whose prompt says so skips **Dependencies**: security alerts and
-Dependabot's PRs wait for the owner.
+Node's support wait for the owner.
 
 <!-- able:begin observability -->
 ## Telemetry sweep

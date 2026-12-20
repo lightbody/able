@@ -513,15 +513,14 @@ the user these steps, in **Settings → Advanced Security** on GitHub
 
 1. **Dependabot alerts:** Enable. Then **Malware alerts**, under it:
    Enable.
-2. **Dependabot security updates:** Enable. (Grouping them is set in
-   `.github/dependabot.yml`, so leave "Grouped security updates" as it
-   is.)
-3. **Secret Protection:** Enable. Then **Push protection**, under it:
+2. **Secret Protection:** Enable. Then **Push protection**, under it:
    Enable.
-4. **CodeQL analysis:** Set up → Default → Enable CodeQL.
+3. **CodeQL analysis:** Set up → Default → Enable CodeQL.
 
-Leave "Dependabot version updates" alone: `.github/dependabot.yml`
-turns those on. On a private repo, GitHub charges for CodeQL and secret
+Leave **Dependabot security updates** and **Dependabot version updates**
+off: Claude fixes the alerts in its own pull requests, which get a
+Preview, while each of Dependabot's would run CI without one (AGENTS.md,
+"Dependency updates"). On a private repo, GitHub charges for CodeQL and secret
 scanning (its Code Security and Secret Protection products): if they
 aren't offered, tell the user what they'd get and that they can add them
 later, and go on. Wait for the user to say they're done (or skipped
@@ -886,9 +885,8 @@ the user the steps, **Settings → Rules → Rulesets → New branch
 ruleset**, named as above, **Enforcement: Active**, targeting the
 default branch, with **Require code scanning results**, tool `CodeQL`,
 **Alerts: Errors** and **Security alerts: High or higher**. It blocks
-only alerts a PR adds, not ones already on `main`, and Dependabot's PRs
-are exempt. AGENTS.md, "Code scanning", says what Claude does with a
-finding.
+only alerts a PR adds, not ones already on `main`. AGENTS.md, "Code
+scanning", says what Claude does with a finding.
 
 Then close the PR, and check the Preview is torn down (within a minute or
 so).
