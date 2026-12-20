@@ -26,6 +26,15 @@ if [ "$(node -p 'process.versions.node.split(".")[0]')" != "${NODE_DIR##*node}" 
   fi
 fi
 
+# npm 10's resolver crashes on some dependency trees ("Cannot read
+# properties of null (reading 'edgesOut')", on vitest 4's peer
+# dependencies). Node 24 brings npm 11; a container that stayed on an older
+# Node gets npm 11 here. Pinned to major 11, so it never jumps further.
+if [ "$(npm -v | cut -d. -f1)" -lt 11 ]; then
+  npm install -g npm@11 --no-audit --no-fund >/dev/null ||
+    echo "session-start: couldn't upgrade npm $(npm -v) to 11; npm install may crash on some dependency trees" >&2
+fi
+
 npm install --no-audit --no-fund
 # able:begin backend
 # backend consumes shared's compiled dist/.

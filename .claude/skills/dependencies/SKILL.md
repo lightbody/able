@@ -232,6 +232,16 @@ the versions you want, take what it gives, or leave the package out
 and say why.
 A Docker base image (the Dockerfile's `FROM`) is edited by hand. <!-- able:only backend -->
 
+**Install scripts.** The root `package.json`'s `allowScripts` names the
+packages whose install scripts may run (esbuild, say), by name, not
+version. If npm warns that a package's install scripts are "not yet
+covered by allowScripts", your update brought in one that isn't listed:
+a script that runs on every install, in CI and in deploys too. Don't add
+it yourself. Name it in the PR with its script (`npm install-scripts
+ls`), and what pulls it in, so the owner can approve it (`npm
+approve-scripts --no-allow-scripts-pin <package>`). npm runs it for now,
+but a future npm will refuse to.
+
 **Check what the lockfile moved** with `scripts/github-alerts pr HEAD`
 (or `git diff origin/<default branch> -- package-lock.json`). Every
 package in `otherChanges` must be one your update pulls in or drops

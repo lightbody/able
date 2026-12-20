@@ -7,5 +7,10 @@
     "backend",
     "e2e",
     "observability/fingerprint"
-  ]
+  ],
+  "allowScripts": {
+    "esbuild": true,
+    "fsevents": true,
+    "protobufjs": true
+  }
 }

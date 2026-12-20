@@ -38,7 +38,8 @@ query it.
 
 - `backend/package.json`: the `--import ./dist/telemetry.js` and
   `--import ./src/telemetry.ts` flags in the `start` and `dev` scripts.
-- `package.json`: the `observability/fingerprint` workspace.
+- `package.json`: the `observability/fingerprint` workspace, and
+  `protobufjs` in `allowScripts` (OpenTelemetry's gRPC exporter pulls it in).
 - `frontend/tsconfig.json`: `functions` in `include`.
 
 ## Deploy

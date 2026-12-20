@@ -3,6 +3,17 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-20: protobufjs's install script approved
+
+OpenTelemetry's gRPC exporter pulls in protobufjs, whose install script
+npm 11 warns about unless `package.json`'s `allowScripts` approves it
+(Able's core note of the same day). `allowScripts` now lists it.
+
+- **Why:** a quiet install today, and one that keeps working once npm
+  blocks unapproved install scripts.
+- **Touches:** `package.json` (`allowScripts.protobufjs`).
+- **Needs from you:** nothing.
+
 ## 2026-12-11: Error fingerprints, and readable browser stacks
 
 Every unexpected error gets a **fingerprint**, a short id that's the same
