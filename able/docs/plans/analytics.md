@@ -1,6 +1,6 @@
 # Plan: the `analytics` Module (PostHog)
 
-Status: draft, awaiting approval
+Status: approved by the owner (2026-12-21)
 Issue: Refs #41
 
 This Plan is the first commit of its PR, which stays a draft.
@@ -143,19 +143,19 @@ What it learned from trying PostHog on Famwich
   PostHog project of its own for this: see question 3.
 - The MCP learning session's findings, written into the skill.
 
-## Open questions
+## Answers
 
-1. Scope of the privacy work: this PR adds the core `scrub()` and uses
-   it in `analytics` only, leaving Faro's fix to #144 and replay in
-   `observability` to #145. Recommended. The alternative is fixing
-   #144 here too (one line in `observability`, plus its notes).
-2. The backend option: a generic second OTLP destination in
-   `observability`'s `telemetry.ts` (recommended: no cross-Module
-   marker, reusable for any OTLP vendor), or an `analytics` block
-   inside that file (simpler, but one more CI combination).
-3. Able's own PostHog project, for this PR's Preview and Able's
-   Production: create one (recommended, so the Module is tried on Able
-   itself), or verify on Famwich later through "pull latest Able".
-4. The MCP learning session: on the Famwich environment, with a key
-   you create for Famwich's project. Recommended, since it has real
-   data. It needs the key from you when it starts.
+1. **Privacy scope:** this PR adds the core `scrub()` and uses it in
+   `analytics` only. Faro's fix is #144's own PR; replay in
+   `observability` is #145.
+2. **Backend option:** a generic, optional second OTLP destination in
+   `observability`'s `telemetry.ts`, which `analytics`' deploy step
+   fills in when `POSTHOG_OTEL=on`.
+3. **Able's own PostHog:** yes, in a PostHog organization of its own,
+   not Famwich's (a different audience and people). Its project key is
+   new; Famwich's key is never used for Able. `SETUP.md` covers the
+   choice: another project in an existing organization needs a card on
+   file (free up to 6 projects), while a new organization stays on the
+   no-card free plan.
+4. **MCP learning:** a session on the Famwich environment, with a
+   read-only personal API key for Famwich's project.
