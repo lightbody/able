@@ -3,6 +3,17 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-21: Signed-in users identified to PostHog
+
+With `analytics`, `<AuthGate>` tells PostHog who is signed in, by their
+WorkOS user id alone, and forgets them on sign-out
+(`useAnalyticsUser`, one line in `frontend/src/auth.tsx`;
+`analytics`'s note of the same day).
+
+- **Why:** so events count people, not page loads.
+- **Touches:** `frontend/src/auth.tsx`.
+- **Needs from you:** nothing. Without `analytics` there's no change.
+
 ## 2026-12-16: The sign-in page leaves room for the "Built with Able" link
 
 `.landing` in `frontend/src/App.css` is now 7rem shorter than the

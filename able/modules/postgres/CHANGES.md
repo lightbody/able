@@ -3,6 +3,17 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-21: The greetings example sends an analytics event
+
+With `analytics`, posting a greeting sends `greeting_posted` once the
+write succeeds, and `docs/specs/greetings.md` has an "Analytics" section
+planning it: the example of how a feature plans and sends its events
+(`analytics`'s note of the same day).
+
+- **Why:** shows the `analytics` skill's conventions on a real feature.
+- **Touches:** `frontend/src/Greetings.tsx`, `docs/specs/greetings.md`.
+- **Needs from you:** nothing. Without `analytics` there's no change.
+
 ## 2026-12-20: Node 24 in the Neon steps
 
 `postgres-stage` and `postgres-preview-up` ran Neon's CLI on Node 22.

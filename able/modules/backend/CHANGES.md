@@ -3,6 +3,18 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-21: A step for PostHog in deploy-backend
+
+With `analytics` and `observability`, and `.github/deploy.env`'s
+`POSTHOG_OTEL=on`, `deploy-backend` sets `OTEL_SECONDARY_ENDPOINT` and
+`OTEL_SECONDARY_HEADERS`, so a copy of the backend's telemetry goes to
+PostHog too (`analytics`'s note of the same day).
+
+- **Why:** `analytics`'s option to send backend telemetry to PostHog.
+- **Touches:** `.github/actions/deploy-backend/action.yml`.
+- **Needs from you:** nothing, unless you add `analytics` and turn the
+  option on.
+
 ## 2026-12-20: Fastify 5.12.6
 
 Fastify moves from 5.12.5 to 5.12.6 for GHSA-389g-gv7q-r4x8 (low), an
