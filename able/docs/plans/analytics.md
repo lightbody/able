@@ -1,6 +1,7 @@
 # Plan: analytics Module (product analytics, readable by the agent)
 
-Status: draft, exploratory. Not for approval yet.
+Status: approved by the owner (2026-12-21). Phase 1 is under way:
+lightbody/family-hub#112.
 Issue: Refs #41
 
 Most of this Plan is deliberately unsettled.
@@ -35,7 +36,7 @@ Smallest version that can answer the questions:
 
 - A PostHog project on the free tier (1M events, 5K replays,
   1M flag requests a month, at the time of writing).
-  US cloud, unless the region question says otherwise.
+  US cloud.
 - `posthog-js` in the frontend, initialized only when built with
   its project key (off in Development and tests, like Faro).
 - Autocapture and pageviews on, plus a handful of named events for
@@ -53,8 +54,13 @@ Smallest version that can answer the questions:
   also exports logs (and maybe traces) to PostHog over OTLP/HTTP,
   alongside Grafana. The OTel SDK takes several exporters, so this is
   a few lines and comes out as easily.
-- Maybe: the iOS app sends the same events, to see whether one
-  analytics view across web and iOS is worth having.
+- Not iOS, for now.
+- No cookies or storage: `persistence: "memory"`, so no banner.
+  PostHog's own `cookieless_mode` turns off session replay and
+  `identify()` (posthog-js source), so the trial doesn't use it.
+- Replay masks every text, not just inputs, since Famwich shows
+  children's names; invite tokens and sign-in codes are scrubbed
+  from everything sent.
 
 ## What the trial has to answer
 
@@ -133,10 +139,5 @@ Not listed yet: they depend on the decision in phase 2.
 
 ## Open questions
 
-1. Trial scope: is the list in phase 1 right, or smaller still
-   (no OTel export, no iOS) for a first pass?
-2. US or EU cloud for Famwich? Recommended: US, next to its other
-   services, unless its users are in the EU.
-3. Consent banner in the trial? Recommended: try cookieless or
-   memory persistence first, and only add a banner if that loses
-   something we want.
+None open. Answered: the trial includes OpenTelemetry but not iOS,
+Famwich uses PostHog's US cloud, and it runs without cookies.
