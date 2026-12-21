@@ -110,8 +110,22 @@ Grafana or PostHog or both:
 - **Feature flags are out of scope,** for a later `feature-flag`
   Module. Until then `analytics` stops posthog-js from requesting
   flags, which would count against the free flag requests.
-- **Autocapture:** masked by default (no element text or attributes),
-  since text can be family content. Named events carry the meaning.
+- **No "capture everything, make sense of it later".** Autocapture,
+  dead and rage clicks, heatmaps and PostHog's Web Vitals (Faro has
+  them) are off. What the app records is designed, like its code:
+  - Pageviews on route changes, and named events through a typed
+    `track()` whose registry lists every event and its properties.
+  - An `analytics` skill with firm conventions: names are
+    `object_action`, past tense, snake_case (`task_completed`); one
+    event per meaningful user outcome, not per click; properties are
+    shapes from small fixed sets (counts, booleans, enums), never
+    content, names or ids; no event without a question it answers.
+  - Every new feature gets its events, planned in its Spec (a short
+    "Analytics" section naming each event and the question it answers)
+    and added with the code.
+  - The `review` skill checks for a feature that adds no events, an
+    event that breaks the conventions, and an event the Spec doesn't
+    name: the backstop.
 - **The agent reads PostHog through its MCP server**
   (`mcp.posthog.com`, read-only), plus a skill modeled on
   `observability`. Its key is a Claude Code Token. To try out on
