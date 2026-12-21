@@ -42,8 +42,8 @@ Claude checks the repo and the Agent Environment (and helps fix either),
 asks what the app needs, walks you through creating accounts and API
 tokens, and does the rest. Every app gets a page on Cloudflare Pages. You
 choose what goes behind it: an API (Fly), sign-in (WorkOS), a database
-with live updates (Neon), observability (Grafana Cloud) and a custom
-domain. Claude removes what you didn't choose, provisions the rest,
+with live updates (Neon), observability (Grafana Cloud), product
+analytics (PostHog) and a custom domain. Claude removes what you didn't choose, provisions the rest,
 configures CI, and verifies Production and Previews. Claude asks for each token with only the
 permissions it needs at the time, and has you narrow them once setup is
 done, so later sessions can debug the app without setup-level access.
@@ -52,7 +52,7 @@ The landing page at **https://able.lightbody.net** lives in `site/` and
 deploys with `.github/workflows/site.yml`. New apps don't get either.
 
 The app's optional parts (`backend`, `auth`, `postgres`, `observability`,
-`custom-domain`, `software-factory`)
+`analytics`, `custom-domain`, `software-factory`)
 are **Modules**. `able/README.md` describes how the template marks them,
 for anyone changing Able itself; new apps don't get `able/` either.
 
@@ -480,6 +480,32 @@ how to rotate it.
 <!-- able:end -->
 <!-- able:end -->
 
+<!-- able:begin analytics -->
+## Product analytics
+
+The app sends product analytics to **PostHog**: a pageview on each
+route change, and the named events each feature's Spec plans
+(`frontend/src/analytics.ts`), so you can see which features people use.
+Nothing is collected "just in case": no autocapture, heatmaps or
+surveys. Nothing is stored on people's devices (no cookies, so no
+banner), people are known by an opaque user id alone, and secrets in
+URLs are scrubbed. Each event carries
+`deployment_environment` (`myapp`, or `myapp-pr<n>` for a Preview), so
+Previews stay out of Production's numbers. Development and tests send
+nothing, and PostHog drops browser tests' headless visits.
+
+Two options in `.github/deploy.env`, both `off` unless you chose them:
+
+- `POSTHOG_SESSION_REPLAY=on`: session replay, with every text and
+  input masked.
+- `POSTHOG_OTEL=on`: a copy of the backend's traces, metrics and logs <!-- able:only backend,observability -->
+  to PostHog, as well as the Grafana Stack. <!-- able:only backend,observability -->
+
+Claude Code sessions read PostHog through its MCP server (`.mcp.json`),
+read-only, with a key limited to this app's project; the `analytics`
+skill has the rules for adding and reading events.
+
+<!-- able:end -->
 ## Credits
 
 Started from [Able](https://github.com/lightbody/able), a template for

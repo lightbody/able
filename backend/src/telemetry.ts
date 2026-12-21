@@ -10,6 +10,10 @@
 //   OTEL_EXPORTER_OTLP_HEADERS   Authorization=Basic%20<base64 instanceId:token>  (a Fly secret)
 //   OTEL_SERVICE_NAME            myapp-backend
 //   OTEL_RESOURCE_ATTRIBUTES     service.namespace=<app>,deployment.environment.name=<app>[-pr<n>],service.version=<sha>
+// A second destination gets a copy of everything when both of these are set
+// (another service that takes OTLP, such as a product analytics one):
+//   OTEL_SECONDARY_ENDPOINT      base URL; each signal goes to <base>/v1/<signal>
+//   OTEL_SECONDARY_HEADERS       same format as OTEL_EXPORTER_OTLP_HEADERS
 // With no endpoint set (local dev, tests, an app that hasn't set up Grafana
 // yet) the SDK never starts: the @opentelemetry/api calls elsewhere in the
 // code are no-ops and nothing is exported.
@@ -24,15 +28,55 @@ import { PgInstrumentation } from "@opentelemetry/instrumentation-pg"; // able:o
 import { PinoInstrumentation } from "@opentelemetry/instrumentation-pino";
 import { RuntimeNodeInstrumentation } from "@opentelemetry/instrumentation-runtime-node";
 import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici";
-import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs";
-import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
+import { BatchLogRecordProcessor, type LogRecordProcessor } from "@opentelemetry/sdk-logs";
+import { type MetricReader, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { NodeSDK } from "@opentelemetry/sdk-node";
+import { BatchSpanProcessor, type SpanProcessor } from "@opentelemetry/sdk-trace";
 
 /** Paths that are polled by infrastructure, not used by people: no spans. */
 const UNTRACED_PATHS = new Set(["/health"]);
 
+type Signal = "traces" | "metrics" | "logs";
+
+/** One place telemetry is exported to. */
+export interface Destination {
+  /** Undefined: the exporter reads OTEL_EXPORTER_OTLP_ENDPOINT and _HEADERS. */
+  url?: (signal: Signal) => string;
+  /** Override OTEL_EXPORTER_OTLP_HEADERS key by key, so set every one it has. */
+  headers?: Record<string, string>;
+}
+
+/** Parses "k1=v1,k2=v2" (values URL-encoded), as OTEL_EXPORTER_OTLP_HEADERS. */
+function parseHeaders(raw: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const pair of raw.split(",")) {
+    const i = pair.indexOf("=");
+    if (i > 0) out[decodeURIComponent(pair.slice(0, i).trim())] = decodeURIComponent(pair.slice(i + 1).trim());
+  }
+  return out;
+}
+
+/** Where telemetry goes, from the environment. Exported for tests. */
+export function destinations(env: NodeJS.ProcessEnv = process.env): Destination[] {
+  const out: Destination[] = [];
+  if (env.OTEL_EXPORTER_OTLP_ENDPOINT) out.push({});
+  const base = env.OTEL_SECONDARY_ENDPOINT?.replace(/\/+$/, "");
+  if (base && env.OTEL_SECONDARY_HEADERS) {
+    const headers = parseHeaders(env.OTEL_SECONDARY_HEADERS);
+    // The exporters fall back to OTEL_EXPORTER_OTLP_HEADERS for any key not
+    // given here, so blank out the primary's own: Grafana's credentials must
+    // never reach the second destination.
+    for (const key of Object.keys(parseHeaders(env.OTEL_EXPORTER_OTLP_HEADERS ?? ""))) {
+      if (!(key in headers)) headers[key] = "";
+    }
+    out.push({ url: (signal) => `${base}/v1/${signal}`, headers });
+  }
+  return out;
+}
+
 function startTelemetry(): NodeSDK | undefined {
-  if (!process.env.OTEL_EXPORTER_OTLP_ENDPOINT || process.env.OTEL_SDK_DISABLED === "true") {
+  const to = destinations();
+  if (to.length === 0 || process.env.OTEL_SDK_DISABLED === "true") {
     return undefined;
   }
 
@@ -43,16 +87,27 @@ function startTelemetry(): NodeSDK | undefined {
   const sdk = new NodeSDK({
     // Service name, version and environment come from OTEL_SERVICE_NAME and
     // OTEL_RESOURCE_ATTRIBUTES (read by the SDK's default env detector).
-    traceExporter: new OTLPTraceExporter(),
-    metricReaders: [
-      new PeriodicExportingMetricReader({
-        exporter: new OTLPMetricExporter(),
-        // Grafana Cloud's free tier bills on active series, not samples;
-        // 60s keeps the DPM (data points per minute) at 1 per series.
-        exportIntervalMillis: 60_000,
-      }),
-    ],
-    logRecordProcessors: [new BatchLogRecordProcessor({ exporter: new OTLPLogExporter() })],
+    spanProcessors: to.map(
+      (d): SpanProcessor =>
+        new BatchSpanProcessor({
+          exporter: new OTLPTraceExporter({ url: d.url?.("traces"), headers: d.headers }),
+        }),
+    ),
+    metricReaders: to.map(
+      (d): MetricReader =>
+        new PeriodicExportingMetricReader({
+          exporter: new OTLPMetricExporter({ url: d.url?.("metrics"), headers: d.headers }),
+          // Grafana Cloud's free tier bills on active series, not samples;
+          // 60s keeps the DPM (data points per minute) at 1 per series.
+          exportIntervalMillis: 60_000,
+        }),
+    ),
+    logRecordProcessors: to.map(
+      (d): LogRecordProcessor =>
+        new BatchLogRecordProcessor({
+          exporter: new OTLPLogExporter({ url: d.url?.("logs"), headers: d.headers }),
+        }),
+    ),
     instrumentations: [
       new HttpInstrumentation({
         // CORS preflights (one per cross-origin API call from the frontend)

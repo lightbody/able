@@ -135,6 +135,13 @@ if (!kept("observability")) {
   });
 }
 
+if (!kept("analytics")) {
+  editJson("package.json", (pkg) => {
+    // posthog-js pulls core-js in, whose install script only prints a banner.
+    delete pkg.allowScripts?.["core-js"];
+  });
+}
+
 // --- ABLE.md: the app's record of what it has learned from Able ---
 const commit = options["able-commit"];
 if (commit !== undefined && !/^[0-9a-f]{7,40}$/.test(commit)) usage(`"${commit}" isn't a commit id.`);

@@ -1,0 +1,118 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const ph = vi.hoisted(() => ({
+  init: vi.fn(),
+  register: vi.fn(),
+  identify: vi.fn(),
+  reset: vi.fn(),
+  capture: vi.fn(),
+}));
+vi.mock("posthog-js", () => ({ default: ph }));
+
+import { _resetForTests, initAnalytics, setAnalyticsUser, track } from "./analytics";
+import { SECRET_PATHS } from "./privacy";
+
+// The app's own events change; these tests use one of their own.
+const trackAny = track as unknown as (event: string, properties: Record<string, unknown>) => void;
+
+function enable(env: Record<string, string> = {}) {
+  vi.stubEnv("VITE_POSTHOG_KEY", "phc_test");
+  vi.stubEnv("VITE_POSTHOG_HOST", "https://us.i.posthog.com");
+  for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+}
+
+beforeEach(() => {
+  _resetForTests();
+  vi.clearAllMocks();
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  SECRET_PATHS.length = 0;
+});
+
+describe("analytics", () => {
+  it("sends nothing without a project key", async () => {
+    vi.stubEnv("VITE_POSTHOG_KEY", "");
+    vi.stubEnv("VITE_POSTHOG_HOST", "https://us.i.posthog.com");
+    await initAnalytics();
+    setAnalyticsUser("user_01ABC");
+    trackAny("note_created", {});
+    expect(ph.init).not.toHaveBeenCalled();
+    expect(ph.identify).not.toHaveBeenCalled();
+    expect(ph.capture).not.toHaveBeenCalled();
+  });
+
+  it("sends named events and pageviews only, and stores nothing on the device", async () => {
+    enable();
+    await initAnalytics();
+    const [key, config] = ph.init.mock.calls[0];
+    expect(key).toBe("phc_test");
+    expect(config).toMatchObject({
+      api_host: "https://us.i.posthog.com",
+      persistence: "memory",
+      capture_pageview: "history_change",
+      autocapture: false,
+      rageclick: false,
+      capture_dead_clicks: false,
+      enable_heatmaps: false,
+      capture_exceptions: false,
+      disable_surveys: true,
+      advanced_disable_feature_flags: true,
+    });
+  });
+
+  it("tags every event with the deploy's environment and version", async () => {
+    enable({ VITE_DEPLOY_ENVIRONMENT: "myapp-pr7", VITE_APP_VERSION: "abc123" });
+    await initAnalytics();
+    expect(ph.register).toHaveBeenCalledWith({ deployment_environment: "myapp-pr7", app_version: "abc123" });
+  });
+
+  it("keeps session replay off unless the app turned it on, and masks it all", async () => {
+    enable();
+    await initAnalytics();
+    expect(ph.init.mock.calls[0][1].disable_session_recording).toBe(true);
+
+    _resetForTests();
+    vi.clearAllMocks();
+    enable({ VITE_POSTHOG_SESSION_REPLAY: "on" });
+    await initAnalytics();
+    const config = ph.init.mock.calls[0][1];
+    expect(config.disable_session_recording).toBe(false);
+    expect(config.session_recording).toMatchObject({ maskAllInputs: true, maskTextSelector: "*" });
+  });
+
+  it("identifies by the user id alone, once, and resets when it's gone", async () => {
+    enable();
+    setAnalyticsUser("user_01ABC"); // before init: held until it's ready
+    await initAnalytics();
+    setAnalyticsUser("user_01ABC");
+    expect(ph.identify).toHaveBeenCalledTimes(1);
+    expect(ph.identify.mock.calls[0]).toEqual(["user_01ABC"]);
+    setAnalyticsUser(null);
+    expect(ph.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it("captures a named event with its properties", async () => {
+    enable();
+    await initAnalytics();
+    trackAny("note_created", { source: "quick_add" });
+    expect(ph.capture).toHaveBeenCalledWith("note_created", { source: "quick_add" });
+  });
+
+  it("scrubs secrets from everything it sends, replay data included", async () => {
+    enable();
+    SECRET_PATHS.push("/invite/");
+    await initAnalytics();
+    const beforeSend = ph.init.mock.calls[0][1].before_send;
+    const out = beforeSend({
+      event: "$snapshot",
+      properties: {
+        $current_url: "https://app.example.com/invite/abc123?code=xyz&state=s1",
+        $snapshot_data: [{ type: 4, data: { href: "https://app.example.com/?token=t0k" } }],
+        count: 3,
+      },
+    });
+    expect(out.properties.count).toBe(3);
+    expect(JSON.stringify(out)).not.toMatch(/abc123|xyz|s1|t0k/);
+  });
+});

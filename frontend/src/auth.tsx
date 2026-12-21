@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { useReturnPathRedirect } from "./authReturn";
 import { Landing } from "./pages/Landing";
 import { setTelemetryUser } from "./telemetry"; // able:only observability
+import { useAnalyticsUser } from "./analytics"; // able:only analytics
 
 function requireClientId(): string {
   const id = import.meta.env.VITE_WORKOS_CLIENT_ID;
@@ -38,6 +39,7 @@ function SignedIn({ children }: { children: ReactNode }) {
     if (!isLoading) setTelemetryUser(user?.id ?? null);
   }, [isLoading, user?.id]);
   // able:end
+  useAnalyticsUser(isLoading ? undefined : (user?.id ?? null)); // able:only analytics
 
   if (isLoading) {
     return <p className="status">Loading…</p>;

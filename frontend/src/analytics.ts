@@ -1,0 +1,130 @@
+// Product analytics with PostHog: which features people use, and how.
+// How the system itself behaves (errors, latency) belongs elsewhere.
+//
+// Designed, not collected. The app sends a pageview on each route change
+// and the named events listed in AnalyticsEvents, nothing else: no
+// autocapture, heatmaps, dead or rage clicks, surveys or error tracking.
+// The analytics skill (.claude/skills/analytics/SKILL.md) has the rules
+// for adding an event.
+//
+// Off unless VITE_POSTHOG_KEY is set at build time (frontend.yml passes
+// deploy.env's POSTHOG_PROJECT_KEY). The key is public by design: it only
+// lets a browser send events to this one project. posthog-js is its own
+// chunk, loaded after the first render; a build without the key leaves it
+// out altogether.
+//
+// Privacy:
+// - Nothing is stored on the device (persistence "memory"), so there's no
+//   cookie banner. A reload starts a new anonymous id, which identify()
+//   joins to the person again. (PostHog's cookieless_mode would turn off
+//   identify() and session replay.)
+// - A known user is identified by their opaque user id only.
+// - Secrets in URLs are scrubbed from everything sent (privacy.ts).
+// - Session replay is off unless the app turned it on (deploy.env's
+//   POSTHOG_SESSION_REPLAY=on), and then masks every input and every text.
+
+import type { BeforeSendFn, PostHog } from "posthog-js";
+import { useEffect } from "react";
+import { scrub } from "./privacy";
+
+/**
+ * Every event the app sends, and the properties each may carry. Names are
+ * object_action, past tense, snake_case. Properties are shapes from small
+ * fixed sets (counts, booleans, enums): never content, names, emails or
+ * ids. Each event is planned in its feature's Spec ("Analytics").
+ */
+export interface AnalyticsEvents {
+  // able:begin postgres
+  /** docs/specs/greetings.md, "Analytics": do signed-in people post? */
+  greeting_posted: Record<string, never>;
+  // able:end
+}
+
+let posthog: PostHog | undefined;
+let pendingUserId: string | null | undefined;
+/** Who PostHog was last told about: null while anonymous. */
+let identifiedAs: string | null = null;
+
+const beforeSend: BeforeSendFn = (event) => (event ? scrub(event) : event);
+
+export async function initAnalytics(): Promise<void> {
+  const key = import.meta.env.VITE_POSTHOG_KEY;
+  const host = import.meta.env.VITE_POSTHOG_HOST;
+  if (!key || !host) return;
+
+  const { default: ph } = await import("posthog-js");
+  ph.init(key, {
+    api_host: host,
+    persistence: "memory",
+    person_profiles: "identified_only",
+    // Pageviews on route changes, and the named events: nothing else.
+    capture_pageview: "history_change",
+    capture_pageleave: true,
+    autocapture: false,
+    rageclick: false,
+    capture_dead_clicks: false,
+    enable_heatmaps: false,
+    capture_performance: false,
+    capture_exceptions: false,
+    disable_surveys: true,
+    disable_web_experiments: true,
+    // Flags belong to a feature-flag Module, if the app ever has one;
+    // each request would count against PostHog's free flag requests.
+    advanced_disable_feature_flags: true,
+    advanced_disable_toolbar_metrics: true,
+    // Nothing reads page text or attributes (autocapture is off), but if
+    // anything ever does, it gets none.
+    mask_all_text: true,
+    mask_all_element_attributes: true,
+    mask_personal_data_properties: true,
+    disable_session_recording: import.meta.env.VITE_POSTHOG_SESSION_REPLAY !== "on",
+    session_recording: { maskAllInputs: true, maskTextSelector: "*" },
+    before_send: beforeSend,
+  });
+  // On every event, so Previews (and browser-test runs on them) stay out of
+  // Production's numbers: "<APP_HANDLE>" or "<APP_HANDLE>-pr<n>".
+  ph.register({
+    deployment_environment: import.meta.env.VITE_DEPLOY_ENVIRONMENT || "development",
+    app_version: import.meta.env.VITE_APP_VERSION || "dev",
+  });
+
+  posthog = ph;
+  if (pendingUserId !== undefined) setAnalyticsUser(pendingUserId);
+}
+
+/**
+ * Identifies the user by their opaque id (the auth provider's), or forgets
+ * them with null. Never pass anything else: no email, name or role.
+ */
+export function setAnalyticsUser(userId: string | null): void {
+  if (!posthog) {
+    pendingUserId = userId;
+    return;
+  }
+  if (userId === identifiedAs) return;
+  if (userId) posthog.identify(userId);
+  else posthog.reset();
+  identifiedAs = userId;
+}
+
+/** Keeps PostHog's user in step with the app's. `undefined` while loading. */
+export function useAnalyticsUser(userId: string | null | undefined): void {
+  useEffect(() => {
+    if (userId !== undefined) setAnalyticsUser(userId);
+  }, [userId]);
+}
+
+/**
+ * Records one of the named events, once the outcome has happened (after
+ * the write succeeds). A no-op while analytics is off.
+ */
+export function track<E extends keyof AnalyticsEvents>(event: E, properties: AnalyticsEvents[E]): void {
+  posthog?.capture(event, properties);
+}
+
+/** For tests only. */
+export function _resetForTests(): void {
+  posthog = undefined;
+  pendingUserId = undefined;
+  identifiedAs = null;
+}

@@ -11,6 +11,7 @@
   "allowScripts": {
     "esbuild": true,
     "fsevents": true,
-    "protobufjs": true
+    "protobufjs": true,
+    "core-js": false
   }
 }

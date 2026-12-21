@@ -9,6 +9,7 @@ import { pino } from "pino";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppError, errorHandler } from "../src/errors.js";
 import { errorLogMixin } from "../src/observability.js";
+import { destinations } from "../src/telemetry.js";
 
 const exporter = new InMemorySpanExporter();
 const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] });
@@ -107,5 +108,38 @@ describe("errorLogMixin", () => {
     expect(errorLogMixin({ err: new Error("x") }, 40)).toEqual({});
     expect(errorLogMixin({ msg: "x" }, 50)).toEqual({});
     expect(errorLogMixin({ err: new Error("x") }, 60)).toHaveProperty("error.fingerprint");
+  });
+});
+
+describe("telemetry destinations", () => {
+  const grafana = {
+    OTEL_EXPORTER_OTLP_ENDPOINT: "https://otlp.example.net/otlp",
+    OTEL_EXPORTER_OTLP_HEADERS: "Authorization=Basic%20Z3JhZmFuYQ==,X-Scope=team",
+  };
+
+  it("is off with nothing configured", () => {
+    expect(destinations({})).toEqual([]);
+  });
+
+  it("sends to the standard OTEL_* endpoint alone by default", () => {
+    expect(destinations(grafana)).toEqual([{}]);
+  });
+
+  it("adds a second destination, per signal, with its own headers", () => {
+    const [primary, second] = destinations({
+      ...grafana,
+      OTEL_SECONDARY_ENDPOINT: "https://otlp.second.example/i/",
+      OTEL_SECONDARY_HEADERS: "Authorization=Bearer%20second_key",
+    });
+    expect(primary).toEqual({});
+    expect(second.url?.("traces")).toBe("https://otlp.second.example/i/v1/traces");
+    expect(second.url?.("logs")).toBe("https://otlp.second.example/i/v1/logs");
+    // The primary's other headers are blanked, never inherited.
+    expect(second.headers).toEqual({ Authorization: "Bearer second_key", "X-Scope": "" });
+  });
+
+  it("needs both the endpoint and its headers", () => {
+    expect(destinations({ ...grafana, OTEL_SECONDARY_ENDPOINT: "https://otlp.second.example/i" })).toHaveLength(1);
+    expect(destinations({ OTEL_SECONDARY_HEADERS: "Authorization=Bearer%20x" })).toEqual([]);
   });
 });

@@ -37,7 +37,7 @@ Redraw it when the headline changes.
 ## Modules (template repo only)
 
 The app's optional parts are **Modules**: `backend`, `auth`, `postgres`,
-`observability`, `custom-domain` and `software-factory`, plus `template` for Able's own files.
+`observability`, `analytics`, `custom-domain` and `software-factory`, plus `template` for Able's own files.
 Each owns whole files, listed in `able/modules/<name>/MODULE.md`, its part
 of the playbook, `able/modules/<name>/SETUP.md` (`PLAYBOOK.md` itself holds
 only the core steps), and a few marked lines in shared files (comments that start with `able:`, around a
@@ -155,6 +155,8 @@ example apps get with `postgres`.
   and OpenTelemetry from the backend, <!-- able:only backend -->
   to the Grafana Stack. See "Observability" below.
 <!-- able:end -->
+- Product analytics -- PostHog, from the frontend. See "Product <!-- able:only analytics -->
+  analytics" below. <!-- able:only analytics -->
 
 This repo is an npm workspaces monorepo (see `workspaces` in the root
 `package.json`) -- run `npm install` once from the repo root before
@@ -282,10 +284,12 @@ that decrypts the capability and asserts the SQL and params, like the
 <!-- able:begin observability -->
   - the Grafana Stack's host (a Viewer service account: see
     "Observability")
+<!-- able:end -->
+  - `mcp.posthog.com` (a read-only PostHog personal API key for this <!-- able:only analytics -->
+    app's project, for its MCP server: see "Product analytics") <!-- able:only analytics -->
   - `api.workos.com` (a WorkOS API key, which can change every user: <!-- able:only auth -->
     only for WorkOS setup, checks, and deleting leftover Test Users. It <!-- able:only auth -->
     usually has a short expiry: on a 401, ask the user for a fresh one) <!-- able:only auth -->
-<!-- able:end -->
 
   They may be missing or revoked, so check with a read-only call first.
   If a host is refused on a Limited Agent Environment, propose adding that
@@ -405,6 +409,35 @@ a fixed set of questions, so it doesn't explore the whole stack.
   paths of that kind to `UNTRACED_PATHS` in `telemetry.ts`.
 
 <!-- able:end -->
+<!-- able:end -->
+<!-- able:begin analytics -->
+## Product analytics (PostHog)
+
+PostHog records which features people use: what people do, not how the
+system behaves. Use the **`analytics`
+skill** (`.claude/skills/analytics/SKILL.md`) to plan, add or read
+events. The rules that always apply:
+
+- **Designed, not collected.** The app sends pageviews and the named
+  events in `AnalyticsEvents` (`frontend/src/analytics.ts`), nothing
+  else: no autocapture, heatmaps, surveys or feature flags.
+- **Every feature people use plans its events** in its Spec's
+  "Analytics" section: `object_action` names in the past tense
+  (`note_created`), sent with `track()` after the outcome succeeds,
+  with properties that are shapes (enums, counts, booleans), never
+  content, names, emails or ids.
+- **Privacy.** Nothing is stored on the device. People are identified by
+  an opaque user id alone. `frontend/src/privacy.ts` scrubs secrets from
+  URLs: a route with a secret in its path adds it to `SECRET_PATHS`.
+- **Options the owner chose** in `.github/deploy.env`:
+  `POSTHOG_SESSION_REPLAY` (fully masked session replay) and
+  `POSTHOG_OTEL` (a copy of the backend's telemetry to PostHog). <!-- able:only backend,observability -->
+  Both default to `off`; never turn one on unasked.
+- **Reading it:** PostHog's MCP server (`.mcp.json`), read-only, with
+  the `myapp-claude-code` key for this app's project. Filter on
+  `deployment_environment` (`myapp` for Production). If it fails or
+  comes back empty, say so rather than guessing at usage.
+
 <!-- able:end -->
 ## Specs and Plans
 

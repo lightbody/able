@@ -69,9 +69,11 @@ jobs:
         run: |
           # Each feature exports the build settings it needs, then one build.
 
-          # The commit, in version.json: browser tests wait for it.
-          # Telemetry reports it too. # able:only observability
+          # The commit, in version.json: browser tests wait for it. The
+          # environment ("<APP_HANDLE>" or "<APP_HANDLE>-pr<n>") and version
+          # are on everything the app reports, so one filter finds a deploy.
           export VITE_APP_VERSION="$GITHUB_SHA"
+          export VITE_DEPLOY_ENVIRONMENT="$APP_HANDLE${PR_NUMBER:+-pr$PR_NUMBER}"
 
           # able:begin backend
           # A PR's frontend talks to that PR's preview backend app.
@@ -87,12 +89,15 @@ jobs:
 
           # able:begin observability
           # Telemetry (Grafana Faro) is off while GRAFANA_FARO_URL is empty.
-          # Environment ("<APP_HANDLE>" or "<APP_HANDLE>-pr<n>") and version
-          # are the same on everything the app sends, so one filter finds
-          # all of a deploy's telemetry.
           export VITE_GRAFANA_FARO_URL="$GRAFANA_FARO_URL"
           export VITE_OTEL_SERVICE_NAMESPACE="$APP_HANDLE"
-          export VITE_DEPLOY_ENVIRONMENT="$APP_HANDLE${PR_NUMBER:+-pr$PR_NUMBER}"
+          # able:end
+
+          # able:begin analytics
+          # Product analytics (PostHog). The project key is public by design.
+          export VITE_POSTHOG_KEY="$POSTHOG_PROJECT_KEY"
+          export VITE_POSTHOG_HOST="$POSTHOG_HOST"
+          export VITE_POSTHOG_SESSION_REPLAY="$POSTHOG_SESSION_REPLAY"
           # able:end
 
           npm run build --workspace=frontend

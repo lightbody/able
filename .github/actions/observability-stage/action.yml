@@ -32,6 +32,12 @@ runs:
         GRAFANA_OTLP_TOKEN: ${{ inputs.grafana-otlp-token }}
         DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
       run: |
+        # Names this deploy's telemetry wherever it goes (a second
+        # destination too), whether or not Grafana's is on.
+        {
+          echo "OTEL_SERVICE_NAME=$APP_HANDLE-backend"
+          echo "OTEL_RESOURCE_ATTRIBUTES=service.namespace=$APP_HANDLE,deployment.environment.name=$DEPLOY_ENVIRONMENT,service.version=$GITHUB_SHA"
+        } >> "$RUNNER_TEMP/backend.env"
         if [ -z "${GRAFANA_OTLP_ENDPOINT:-}" ] || [ -z "${GRAFANA_OTLP_INSTANCE_ID:-}" ] || [ -z "$GRAFANA_OTLP_TOKEN" ]; then
           echo "::warning::Telemetry is off: the GRAFANA_OTLP_TOKEN secret is missing (or deploy.env's GRAFANA_OTLP_* values are empty)."
           exit 0
@@ -44,8 +50,4 @@ runs:
           OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20$basic"
         # Without OTEL_EXPORTER_OTLP_ENDPOINT the backend never starts the
         # SDK (backend/src/telemetry.ts), so this is the on/off switch.
-        {
-          echo "OTEL_EXPORTER_OTLP_ENDPOINT=$GRAFANA_OTLP_ENDPOINT"
-          echo "OTEL_SERVICE_NAME=$APP_HANDLE-backend"
-          echo "OTEL_RESOURCE_ATTRIBUTES=service.namespace=$APP_HANDLE,deployment.environment.name=$DEPLOY_ENVIRONMENT,service.version=$GITHUB_SHA"
-        } >> "$RUNNER_TEMP/backend.env"
+        echo "OTEL_EXPORTER_OTLP_ENDPOINT=$GRAFANA_OTLP_ENDPOINT" >> "$RUNNER_TEMP/backend.env"
