@@ -90,40 +90,34 @@ Grafana or PostHog or both:
 - How much of the work is setup and Claude Code Tokens: one service
   instead of two is a real simplification for new apps.
 
-## Where it might land (not decided)
+## Decided after the trial (2026-12-21)
 
-- **Most likely, from what we know today:** both.
-  `analytics` is a new, independent Module for product analytics;
-  `observability` stays Grafana. Neither requires the other.
-  Possibly the backend's OTel dual-exports when both are present,
-  if the trial says that's useful (a combination for CI).
-- **If PostHog's observability holds up:** `observability` gets a
-  PostHog variant, or is replaced, and Grafana becomes optional.
-  That's a much bigger change (the skills, the fingerprint, the
-  telemetry proxy, step 1's Region Trio, every existing app's
-  migration), and would be its own Plan.
-- **If PostHog disappoints:** try another provider the same way,
-  or close #41.
-
-## Module sketch (if it goes ahead as a separate Module)
-
-Only to show the shape; each line is up for change after the trial.
-
-- `able/modules/analytics/`: `MODULE.md`, `SETUP.md`, `CHANGES.md`.
-- `frontend/src/analytics.ts`: init, identify, environment tagging,
-  and a typed `track()` helper. One marked line in `main.tsx`.
-- Identify marked `able:only auth`.
-- A consent banner component, if the trial says one is needed.
-- `.claude/skills/analytics/`: read-only queries, modeled on
-  `observability`. "Real usage before a feature" moves to it from
-  `AGENTS.md` and the `observability` skill when the app has it.
-- `deploy.env`: the project key and host. The key is public by
-  design (it ships in the browser), so no CI Token is needed.
-- Claude Code Token: a read-only personal API key for the PostHog
-  host, with a Baseline row in `SECRETS.md`.
-- Region: PostHog's US and EU clouds added to step 1's Region Trio.
-- The background agents' telemetry sweep could read usage too,
-  later, if that proves useful.
+- **PostHog for product analytics, and Grafana stays.** `analytics` is
+  its own Module; `observability` is unchanged by it.
+- **Product events are the Module's core,** on whenever it's set up:
+  pageviews and named events through a typed `track()`, users
+  identified by the WorkOS id only, nothing stored on the device
+  (`persistence: "memory"`), so no consent banner.
+- **Two options, both off by default,** that an app turns on during
+  setup or an upgrade:
+  - sending the backend's OpenTelemetry to PostHog as well as Grafana;
+  - session replay (all inputs and text masked).
+  The owner found replay useful but invasive, so it's a choice.
+- **Shared privacy rules** with `observability`: one `scrub()` for
+  secrets in URLs (#144), the same replay masking, the same identity
+  rule. In core, so neither Module requires the other. Optional replay
+  in `observability` is #145.
+- **Feature flags are out of scope,** for a later `feature-flag`
+  Module. Until then `analytics` stops posthog-js from requesting
+  flags, which would count against the free flag requests.
+- **Autocapture:** masked by default (no element text or attributes),
+  since text can be family content. Named events carry the meaning.
+- **The agent reads PostHog through its MCP server**
+  (`mcp.posthog.com`, read-only), plus a skill modeled on
+  `observability`. Its key is a Claude Code Token. To try out on
+  Famwich's data first.
+- **The Famwich trial (lightbody/family-hub#112) is closed** without
+  merging once the Module work starts.
 
 ## Files
 
