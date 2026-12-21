@@ -98,6 +98,16 @@ can query but change nothing. Its key is a Claude Code Token limited to
 this app's PostHog project. It may be missing or revoked: if the server
 isn't connected or a call fails, say so rather than guessing at usage.
 
+- **`posthog` failed to connect with a 401** (shown at session start):
+  the Agent Environment has no key for `mcp.posthog.com`, or it expired
+  or was revoked. Tell the user, and offer to ask for a new one: the
+  steps are in `SECRETS.md`'s PostHog row (a personal API key, MCP
+  Server preset, this project only, Read), then `request_credential`
+  for `mcp.posthog.com`. The server loads when a session starts, so it
+  connects from the next session; until then, say what you can't check.
+- **Any other failure to connect** is PostHog's side or the network:
+  say so, and don't reach PostHog another way.
+
 - **Ask in HogQL** (PostHog's SQL over `events` and `persons`), with
   the MCP server's `execute-sql` tool (`read-data-schema` lists events and
   properties first). `query-trends`, `query-funnel` and

@@ -100,6 +100,13 @@ with one call to the server's endpoint instead
 `Authorization: Bearer proxy-injected`): anything but a 401 means the
 key works.
 
+Until this key is saved, every session on the Agent Environment shows
+the `posthog` MCP server failing to connect with a 401 (`.mcp.json`
+loads it in every session). Tell the user that's expected until this
+step, and that it clears from the next session after. An app that adds
+the Module later sees the same thing on its pull request's branch until
+step 4 is done.
+
 ## Step 8: Configuration
 
 `.github/deploy.env`: `POSTHOG_HOST`, `POSTHOG_PROJECT_KEY`, and
