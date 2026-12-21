@@ -91,7 +91,8 @@ the card. (For the EU cloud, PostHog's MCP docs name the server's EU
 address: use that host here and in `.mcp.json`.)
 
 `.mcp.json` connects the `posthog` MCP server with
-`x-posthog-read-only: true`, so only its read tools are offered; the
+`x-posthog-read-only: true`, which hides every tool that creates,
+changes or deletes (tried on a live project: 493 tools down to 482); the
 key's own Read scopes are what actually keep it read-only. The server
 loads when a session starts, so this setup session may not have it: check
 with one call to the server's endpoint instead

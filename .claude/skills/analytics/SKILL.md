@@ -98,8 +98,11 @@ can query but change nothing. Its key is a Claude Code Token limited to
 this app's PostHog project. It may be missing or revoked: if the server
 isn't connected or a call fails, say so rather than guessing at usage.
 
-- **Ask in HogQL** (PostHog's SQL over `events` and `persons`), through
-  the MCP server's query tool. Always filter on
+- **Ask in HogQL** (PostHog's SQL over `events` and `persons`), with
+  the MCP server's `execute-sql` tool (`read-data-schema` lists events and
+  properties first). `query-trends`, `query-funnel` and
+  `query-web-stats` answer the common shapes. In Claude Code the server
+  may offer them through one `exec` tool. Always filter on
   `properties.deployment_environment = '<APP_HANDLE>'` for Production,
   and say the time range in the answer.
 - **People, not ids:** count `distinct person_id`, not `distinct_id`
