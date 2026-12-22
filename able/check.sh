@@ -71,6 +71,7 @@ if [ -d backend ]; then
   npm test --workspace=backend
 fi
 npm run build --workspace=frontend
+npm test --workspace=frontend
 
 # Browser tests: the lint, the types, and the tests that need nothing
 # deployed, against Vite. Needs Chromium: CI installs it, and Claude Code

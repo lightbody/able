@@ -32,9 +32,40 @@ import { BatchLogRecordProcessor, type LogRecordProcessor } from "@opentelemetry
 import { type MetricReader, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { BatchSpanProcessor, type SpanProcessor } from "@opentelemetry/sdk-trace";
+import { scrub } from "./privacy.js";
 
 /** Paths that are polled by infrastructure, not used by people: no spans. */
 const UNTRACED_PATHS = new Set(["/health"]);
+
+function scrubInPlace(attributes: Record<string, unknown> | undefined): void {
+  for (const key in attributes) attributes[key] = scrub(attributes[key]);
+}
+
+/**
+ * Takes secrets in URLs (privacy.ts) out of every span: the request's path
+ * and query, and any URL in an error's message or stack. Goes before the
+ * processors that export, which run in order. Exported for tests.
+ */
+export const scrubSpans: SpanProcessor = {
+  onStart() {},
+  onEnd(span) {
+    scrubInPlace(span.attributes);
+    for (const event of span.events) scrubInPlace(event.attributes);
+    if (span.status.message) span.status.message = scrub(span.status.message);
+  },
+  forceFlush: async () => {},
+  shutdown: async () => {},
+};
+
+/** The same for log records: Fastify logs each request's URL. */
+export const scrubLogs: LogRecordProcessor = {
+  onEmit(record) {
+    record.setAttributes(scrub(record.attributes));
+    record.setBody(scrub(record.body));
+  },
+  forceFlush: async () => {},
+  shutdown: async () => {},
+};
 
 type Signal = "traces" | "metrics" | "logs";
 
@@ -87,12 +118,16 @@ function startTelemetry(): NodeSDK | undefined {
   const sdk = new NodeSDK({
     // Service name, version and environment come from OTEL_SERVICE_NAME and
     // OTEL_RESOURCE_ATTRIBUTES (read by the SDK's default env detector).
-    spanProcessors: to.map(
-      (d): SpanProcessor =>
-        new BatchSpanProcessor({
-          exporter: new OTLPTraceExporter({ url: d.url?.("traces"), headers: d.headers }),
-        }),
-    ),
+    // The scrubbers run first, so every destination gets the scrubbed copy.
+    spanProcessors: [
+      scrubSpans,
+      ...to.map(
+        (d): SpanProcessor =>
+          new BatchSpanProcessor({
+            exporter: new OTLPTraceExporter({ url: d.url?.("traces"), headers: d.headers }),
+          }),
+      ),
+    ],
     metricReaders: to.map(
       (d): MetricReader =>
         new PeriodicExportingMetricReader({
@@ -102,12 +137,15 @@ function startTelemetry(): NodeSDK | undefined {
           exportIntervalMillis: 60_000,
         }),
     ),
-    logRecordProcessors: to.map(
-      (d): LogRecordProcessor =>
-        new BatchLogRecordProcessor({
-          exporter: new OTLPLogExporter({ url: d.url?.("logs"), headers: d.headers }),
-        }),
-    ),
+    logRecordProcessors: [
+      scrubLogs,
+      ...to.map(
+        (d): LogRecordProcessor =>
+          new BatchLogRecordProcessor({
+            exporter: new OTLPLogExporter({ url: d.url?.("logs"), headers: d.headers }),
+          }),
+      ),
+    ],
     instrumentations: [
       new HttpInstrumentation({
         // CORS preflights (one per cross-origin API call from the frontend)

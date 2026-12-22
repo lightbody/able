@@ -13,6 +13,12 @@ describe("scrub", () => {
     expect(scrubText("/reset?x=1&token=t0k#top")).toBe("/reset?x=1&token=:redacted#top");
   });
 
+  it("redacts other tokens, a query string on its own, and a fragment", () => {
+    expect(scrubText("/login?invitation_token=inv")).toBe("/login?invitation_token=:redacted");
+    expect(scrubText("code=abc&x=1")).toBe("code=:redacted&x=1");
+    expect(scrubText("/#access_token=abc&x=1")).toBe("/#access_token=:redacted&x=1");
+  });
+
   it("leaves other query values alone", () => {
     expect(scrubText("/tasks?day=2026-12-21&encode=1")).toBe("/tasks?day=2026-12-21&encode=1");
   });

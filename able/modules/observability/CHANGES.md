@@ -10,7 +10,9 @@ OTLP endpoint, as well as the Grafana Stack: set `OTEL_SECONDARY_ENDPOINT`
 (a base URL; each signal goes to `<base>/v1/<signal>`) and
 `OTEL_SECONDARY_HEADERS` (the same format as `OTEL_EXPORTER_OTLP_HEADERS`).
 The primary's own headers are blanked for it, so Grafana's credentials
-never reach the second destination. `analytics`'s `POSTHOG_OTEL=on`
+never reach the second destination. The scrubbers for secrets in URLs
+(the note below) run first, so the second destination only ever gets
+the scrubbed copy. `analytics`'s `POSTHOG_OTEL=on`
 option uses it for PostHog. `observability-stage` now writes
 `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` on every deploy, even
 without Grafana's token, so a second destination still sees whose
@@ -25,6 +27,29 @@ of the same day).
   `frontend/src/vite-env.d.ts`, `.github/workflows/frontend.yml`.
 - **Needs from you:** nothing. With neither variable set, nothing
   changes.
+
+## 2026-12-21: Secrets in URLs no longer reach Grafana
+
+Grafana Faro put the page's full URL on every item it sent to Grafana
+Cloud, so with `auth` that included WorkOS's sign-in `code` and `state`.
+The backend's traces and logs carried each request's path and query the
+same way. Both now run everything they send through `scrub()` (the core's
+note of the same day): the browser in Faro's `beforeSend`, the backend in
+a span processor and a log processor ahead of the exporters.
+
+- **Why:** a secret in a URL was readable by anyone with access to the
+  Grafana Stack (lightbody/able#144). Sign-in codes are single-use, but
+  an app's own invite or reset links last longer.
+- **Touches:** `frontend/src/telemetry.ts` and its test (new),
+  `backend/src/telemetry.ts`, `backend/src/privacy.ts` (new, a copy of
+  `frontend/src/privacy.ts`; a test checks they match),
+  `backend/test/observability.test.ts`, `AGENTS.md`.
+- **Needs from you:** if a page or API path carries a secret, such as
+  `/invite/<token>`, add its prefix to `SECRET_PATHS` in both copies of
+  `privacy.ts`: paths aren't scrubbed until you do. What was sent before
+  stays in Grafana until its retention ends, so consider replacing any
+  long-lived links it holds. The backend's own output (`fly logs`) isn't
+  scrubbed.
 
 ## 2026-12-20: Fingerprint tests on Vite 6 and Vitest 4, for security fixes
 

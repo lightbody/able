@@ -1,6 +1,6 @@
-// What must never leave the browser in what it reports: secrets that ride
-// in URLs. Every service that sends page URLs, request URLs or replay data
-// out of the browser runs what it sends through scrub() first.
+// What must never leave the app in what it reports about itself: secrets
+// that ride in URLs. Anything that sends page URLs, request URLs, logs or
+// replay data to another service runs what it sends through scrub() first.
 //
 // - Query values named in SECRET_PARAMS: an OAuth return carries
 //   ?code=…&state=… until the app removes them, and a link may carry a
@@ -10,7 +10,15 @@
 //   password reset. Better still, keep secrets out of paths.
 
 /** Query parameters whose values are secrets. */
-export const SECRET_PARAMS = ["code", "state", "token"];
+export const SECRET_PARAMS = [
+  "code",
+  "state",
+  "token",
+  "access_token",
+  "id_token",
+  "refresh_token",
+  "invitation_token",
+];
 
 /** Path prefixes whose next segment is a secret, e.g. "/invite/". */
 export const SECRET_PATHS: string[] = [];
@@ -23,10 +31,12 @@ function escapeRegExp(s: string): string {
 export function scrubText(text: string): string {
   let out = text;
   for (const prefix of SECRET_PATHS) {
-    out = out.replace(new RegExp(`${escapeRegExp(prefix)}[^/?#\\s"'<>]+`, "g"), `${prefix}:redacted`);
+    out = out.replace(new RegExp(`(${escapeRegExp(prefix)})[^/?#\\s"'<>]+`, "g"), "$1:redacted");
   }
+  // "^" is for a query string on its own, without its "?"; "#" for values
+  // carried in the fragment.
   const params = SECRET_PARAMS.map(escapeRegExp).join("|");
-  return out.replace(new RegExp(`([?&](?:${params})=)[^&#\\s"'<>]*`, "g"), "$1:redacted");
+  return out.replace(new RegExp(`((?:^|[?&#])(?:${params})=)[^&#\\s"'<>]*`, "g"), "$1:redacted");
 }
 
 /**

@@ -20,15 +20,9 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
-## 2026-12-21: Secrets scrubbed from URLs, and the deploy's name in every build
+## 2026-12-21: The deploy's name in every build
 
-**Why:** a new `analytics` Module (PostHog, its own note) sends URLs from
-the browser, and some carry secrets: WorkOS's sign-in `code` and
-`state`, or a token in a link. `frontend/src/privacy.ts` (core, so any
-Module can use it) has `scrub()`, which redacts those from any string,
-object or array: the `code`, `state` and `token` query parameters, and
-any path prefix the app adds to `SECRET_PATHS` (such as `/invite/` for
-`/invite/<token>`). The build now always sets `VITE_DEPLOY_ENVIRONMENT`
+**Why:** the build now always sets `VITE_DEPLOY_ENVIRONMENT`
 (`<APP_HANDLE>` or `<APP_HANDLE>-pr<n>`) alongside `VITE_APP_VERSION`,
 which were only set with `observability`, so anything the frontend
 reports can say which deploy it came from. Also, in `AGENTS.md`'s list
@@ -36,13 +30,29 @@ of Claude Code Token hosts, `api.workos.com` sat inside the
 `observability` block, so an app with `auth` but not `observability`
 lost it: it's now marked `auth` alone.
 
-**Touches:** `frontend/src/privacy.ts` and its test (new),
-`frontend/src/vite-env.d.ts`, `.github/workflows/frontend.yml`,
+**Touches:** `frontend/src/vite-env.d.ts`, `.github/workflows/frontend.yml`,
 `AGENTS.md`, the `spec-writing` skill's Spec template (an "Analytics"
 section, with `analytics`).
 
-**Needs from you:** nothing. If a route of yours carries a secret in its
-path, add its prefix to `SECRET_PATHS`.
+**Needs from you:** nothing.
+
+## 2026-12-21: A scrubber for secrets in URLs, and frontend tests in CI
+
+**Why:** URLs can carry secrets (a sign-in's `code` and `state`, a token
+in a link), and whatever reports on the app to another service sends its
+URLs too. `frontend/src/privacy.ts` has `scrub()`, which redacts them
+from any string, object or array: the query parameters in
+`SECRET_PARAMS`, and the path segment after each prefix in
+`SECRET_PATHS`, which starts empty. `observability` uses it (its own note
+of the same day). CI also runs the frontend's unit tests now, which
+nothing did before.
+
+**Touches:** `frontend/src/privacy.ts` and its test (new),
+`.github/workflows/frontend.yml`, `README.md`, `AGENTS.md`.
+
+**Needs from you:** if a route of yours carries a secret in its path, such
+as `/invite/<token>`, add its prefix (`"/invite/"`) to `SECRET_PATHS`. If
+your frontend already has tests, check they pass: CI now requires it.
 
 ## 2026-12-20: Security fixes checked against every advisory, not just the alerts
 
