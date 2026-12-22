@@ -251,7 +251,9 @@ that decrypts the capability and asserts the SQL and params, like the
   without the owner's say.
 <!-- able:begin backend -->
   If "Tear down preview" fails, something was left running: fix the cause,
-  then re-run the job.
+  then re-run the job. `preview-sweep.yml` also deletes, once a day, what
+  a teardown missed. A new kind of per-Preview resource needs a step in
+  both.
 <!-- able:end -->
 - The only GitHub secrets are a few API tokens, this app's narrowly scoped
   CI Tokens: `CLOUDFLARE_API_TOKEN`,
