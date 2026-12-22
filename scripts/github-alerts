@@ -222,22 +222,29 @@ const rangesOf = (a, pkg) =>
         .filter((v) => v.package?.name === pkg && v.vulnerable_version_range)
         .map((v) => ({ ghsa: a.ghsa_id, severity: a.severity, vulnerable: v.vulnerable_version_range }));
 
-function globalAdvisories(affects) {
-  const all = [];
-  for (let page = 1; ; page++) {
-    const got = call("security_advisories", "list_global_security_advisories", {
-      ecosystem: "npm", affects, perPage: 100, page,
-    });
-    all.push(...got);
-    if (got.length < 100) break;
+// The tool returns at most 30 advisories, has no way to ask for the next page,
+// and doesn't say when it has left some out. So an answer of 30 may be cut
+// short: ask again in smaller parts, by package and then by severity, and stop
+// if a part still can't be read whole, rather than miss an advisory.
+const ADVISORY_LIMIT = 30;
+
+function globalAdvisories(affects, severity) {
+  const got = call("security_advisories", "list_global_security_advisories", {
+    ecosystem: "npm", affects: affects.join(","), ...(severity ? { severity } : {}),
+  });
+  if (got.length < ADVISORY_LIMIT) return got;
+  if (affects.length > 1) {
+    const half = affects.length >> 1;
+    return [affects.slice(0, half), affects.slice(half)].flatMap((part) => globalAdvisories(part, severity));
   }
-  return all;
+  if (severity) die(`${affects[0]} has ${ADVISORY_LIMIT} or more ${severity} advisories, too many to read them all`);
+  return ["critical", "high", "medium", "low", "unknown"].flatMap((s) => globalAdvisories(affects, s));
 }
 
 // Every published advisory's vulnerable range for an npm package.
 const knownCache = new Map();
 function knownAdvisories(pkg) {
-  if (!knownCache.has(pkg)) knownCache.set(pkg, globalAdvisories(pkg).flatMap((a) => rangesOf(a, pkg)));
+  if (!knownCache.has(pkg)) knownCache.set(pkg, globalAdvisories([pkg]).flatMap((a) => rangesOf(a, pkg)));
   return knownCache.get(pkg);
 }
 
@@ -247,7 +254,7 @@ function coveredVersions(pairs) {
   const out = [];
   for (let i = 0; i < pairs.length; i += 100) {
     const chunk = pairs.slice(i, i + 100);
-    for (const a of globalAdvisories(chunk.map((p) => `${p.package}@${p.version}`).join(","))) {
+    for (const a of globalAdvisories(chunk.map((p) => `${p.package}@${p.version}`))) {
       for (const p of chunk) {
         for (const r of rangesOf(a, p.package)) {
           if (inRange(p.version, r.vulnerable)) out.push({ package: p.package, version: p.version, ...r });
