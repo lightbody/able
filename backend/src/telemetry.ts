@@ -24,12 +24,44 @@ import { PgInstrumentation } from "@opentelemetry/instrumentation-pg"; // able:o
 import { PinoInstrumentation } from "@opentelemetry/instrumentation-pino";
 import { RuntimeNodeInstrumentation } from "@opentelemetry/instrumentation-runtime-node";
 import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici";
-import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs";
+import { BatchLogRecordProcessor, type LogRecordProcessor } from "@opentelemetry/sdk-logs";
 import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { NodeSDK } from "@opentelemetry/sdk-node";
+import { BatchSpanProcessor, type SpanProcessor } from "@opentelemetry/sdk-trace";
+import { scrub } from "./privacy.js";
 
 /** Paths that are polled by infrastructure, not used by people: no spans. */
 const UNTRACED_PATHS = new Set(["/health"]);
+
+function scrubInPlace(attributes: Record<string, unknown> | undefined): void {
+  for (const key in attributes) attributes[key] = scrub(attributes[key]);
+}
+
+/**
+ * Takes secrets in URLs (privacy.ts) out of every span: the request's path
+ * and query, and any URL in an error's message or stack. Goes before the
+ * processors that export, which run in order. Exported for tests.
+ */
+export const scrubSpans: SpanProcessor = {
+  onStart() {},
+  onEnd(span) {
+    scrubInPlace(span.attributes);
+    for (const event of span.events) scrubInPlace(event.attributes);
+    if (span.status.message) span.status.message = scrub(span.status.message);
+  },
+  forceFlush: async () => {},
+  shutdown: async () => {},
+};
+
+/** The same for log records: Fastify logs each request's URL. */
+export const scrubLogs: LogRecordProcessor = {
+  onEmit(record) {
+    record.setAttributes(scrub(record.attributes));
+    record.setBody(scrub(record.body));
+  },
+  forceFlush: async () => {},
+  shutdown: async () => {},
+};
 
 function startTelemetry(): NodeSDK | undefined {
   if (!process.env.OTEL_EXPORTER_OTLP_ENDPOINT || process.env.OTEL_SDK_DISABLED === "true") {
@@ -43,7 +75,7 @@ function startTelemetry(): NodeSDK | undefined {
   const sdk = new NodeSDK({
     // Service name, version and environment come from OTEL_SERVICE_NAME and
     // OTEL_RESOURCE_ATTRIBUTES (read by the SDK's default env detector).
-    traceExporter: new OTLPTraceExporter(),
+    spanProcessors: [scrubSpans, new BatchSpanProcessor({ exporter: new OTLPTraceExporter() })],
     metricReaders: [
       new PeriodicExportingMetricReader({
         exporter: new OTLPMetricExporter(),
@@ -52,7 +84,7 @@ function startTelemetry(): NodeSDK | undefined {
         exportIntervalMillis: 60_000,
       }),
     ],
-    logRecordProcessors: [new BatchLogRecordProcessor({ exporter: new OTLPLogExporter() })],
+    logRecordProcessors: [scrubLogs, new BatchLogRecordProcessor({ exporter: new OTLPLogExporter() })],
     instrumentations: [
       new HttpInstrumentation({
         // CORS preflights (one per cross-origin API call from the frontend)

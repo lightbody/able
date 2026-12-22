@@ -15,8 +15,12 @@
 // (functions/telemetry/collect.ts) instead: it maps their minified stacks
 // back to the source and adds each one's fingerprint before forwarding them
 // to the same collector. Everything else goes to the collector directly.
+//
+// Every item carries the page's URL, so secrets in URLs are scrubbed from
+// all of them (privacy.ts) before either transport sees them.
 
 import { BASE } from "./api"; // able:only backend
+import { scrub } from "./privacy";
 
 // able:begin auth
 type Faro = typeof import("@grafana/faro-web-sdk").faro;
@@ -60,6 +64,7 @@ export async function initTelemetry(): Promise<void> {
       onlyItems(new sdk.FetchTransport({ url }), (item) => !isException(item)),
       onlyItems(new sdk.FetchTransport({ url: new URL("/telemetry/collect", location.origin).href }), isException),
     ],
+    beforeSend: (item) => scrub(item),
     app: {
       name: `${namespace}-frontend`,
       namespace,
