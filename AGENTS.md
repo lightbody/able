@@ -243,6 +243,18 @@ that decrypts the capability and asserts the SQL and params, like the
   `.github/deploy.env`. Change it there, not in workflow files. Deploy jobs
   skip themselves while any value in it is empty, except one marked
   `(optional)` (`.github/workflows/deploy-config.yml`).
+- `.github/workflows/preview-teardown.yml` deletes a PR's Preview when it
+  closes. It runs on `pull_request_target`, because GitHub starts no
+  `pull_request` workflow for a PR with merge conflicts, and that trigger
+  gets the repo's secrets whoever opened the PR. So it must never check
+  out or run the PR's code, and no other workflow uses that trigger
+  without the owner's say.
+<!-- able:begin backend -->
+  If "Tear down preview" fails, something was left running: fix the cause,
+  then re-run the job. `preview-sweep.yml` also deletes, once a day, what
+  a teardown missed. A new kind of per-Preview resource needs a step in
+  both.
+<!-- able:end -->
 - The only GitHub secrets are a few API tokens, this app's narrowly scoped
   CI Tokens: `CLOUDFLARE_API_TOKEN`,
   `FLY_API_TOKEN`, <!-- able:only backend -->

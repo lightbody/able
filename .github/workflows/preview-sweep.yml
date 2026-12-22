@@ -1,0 +1,51 @@
+name: Preview Sweep
+
+# Once a day, deletes what preview-teardown.yml missed of closed pull
+# requests' Previews: its run never started, or a service was down. Finding
+# one is a warning in the run, and failing to delete one fails it. To run it
+# now: Actions, "Preview Sweep", "Run workflow".
+on:
+  schedule:
+    - cron: "23 10 * * *" # UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: preview-sweep
+  cancel-in-progress: false
+
+jobs:
+  config:
+    uses: ./.github/workflows/deploy-config.yml
+
+  sweep:
+    name: Delete leftover Previews
+    needs: config
+    if: needs.config.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Load deploy config
+        run: grep -Ev '^\s*(#|$)' .github/deploy.env >> "$GITHUB_ENV"
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Delete what closed PRs left behind
+        uses: actions/github-script@v7
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }} # able:only postgres
+        with:
+          script: |
+            const { sweepPreviews } = require('./.github/scripts/sweep-previews.js');
+            await sweepPreviews({
+              github, context, core, exec,
+              flyBackendApp: process.env.FLY_BACKEND_APP,
+              neonApiKey: process.env.NEON_API_KEY, // able:only postgres
+              neonProjectId: process.env.NEON_PROJECT_ID, // able:only postgres
+            });
