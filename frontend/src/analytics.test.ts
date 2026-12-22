@@ -12,6 +12,9 @@ vi.mock("posthog-js", () => ({ default: ph }));
 import { _resetForTests, initAnalytics, setAnalyticsUser, track } from "./analytics";
 import { SECRET_PATHS } from "./privacy";
 
+// The app's own secret paths, put back after each test.
+const registered = [...SECRET_PATHS];
+
 // The app's own events change; these tests use one of their own.
 const trackAny = track as unknown as (event: string, properties: Record<string, unknown>) => void;
 
@@ -27,7 +30,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllEnvs();
-  SECRET_PATHS.length = 0;
+  SECRET_PATHS.splice(0, SECRET_PATHS.length, ...registered);
 });
 
 describe("analytics", () => {
@@ -64,7 +67,11 @@ describe("analytics", () => {
   it("tags every event with the deploy's environment and version", async () => {
     enable({ VITE_DEPLOY_ENVIRONMENT: "myapp-pr7", VITE_APP_VERSION: "abc123" });
     await initAnalytics();
-    expect(ph.register).toHaveBeenCalledWith({ deployment_environment: "myapp-pr7", app_version: "abc123" });
+    expect(ph.register).toHaveBeenCalledWith({
+      deployment_environment: "myapp-pr7",
+      app_version: "abc123",
+      $geoip_disable: true,
+    });
   });
 
   it("keeps session replay off unless the app turned it on, and masks it all", async () => {

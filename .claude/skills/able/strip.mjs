@@ -76,6 +76,9 @@ export function loadModules(able) {
           [...m[2].matchAll(/`([^`]+)`/g)].map((p) => p[1]),
         ]),
       ),
+      // "## Edits markers can't express": the JSON files whose other edits
+      // (workspaces, allowScripts, tsconfig) setup makes in code.
+      otherEdits: [...sectionOf(text, "Edits markers can't express").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]),
     };
   }
   return modules;
@@ -230,6 +233,28 @@ export function rename(text, placeholder, app) {
 }
 
 /**
+ * A package.json without the npm dependencies of the Modules in `left`, as
+ * configure.mjs removes them. Unchanged text if none of them is there.
+ */
+function dropPackages(text, file, left) {
+  const workspace = path.posix.dirname(file);
+  const packages = left.flatMap(([, mod]) => mod.npm[workspace] ?? []);
+  if (packages.length === 0) return text;
+  const matches = (dep) => packages.some((p) => (p.endsWith("*") ? dep.startsWith(p.slice(0, -1)) : dep === p));
+  const pkg = JSON.parse(text);
+  let changed = false;
+  for (const group of ["dependencies", "devDependencies"]) {
+    for (const dep of Object.keys(pkg[group] ?? {})) {
+      if (matches(dep)) {
+        delete pkg[group][dep];
+        changed = true;
+      }
+    }
+  }
+  return changed ? `${JSON.stringify(pkg, null, 2)}\n` : text;
+}
+
+/**
  * One file as an app gets it: { text, warnings }. `able` is the root of a
  * clone of Able. Throws a StripError, whose code is the exit code, when it
  * can't.
@@ -256,6 +281,16 @@ export function render(file, { able, modules = loadModules(able), keep, at, name
   if (problems.length > 0) throw new StripError(`${file}: ${problems.join("; ")}`, 1);
   let out = strip(text, keep);
   const warnings = leftoverMarkers(out).map((n) => `${file}: line ${n} of the output still looks like a marker`);
+  // JSON has no comments, so no markers: apply what MODULE.md says instead.
+  if (file.endsWith(".json")) {
+    const left = Object.entries(modules).filter(([name]) => !keep.has(name));
+    if (path.posix.basename(file) === "package.json") out = dropPackages(out, file, left);
+    for (const [name, mod] of left) {
+      if (mod.otherEdits.includes(file)) {
+        warnings.push(`${file}: without ${name}, setup also makes edits this can't: see able/modules/${name}/MODULE.md, "Edits markers can't express"`);
+      }
+    }
+  }
   if (name !== undefined) {
     out = rename(out, placeholdersOf(able), { name, handle });
   }

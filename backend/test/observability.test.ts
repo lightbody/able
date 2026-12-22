@@ -147,8 +147,10 @@ describe("telemetry destinations", () => {
 });
 
 describe("secrets in URLs", () => {
+  // The app's own prefixes, put back afterwards.
+  const registered = [...SECRET_PATHS];
   beforeAll(() => void SECRET_PATHS.push("/invites/"));
-  afterAll(() => void (SECRET_PATHS.length = 0));
+  afterAll(() => void SECRET_PATHS.splice(0, SECRET_PATHS.length, ...registered));
 
   it("are scrubbed from spans before they're exported", async () => {
     const out = new InMemorySpanExporter();

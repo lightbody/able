@@ -88,6 +88,9 @@ before sending events from anywhere else.
   such as `/invite/<token>`, adds its prefix to `SECRET_PATHS` there, in
   the same change that adds the route.
 - Never pass anything but the opaque user id to `setAnalyticsUser`.
+- No location: the app turns off PostHog's lookup from the IP address
+  (`$geoip_disable`), and the project discards IP addresses. Never turn
+  either back on without the owner asking.
 - Session replay stays off unless the owner turned it on. Never turn it
   on, and never loosen its masking, without the owner asking.
 
@@ -119,6 +122,11 @@ isn't connected or a call fails, say so rather than guessing at usage.
   (every reload is a new anonymous id until the person is identified).
 - **A Preview's events** are only the testers' own: never draw usage
   conclusions from them.
+- **Only the app's own events count:** pageviews, `$pageleave` and the
+  names in `AnalyticsEvents`. A project can hold others (PostHog's
+  onboarding test events, or what an earlier setup captured): leave them
+  out of answers, and if they're still arriving, tell the user rather
+  than counting them.
 - **Before building a feature,** check how the area it changes is used
   today, and quote the numbers (and their range) in the Spec's "What and
   why" when they matter.

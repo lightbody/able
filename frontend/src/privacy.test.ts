@@ -1,11 +1,19 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { SECRET_PATHS, scrub, scrubText } from "./privacy";
 
+// The app's own prefixes, put back after each test that adds one.
+const registered = [...SECRET_PATHS];
 afterEach(() => {
-  SECRET_PATHS.length = 0;
+  SECRET_PATHS.splice(0, SECRET_PATHS.length, ...registered);
 });
 
 describe("scrub", () => {
+  it("redacts the secret after each prefix the app registered", () => {
+    for (const prefix of registered) {
+      expect(scrubText(`https://app.example${prefix}s3cret?x=1`)).toBe(`https://app.example${prefix}:redacted?x=1`);
+    }
+  });
+
   it("redacts an OAuth return's code and state, and a token", () => {
     expect(scrubText("https://app.example/?code=abc&state=def")).toBe(
       "https://app.example/?code=:redacted&state=:redacted",
@@ -24,11 +32,12 @@ describe("scrub", () => {
   });
 
   it("redacts the segment after a registered secret path", () => {
-    SECRET_PATHS.push("/invite/");
-    expect(scrubText("https://app.example/invite/s3cret?code=x")).toBe(
-      "https://app.example/invite/:redacted?code=:redacted",
+    // Prefixes no app is likely to register, so the app's own don't interfere.
+    SECRET_PATHS.push("/test-link/");
+    expect(scrubText("https://app.example/test-link/s3cret?code=x")).toBe(
+      "https://app.example/test-link/:redacted?code=:redacted",
     );
-    expect(scrubText("/invites/s3cret")).toBe("/invites/s3cret");
+    expect(scrubText("/test-links/s3cret")).toBe("/test-links/s3cret");
   });
 
   it("walks nested objects and arrays, and keeps other objects as they are", () => {

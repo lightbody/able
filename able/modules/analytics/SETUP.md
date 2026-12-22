@@ -55,11 +55,23 @@ app's own. Ask whether the user already has a PostHog organization:
   collaborators differ from the user's other apps.
 
 Skip PostHog's onboarding wizard (it suggests autocapture and session
-replay, which the app sets itself). Then ask for the **project key**,
-PostHog → **Settings → Project → General → Project API key**
-(`phc_…`). It's public by design (it ships in the frontend bundle and
-can only send events), so chat is fine. It's `POSTHOG_PROJECT_KEY`.
-Also note the project's numeric **ID** from the same page, for step 4.
+replay, which the app sets itself). Then, in PostHog → **Settings →
+Project → General**:
+
+1. **Project name:** sign-up calls the first project "Default project".
+   Rename it to the App Name, so it's clear which app it belongs to.
+2. **Discard client IP data:** turn it on. The app already asks PostHog
+   not to look up a location from the IP address (`$geoip_disable`);
+   this makes PostHog drop the address itself, so events and people carry
+   nothing but the opaque user id.
+3. **Project API key** (`phc_…`): ask the user for it. It's public by
+   design (it ships in the frontend bundle and can only send events), so
+   chat is fine. It's `POSTHOG_PROJECT_KEY`. If this session already has
+   a working MCP key (step 4, or an app adding the Module later), read
+   it instead, from the MCP server's project tool (its `api_token`), and
+   have the user confirm it.
+4. **Project ID** (a number): note it. Step 4 uses it to check the
+   Claude Code Token reaches this project and no other.
 
 With `POSTHOG_OTEL=on`: in the same project settings, turn on
 **Metrics** if PostHog lists it as an opt-in beta, so the backend's
@@ -70,15 +82,23 @@ metrics are kept. Logs and traces need nothing.
 **PostHog key** (read-only, this project only)
 
 A personal API key that PostHog's MCP server accepts. Its Baseline is
-read-only, on this app's project only. Tell the user that in one line,
-then give these steps:
+read-only, on this app's project only.
+
+**First, check for one already saved** on the Agent Environment (a user
+with other apps may have one): call the server's endpoint as below. If
+it answers, check what the key reaches before using it (see "Checking
+the key" below), and skip making a new one if it passes.
+
+Otherwise tell the user what it's for in one line, then give these
+steps:
 
 1. Open PostHog → **Settings → User → Personal API keys** (or
    `https://us.posthog.com/settings/user-api-keys?preset=mcp_server`,
    `eu.posthog.com` for the EU cloud) and tap **Create personal API
    key**.
-2. **Label:** `<App Handle>-claude-code`. Choose the **MCP Server**
-   preset.
+2. **Label:** `<App Handle>-claude-code` is the suggestion, matching
+   the other Claude Code Tokens; any label the user will recognize is
+   fine. Choose the **MCP Server** preset.
 3. **Organization & project access:** this app's project only, not
    "All".
 4. Set every scope it allows to **Read**, none to **Write**.
@@ -93,12 +113,26 @@ address: use that host here and in `.mcp.json`.)
 `.mcp.json` connects the `posthog` MCP server with
 `x-posthog-read-only: true`, which hides every tool that creates,
 changes or deletes (tried on a live project: 493 tools down to 482); the
-key's own Read scopes are what actually keep it read-only. The server
-loads when a session starts, so this setup session may not have it: check
-with one call to the server's endpoint instead
-(`POST https://mcp.posthog.com/mcp`, a JSON-RPC `initialize`, with
-`Authorization: Bearer proxy-injected`): anything but a 401 means the
-key works.
+key's own Read scopes are what actually keep it read-only. It sends
+`POSTHOG_PERSONAL_API_KEY` when that's set, for Development on the
+user's own machine; in cloud sessions it falls back to the placeholder
+`proxy-injected`, which the network proxy replaces with the saved key.
+
+**Checking the key.** The server loads when a session starts, so this
+setup session may not have it: call the server's endpoint instead
+(`POST https://mcp.posthog.com/mcp`, JSON-RPC, with
+`Authorization: Bearer proxy-injected`). An `initialize` that isn't a
+401 only proves the key is valid, not what it reaches, so also:
+
+- **One project:** list the projects it can see (the server's project
+  tools). Only the project ID from step 2 should be there.
+- **Read-only:** without the read-only header, its write tools are
+  listed but must be refused. Call one aimed at something that doesn't
+  exist (an insight id that isn't there) and expect a permission error,
+  not "not found". Don't test with a real write.
+
+If either fails, have the user narrow the key (its project access, or a
+scope still on **Write**) and check again.
 
 Until this key is saved, every session on the Agent Environment shows
 the `posthog` MCP server failing to connect with a 401 (`.mcp.json`
@@ -127,8 +161,12 @@ reach PostHog's **Logs**.
 
 ## Step 10: Check a Preview
 
-Not needed: Previews use the same project, tagged
-`<App Handle>-pr<n>`.
+Previews use the same project, with events tagged
+`deployment_environment` = `<App Handle>-pr<n>`. Browser tests send
+nothing (PostHog drops headless browsers), so the check needs a person:
+ask the user to open the Preview's link in their own browser and click
+around for a moment, then check a `$pageview` tagged with the Preview
+arrived, and that its URL carries no secret.
 
 ## Done
 
@@ -146,11 +184,21 @@ Tell the user:
 
 Skip this during setup. When the `able` skill adds this Module to an app
 that's already in Production, do Step 1, Step 2, Step 4, Step 8 and
-Step 9.
+Step 10 on the pull request's Preview, then Step 9 once it's merged.
 
+- **Secrets in the app's own paths:** before anything is sent, look
+  through the app's routes (the frontend's router, and the backend's
+  routes if it has one) for a secret in a path, such as an invite or
+  reset link (`/invites/<token>`). Add each prefix to `SECRET_PATHS` in
+  `frontend/src/privacy.ts` (and its backend copy, if the app has one),
+  in the same pull request, and check on the Preview that it arrives
+  redacted.
 - **Step 8:** the `deploy.env` values go in the same pull request as the
-  Module's files. Its Preview sends events tagged `<App Handle>-pr<n>`:
-  check one arrives before it merges.
+  Module's files.
+- **The greetings example is optional.** `greeting_posted` and the
+  "Analytics" section in `docs/specs/greetings.md` come with `postgres`'s
+  example feature. If the app has removed or replaced it, leave both
+  out: `AnalyticsEvents` may start empty.
 - **Existing features have no events.** Offer to plan events for the
   app's main features, one Spec at a time, in their own pull requests:
   don't add events nobody planned.

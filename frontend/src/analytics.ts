@@ -19,6 +19,8 @@
 //   joins to the person again. (PostHog's cookieless_mode would turn off
 //   identify() and session replay.)
 // - A known user is identified by their opaque user id only.
+// - No location from the IP address ($geoip_disable), and the project
+//   discards IP addresses (its "Discard client IP data" setting, SETUP.md).
 // - Secrets in URLs are scrubbed from everything sent (privacy.ts).
 // - Session replay is off unless the app turned it on (deploy.env's
 //   POSTHOG_SESSION_REPLAY=on), and then masks every input and every text.
@@ -31,7 +33,11 @@ import { scrub } from "./privacy";
  * Every event the app sends, and the properties each may carry. Names are
  * object_action, past tense, snake_case. Properties are shapes from small
  * fixed sets (counts, booleans, enums): never content, names, emails or
- * ids. Each event is planned in its feature's Spec ("Analytics").
+ * ids. Each event is planned in its feature's Spec ("Analytics"). It may
+ * start empty. An entry looks like:
+ *
+ *   /** docs/specs/notes.md, "Analytics": do people use quick add? *\/
+ *   note_created: { source: "quick_add" | "menu" };
  */
 export interface AnalyticsEvents {
   // able:begin postgres
@@ -86,6 +92,9 @@ export async function initAnalytics(): Promise<void> {
   ph.register({
     deployment_environment: import.meta.env.VITE_DEPLOY_ENVIRONMENT || "development",
     app_version: import.meta.env.VITE_APP_VERSION || "dev",
+    // No location looked up from the visitor's IP address: no city,
+    // postcode or coordinates on events or people.
+    $geoip_disable: true,
   });
 
   posthog = ph;

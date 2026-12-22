@@ -20,6 +20,25 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-22: The `able` skill's stripper handles package.json, and privacy tests keep the app's paths
+
+**Why:** two things an app adding a Module tripped over. JSON files have
+no markers, so `.claude/skills/able/strip.mjs` used to pass a
+`package.json` through whole, with every Module's npm packages in it.
+It now drops the packages of Modules the app doesn't have, as setup
+does, and warns when setup also edits that file in code (workspaces,
+`allowScripts`), naming the Module whose `MODULE.md` says how. And
+`frontend/src/privacy.test.ts` emptied `SECRET_PATHS` after each test,
+which hid an app's own registered paths from later tests: tests now put
+the app's list back, use prefixes no app is likely to register, and
+check each of the app's own prefixes is redacted.
+
+**Touches:** `.claude/skills/able/strip.mjs`,
+`frontend/src/privacy.test.ts`, and the observability test's
+"secrets in URLs" block (`backend/test/observability.test.ts`).
+
+**Needs from you:** nothing.
+
 ## 2026-12-21: The deploy's name in every build
 
 **Why:** the build now always sets `VITE_DEPLOY_ENVIRONMENT`

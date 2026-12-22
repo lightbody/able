@@ -15,7 +15,9 @@ the `review` skill checks for missing events.
 
 Nothing is stored on the device, so there's no cookie banner: a reload
 starts a new anonymous id, which signing in joins to the person again.
-Users are identified by their WorkOS id alone, and secrets in URLs
+Users are identified by their WorkOS id alone, PostHog doesn't look up
+a location from their IP address (and setup turns on the project's
+"Discard client IP data"), and secrets in URLs
 (sign-in codes, tokens, any path the app registers in `privacy.ts`) are
 scrubbed from everything sent. Previews' events carry their own
 `deployment_environment`, so they stay out of Production's numbers.
@@ -43,4 +45,7 @@ traces, metrics and logs to PostHog, with `backend` and
   plan, or a new project in one with a card on file), its project key
   and region in `deploy.env`, and a read-only personal API key for
   Claude's MCP access: `able/modules/analytics/SETUP.md`, "Adding it to a
-  live app". Say whether you want either option on.
+  live app". Say whether you want either option on. If the app has
+  routes with a secret in their path (an invite link), they're added to
+  `SECRET_PATHS` in the same pull request. The greetings example event
+  comes only if the app still has that example.
