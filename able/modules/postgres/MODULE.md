@@ -25,6 +25,7 @@ It requires `auth` so stored data is never reachable without sign-in.
 - `docker-compose.yml`
 - `.github/actions/postgres-stage/`
 - `.github/actions/postgres-preview-up/`
+- `.github/scripts/delete-neon-branch.js`
 - `docs/specs/greetings.md`
 - `e2e/tests/greetings.spec.ts`
 
@@ -40,4 +41,4 @@ It requires `auth` so stored data is never reachable without sign-in.
 - CI Token: `NEON_API_KEY`. Claude Code Token host: `console.neon.tech`.
 - `postgres-stage` pulls the branch's credentials from Neon on every deploy
   and stages them as Fly secrets. `postgres-preview-up` creates a Preview's
-  branch.
+  branch, and `delete-neon-branch.js` deletes it when the PR closes.

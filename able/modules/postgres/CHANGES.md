@@ -14,6 +14,23 @@ planning it: the example of how a feature plans and sends its events
 - **Touches:** `frontend/src/Greetings.tsx`, `docs/specs/greetings.md`.
 - **Needs from you:** nothing. Without `analytics` there's no change.
 
+## 2026-12-21: Preview branches are deleted through Neon's API
+
+Neon's delete action installs its CLI globally, which a self-hosted runner
+may refuse, and the error was ignored. One app made from Able kept every
+closed PR's branch that way, until Neon refused to create the next
+Preview's. `delete-neon-branch.js` calls Neon's API instead, with nothing
+to install, and accepts only names like `preview/pr-12`. A branch that
+can't be deleted fails "Tear down preview".
+
+- **Why:** a project holds a limited number of branches, and at the limit
+  no new Preview deploys.
+- **Touches:** `.github/scripts/delete-neon-branch.js` (new),
+  `.github/workflows/preview-teardown.yml` (new, core).
+- **Needs from you:** a look for branches left behind already. Your agent
+  can list the Neon branches named `preview/pr-<n>` whose PR is closed,
+  and delete them once you say so.
+
 ## 2026-12-20: Node 24 in the Neon steps
 
 `postgres-stage` and `postgres-preview-up` ran Neon's CLI on Node 22.

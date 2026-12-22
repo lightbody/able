@@ -15,6 +15,37 @@ PostHog too (`analytics`'s note of the same day).
 - **Needs from you:** nothing, unless you add `analytics` and turn the
   option on.
 
+## 2026-12-21: A daily sweep for leftover Previews
+
+`preview-sweep.yml` runs once a day, or by hand from GitHub's Actions tab,
+and deletes Fly.io apps named `<FLY_BACKEND_APP>-pr-<n>` whose PR closed
+over an hour ago (and Neon branches named `preview/pr-<n>`, in an app with
+`postgres`). It touches nothing GitHub can't confirm is closed. Each
+deletion is a warning on the run, and a failure fails it.
+
+- **Why:** teardown gets one try, when the PR closes. If its run never
+  starts (a GitHub billing hold did this to one app), or Fly is down,
+  nothing tried again.
+- **Touches:** `.github/workflows/preview-sweep.yml` and
+  `.github/scripts/sweep-previews.js` (both new), `AGENTS.md`.
+- **Needs from you:** run it once by hand after merging. It also deletes
+  what earlier teardowns left behind, so if you want to see the list
+  first, ask your agent for it before you merge.
+
+## 2026-12-21: A Preview's Fly app that can't be destroyed fails the job
+
+Teardown ignored every Fly.io error, so an expired token would have left
+each closed PR's app running with nothing showing it. Now "Tear down
+preview" fails, unless Fly's list of apps shows there's no such app. PRs
+with merge conflicts get torn down too (see the core note of the same day).
+
+- **Why:** leftover apps cost money, and one app made from Able had two.
+- **Touches:** `.github/workflows/preview-teardown.yml` (new, core),
+  `.github/workflows/preview.yml`, which this Module now owns.
+- **Needs from you:** a look for apps left behind already. Your agent can
+  list the Fly apps named `<FLY_BACKEND_APP>-pr-<n>` whose PR is closed,
+  and delete them once you say so.
+
 ## 2026-12-20: Fastify 5.12.6
 
 Fastify moves from 5.12.5 to 5.12.6 for GHSA-389g-gv7q-r4x8 (low), an
