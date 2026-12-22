@@ -3,6 +3,20 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-21: A Preview's Fly app that can't be destroyed fails the job
+
+Teardown ignored every Fly.io error, so an expired token would have left
+each closed PR's app running with nothing showing it. Now "Tear down
+preview" fails, unless Fly's list of apps shows there's no such app. PRs
+with merge conflicts get torn down too (see the core note of the same day).
+
+- **Why:** leftover apps cost money, and one app made from Able had two.
+- **Touches:** `.github/workflows/preview-teardown.yml` (new, core),
+  `.github/workflows/preview.yml`, which this Module now owns.
+- **Needs from you:** a look for apps left behind already. Your agent can
+  list the Fly apps named `<FLY_BACKEND_APP>-pr-<n>` whose PR is closed,
+  and delete them once you say so.
+
 ## 2026-12-20: Fastify 5.12.6
 
 Fastify moves from 5.12.5 to 5.12.6 for GHSA-389g-gv7q-r4x8 (low), an

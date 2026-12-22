@@ -20,6 +20,24 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-21: Closing any PR deletes its Preview, conflicts or not
+
+**Why:** GitHub starts no `pull_request` workflow for a PR with merge
+conflicts, so closing one left its Preview behind. Teardown moves out of
+`preview.yml` to its own workflow, on `pull_request_target`, which has no
+such gap. That trigger gets the repo's secrets, so the workflow runs only
+the default branch's code, never the PR's, and skips forks. `AGENTS.md`
+and the `review` skill now say so. Modules add their own steps to it:
+see the `backend` and `postgres` notes of the same day.
+
+**Touches:** `.github/workflows/preview-teardown.yml` (new),
+`.github/workflows/preview.yml` (its `cleanup` job is gone, and the rest
+now belongs to `backend`: an app without a backend deletes the file),
+`AGENTS.md`, `.claude/skills/review/SKILL.md`. If your app added steps to
+the `cleanup` job, or changed its `runs-on`, carry them over.
+
+**Needs from you:** nothing.
+
 ## 2026-12-21: A scrubber for secrets in URLs, and frontend tests in CI
 
 **Why:** URLs can carry secrets (a sign-in's `code` and `state`, a token

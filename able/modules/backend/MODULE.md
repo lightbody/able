@@ -18,6 +18,7 @@ both the backend and the frontend.
 - `fly.backend.toml`
 - `.dockerignore`
 - `.github/workflows/backend.yml`
+- `.github/workflows/preview.yml`
 - `.github/actions/deploy-backend/`
 - `.github/actions/observability-stage/` (also listed by `observability`: it needs both)
 - `frontend/src/api.ts`
