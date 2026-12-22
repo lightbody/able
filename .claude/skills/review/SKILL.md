@@ -126,10 +126,9 @@ say so to the user: it may belong in Able's rules too.
 - No new GitHub secret beyond the CI Tokens `AGENTS.md` lists
   ("Deploys"). A new one needs the owner's say,
   and an entry in `SECRETS.md`.
-- A `pull_request_target` workflow gets the repo's secrets whoever opened
-  the PR. It never checks out or runs the PR's code, never pastes
-  PR text (a title, a branch name) into a script, and skips forks.
-  A new one needs the owner's say.
+- No workflow uses `pull_request_target` without the owner's say:
+  it gives the repo's secrets to a run anyone's PR can start,
+  and GitHub blocks it on public repos by default.
 - A workflow never prints a secret, a connection string
   or a value fetched from a service.
 - A Claude Code Token used beyond its Baseline (`SECRETS.md`)
