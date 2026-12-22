@@ -18,7 +18,11 @@ That's Grafana's job: the `observability` skill.
 - The **named events** in `AnalyticsEvents`
   (`frontend/src/analytics.ts`), each sent with `track()`.
 - Session replay, only if `.github/deploy.env` has
-  `POSTHOG_SESSION_REPLAY=on`: every text and input masked.
+  `POSTHOG_SESSION_REPLAY=on`: every text, input and attribute but
+  layout masked (labels, titles, alt text and links too), and no console
+  logs. Recordings are compressed before `privacy.ts` sees them, so the
+  masks are what keep secrets out: never add an attribute to
+  `LAYOUT_ATTRIBUTES` that can hold content.
 
 Nothing else. No autocapture, heatmaps, rage or dead clicks, surveys,
 error tracking or feature flags. Don't turn any of

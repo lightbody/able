@@ -31,7 +31,12 @@ does, and warns when setup also edits that file in code (workspaces,
 `frontend/src/privacy.test.ts` emptied `SECRET_PATHS` after each test,
 which hid an app's own registered paths from later tests: tests now put
 the app's list back, use prefixes no app is likely to register, and
-check each of the app's own prefixes is redacted.
+check each of the app's own prefixes is redacted. An app that registered
+its own paths and tests them will get merge conflicts in
+`frontend/src/privacy.test.ts` and `backend/test/observability.test.ts`:
+keep the app's own tests and Able's generic one, and drop Able's example
+`/invite/` and `/invites/` pushes where the app already tests a real
+prefix.
 
 **Touches:** `.claude/skills/able/strip.mjs`,
 `frontend/src/privacy.test.ts`, and the observability test's

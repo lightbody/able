@@ -23,11 +23,14 @@
 //   discards IP addresses (its "Discard client IP data" setting, SETUP.md).
 // - Secrets in URLs are scrubbed from everything sent (privacy.ts).
 // - Session replay is off unless the app turned it on (deploy.env's
-//   POSTHOG_SESSION_REPLAY=on), and then masks every input and every text.
+//   POSTHOG_SESSION_REPLAY=on), and then masks every input, every text and
+//   every attribute that isn't layout, and records no console logs.
+//   posthog-js gzips recorded page content before before_send sees it, so
+//   scrub() can't reach inside it: masking has to keep secrets out.
 
 import type { BeforeSendFn, PostHog } from "posthog-js";
 import { useEffect } from "react";
-import { scrub } from "./privacy";
+import { scrub, scrubText } from "./privacy";
 
 /**
  * Every event the app sends, and the properties each may carry. Names are
@@ -50,6 +53,25 @@ let posthog: PostHog | undefined;
 let pendingUserId: string | null | undefined;
 /** Who PostHog was last told about: null while anonymous. */
 let identifiedAs: string | null = null;
+
+// Attributes a recording keeps as they are: how the page looks, never what
+// it says. Labels, titles, alt text and links carry names and content, so
+// anything not listed is masked. rrweb puts inlined stylesheets in _cssText.
+const LAYOUT_ATTRIBUTES = new Set(
+  (
+    "class style type role rel media lang dir hidden disabled rows cols colspan rowspan width height _cssText " +
+    "viewBox d cx cy r rx ry x y x1 x2 y1 y2 points transform fill stroke stroke-width stroke-linecap " +
+    "stroke-linejoin stroke-dasharray stroke-dashoffset"
+  ).split(" "),
+);
+
+/** Session replay's mask for one attribute. Exported for tests. */
+export function maskAttribute(name: string, value: string, element?: Element): string {
+  if (LAYOUT_ATTRIBUTES.has(name)) return value;
+  // A stylesheet's address, so the recording still has its styles.
+  if (name === "href" && element?.tagName === "LINK") return scrubText(value);
+  return "*";
+}
 
 const beforeSend: BeforeSendFn = (event) => (event ? scrub(event) : event);
 
@@ -84,7 +106,8 @@ export async function initAnalytics(): Promise<void> {
     mask_all_element_attributes: true,
     mask_personal_data_properties: true,
     disable_session_recording: import.meta.env.VITE_POSTHOG_SESSION_REPLAY !== "on",
-    session_recording: { maskAllInputs: true, maskTextSelector: "*" },
+    session_recording: { maskAllInputs: true, maskTextSelector: "*", maskAttributeFn: maskAttribute },
+    enable_recording_console_log: false, // whatever the project's setting says
     before_send: beforeSend,
   });
   // On every event, so Previews (and browser-test runs on them) stay out of

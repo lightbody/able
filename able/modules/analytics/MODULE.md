@@ -16,8 +16,8 @@ MCP server. The `review` skill checks a feature has its events.
 
 Two options, both off unless the owner turns them on, at setup or later:
 
-- **Session replay** (`POSTHOG_SESSION_REPLAY=on`), with every input and
-  every text masked.
+- **Session replay** (`POSTHOG_SESSION_REPLAY=on`), with every input, every
+  text and every attribute but layout masked, and no console logs.
 - **Backend telemetry to PostHog too** (`POSTHOG_OTEL=on`, with `backend`
   and `observability`): a copy of the backend's OpenTelemetry traces,
   metrics and logs, through observability's second OTLP destination.

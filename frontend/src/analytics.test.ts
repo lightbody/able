@@ -9,7 +9,7 @@ const ph = vi.hoisted(() => ({
 }));
 vi.mock("posthog-js", () => ({ default: ph }));
 
-import { _resetForTests, initAnalytics, setAnalyticsUser, track } from "./analytics";
+import { _resetForTests, initAnalytics, maskAttribute, setAnalyticsUser, track } from "./analytics";
 import { SECRET_PATHS } from "./privacy";
 
 // The app's own secret paths, put back after each test.
@@ -85,7 +85,21 @@ describe("analytics", () => {
     await initAnalytics();
     const config = ph.init.mock.calls[0][1];
     expect(config.disable_session_recording).toBe(false);
-    expect(config.session_recording).toMatchObject({ maskAllInputs: true, maskTextSelector: "*" });
+    expect(config.session_recording).toMatchObject({
+      maskAllInputs: true,
+      maskTextSelector: "*",
+      maskAttributeFn: maskAttribute,
+    });
+    expect(config.enable_recording_console_log).toBe(false);
+  });
+
+  it("masks every recorded attribute that isn't layout", () => {
+    for (const name of ["aria-label", "title", "alt", "href", "src", "value", "placeholder", "data-name"]) {
+      expect(maskAttribute(name, "Edit Sam's chore")).toBe("*");
+    }
+    expect(maskAttribute("href", "https://app.example/invite/s3cret", { tagName: "A" } as Element)).toBe("*");
+    expect(maskAttribute("href", "/assets/main.css", { tagName: "LINK" } as Element)).toBe("/assets/main.css");
+    expect(maskAttribute("class", "btn")).toBe("btn");
   });
 
   it("identifies by the user id alone, once, and resets when it's gone", async () => {
@@ -106,7 +120,9 @@ describe("analytics", () => {
     expect(ph.capture).toHaveBeenCalledWith("note_created", { source: "quick_add" });
   });
 
-  it("scrubs secrets from everything it sends, replay data included", async () => {
+  // Recorded page content arrives gzipped, out of scrub()'s reach: the
+  // attribute and text masks above keep secrets out of it instead.
+  it("scrubs secrets from what it sends in the clear, a recording's page address included", async () => {
     enable();
     SECRET_PATHS.push("/invite/");
     await initAnalytics();

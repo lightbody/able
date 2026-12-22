@@ -496,8 +496,8 @@ nothing, and PostHog drops browser tests' headless visits.
 
 Two options in `.github/deploy.env`, both `off` unless you chose them:
 
-- `POSTHOG_SESSION_REPLAY=on`: session replay, with every text and
-  input masked.
+- `POSTHOG_SESSION_REPLAY=on`: session replay, with every text,
+  input and attribute but layout masked, and no console logs.
 - `POSTHOG_OTEL=on`: a copy of the backend's traces, metrics and logs <!-- able:only backend,observability -->
   to PostHog, as well as the Grafana Stack. <!-- able:only backend,observability -->
 

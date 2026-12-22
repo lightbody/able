@@ -20,7 +20,8 @@ Then ask two questions, both default **off**, and say each can be turned
 on later in `.github/deploy.env`:
 
 1. **Session replay?** Recordings of what people do on a page, with every
-   text and input masked, so they show layout and clicks, not content.
+   text, input and attribute but layout masked (labels and links too),
+   and no console logs, so they show layout and clicks, not content.
    Useful for finding where people get stuck; some find it invasive.
    `POSTHOG_SESSION_REPLAY=on` or `off`.
 2. **Backend telemetry to PostHog too?** Only if the app has `backend`
@@ -53,6 +54,12 @@ app's own. Ask whether the user already has a PostHog organization:
   (the organization switcher, **New organization**), whose first project
   is free. A separate organization also suits an app whose audience or
   collaborators differ from the user's other apps.
+- **An existing project for this app** (from a trial, say): reuse it, but
+  don't trust its settings. Check them as below before anyone opens a
+  Preview, with the MCP server's `project-get` once step 4's key works
+  (`anonymize_ips` must be true; with replay on,
+  `session_recording_opt_in` too), or by asking the user to look. Events
+  sent before "Discard client IP data" was on keep their addresses.
 
 Skip PostHog's onboarding wizard (it suggests autocapture and session
 replay, which the app sets itself). Then, in PostHog → **Settings →
@@ -68,14 +75,14 @@ Project → General**:
    design (it ships in the frontend bundle and can only send events), so
    chat is fine. It's `POSTHOG_PROJECT_KEY`. If this session already has
    a working MCP key (step 4, or an app adding the Module later), read
-   it instead, from the MCP server's project tool (its `api_token`), and
-   have the user confirm it.
+   it instead: `project-get` returns it as `api_token` (`projects-get`,
+   the list, leaves it out). Have the user confirm it.
 4. **Project ID** (a number): note it. Step 4 uses it to check the
    Claude Code Token reaches this project and no other.
-
-With `POSTHOG_OTEL=on`: in the same project settings, turn on
-**Metrics** if PostHog lists it as an opt-in beta, so the backend's
-metrics are kept. Logs and traces need nothing.
+5. **With replay on:** PostHog → **Settings → Project → Replay**, turn
+   on recording. The app turns recording on or off for itself, but the
+   project must allow it. Leave the console log setting as it is: the
+   app never records the console.
 
 ## Step 4: Claude Code Token
 
@@ -111,9 +118,9 @@ the card. (For the EU cloud, PostHog's MCP docs name the server's EU
 address: use that host here and in `.mcp.json`.)
 
 `.mcp.json` connects the `posthog` MCP server with
-`x-posthog-read-only: true`, which hides every tool that creates,
-changes or deletes (tried on a live project: 493 tools down to 482); the
-key's own Read scopes are what actually keep it read-only. It sends
+`x-posthog-read-only: true`, which hides the tools that create, change
+or delete; the key's own Read scopes are what actually keep it
+read-only. It sends
 `POSTHOG_PERSONAL_API_KEY` when that's set, for Development on the
 user's own machine; in cloud sessions it falls back to the placeholder
 `proxy-injected`, which the network proxy replaces with the saved key.
@@ -121,15 +128,20 @@ user's own machine; in cloud sessions it falls back to the placeholder
 **Checking the key.** The server loads when a session starts, so this
 setup session may not have it: call the server's endpoint instead
 (`POST https://mcp.posthog.com/mcp`, JSON-RPC, with
-`Authorization: Bearer proxy-injected`). An `initialize` that isn't a
-401 only proves the key is valid, not what it reaches, so also:
+`Authorization: Bearer proxy-injected`). The server offers one `exec`
+tool, which calls the others by name: `{"command": "call project-get
+{}"}`. An `initialize` that isn't a 401 only proves the key is valid,
+not what it reaches, so also:
 
-- **One project:** list the projects it can see (the server's project
-  tools). Only the project ID from step 2 should be there.
-- **Read-only:** without the read-only header, its write tools are
-  listed but must be refused. Call one aimed at something that doesn't
-  exist (an insight id that isn't there) and expect a permission error,
-  not "not found". Don't test with a real write.
+- **One project:** `call projects-get {}` lists the projects it can
+  reach. Only the project ID from step 2 should be there.
+  (`organizations-get` may still list the user's other organizations:
+  that's expected.)
+- **Read-only:** without the read-only header, call a write tool aimed
+  at something that doesn't exist, such as `insight-update` on an
+  insight id that isn't there. A missing-scope or permission error
+  (HTTP 403) is right; so is the tool not being offered at all. "Not
+  found" means the key can write. Don't test with a real write.
 
 If either fails, have the user narrow the key (its project access, or a
 scope still on **Write**) and check again.
@@ -163,10 +175,25 @@ reach PostHog's **Logs**.
 
 Previews use the same project, with events tagged
 `deployment_environment` = `<App Handle>-pr<n>`. Browser tests send
-nothing (PostHog drops headless browsers), so the check needs a person:
-ask the user to open the Preview's link in their own browser and click
-around for a moment, then check a `$pageview` tagged with the Preview
-arrived, and that its URL carries no secret.
+nothing (PostHog drops headless browsers), so the check needs a person.
+Ask the user, in their own browser with ad blockers off for the
+Preview's address (they block PostHog), to:
+
+1. open the Preview's link and sign in, if the app has sign-in;
+2. visit two or three of the app's pages;
+3. open a made-up secret link, such as `<Preview>/invites/test-s3cret`
+   for each prefix in `SECRET_PATHS`, and `<Preview>/?token=test-s3cret`.
+
+Allow about three minutes: pageviews can take that long to be queryable,
+while recordings and backend telemetry show up sooner. Then check, with
+the MCP server or by asking the user to look in PostHog's **Activity**:
+
+- `$pageview`s tagged with the Preview arrived, with no `$ip` and no
+  location;
+- `test-s3cret` appears nowhere: every one of them reads `:redacted`;
+- with replay on, a recording arrived, and the user watched part of it
+  and saw only masked text and no link addresses;
+- with `POSTHOG_OTEL=on`, the backend's logs and traces arrived.
 
 ## Done
 
@@ -183,8 +210,17 @@ Tell the user:
 ## Adding it to a live app
 
 Skip this during setup. When the `able` skill adds this Module to an app
-that's already in Production, do Step 1, Step 2, Step 4, Step 8 and
-Step 10 on the pull request's Preview, then Step 9 once it's merged.
+that's already in Production, work in this order:
+
+1. Step 1 (ask), then the Module's files on a branch, without opening
+   the pull request yet.
+2. Step 2 (the project) and Step 4 (the key). With the key working, the
+   project key can be read through the MCP server, and an existing
+   project's settings checked.
+3. Step 8: the `deploy.env` values. Empty values fail CI, so they go in
+   before the pull request opens.
+4. Open the pull request, and do Step 10 on its Preview.
+5. Step 9 once it's merged.
 
 - **Secrets in the app's own paths:** before anything is sent, look
   through the app's routes (the frontend's router, and the backend's
@@ -193,12 +229,11 @@ Step 10 on the pull request's Preview, then Step 9 once it's merged.
   `frontend/src/privacy.ts` (and its backend copy, if the app has one),
   in the same pull request, and check on the Preview that it arrives
   redacted.
-- **Step 8:** the `deploy.env` values go in the same pull request as the
-  Module's files.
 - **The greetings example is optional.** `greeting_posted` and the
   "Analytics" section in `docs/specs/greetings.md` come with `postgres`'s
-  example feature. If the app has removed or replaced it, leave both
-  out: `AnalyticsEvents` may start empty.
+  example feature. If no screen of the app shows it any more (even if
+  `Greetings.tsx` is still there), leave both out: `AnalyticsEvents`
+  may start empty.
 - **Existing features have no events.** Offer to plan events for the
   app's main features, one Spec at a time, in their own pull requests:
   don't add events nobody planned.
