@@ -35,6 +35,13 @@ and a list that updates live from Postgres.
 - **GREET-9** "Mine" shows only greetings the user posted.
   Whose they are comes from the user's sign-in, never from the request.
 
+<!-- able:begin analytics -->
+## Analytics
+
+- `greeting_posted` (no properties):
+  do signed-in people post, or only read?
+
+<!-- able:end -->
 ## Out of scope
 
 - Editing or deleting greetings.

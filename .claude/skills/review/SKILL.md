@@ -152,6 +152,26 @@ say so to the user: it may belong in Able's rules too.
 <!-- able:end -->
 <!-- able:end -->
 
+<!-- able:begin analytics -->
+### Analytics
+
+Follow the `analytics` skill's rules. Raise a missing event as a
+question, since the owner may have decided no one will ask.
+
+- Something new that people do has its events planned
+  (the Spec's "Analytics" section, or the PR description).
+- Each one is in `AnalyticsEvents`, sent with `track()`
+  after the outcome succeeds, not on the click.
+- Names are `object_action`, past tense, snake_case.
+  An existing event isn't renamed or given a new meaning.
+- Properties are shapes from small fixed sets:
+  no text people typed, names, emails, ids or URLs.
+- No autocapture, heatmaps, surveys or feature flags turned on,
+  and session replay's masking isn't loosened.
+- A new route with a secret in its path
+  adds its prefix to `SECRET_PATHS` in `frontend/src/privacy.ts`.
+<!-- able:end -->
+
 <!-- able:begin template -->
 ### Able's own files (template repo only)
 

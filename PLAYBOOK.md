@@ -76,7 +76,7 @@ instruction you give must work with that.
 | **Claude Code Tokens** | Claude's own API tokens for Neon, Fly, Cloudflare, Grafana and WorkOS, each named `<App Handle>-claude-code` and saved on the Agent Environment. WorkOS's comes in step 7, once its project exists. | steps 4, 5, 6, 7, 12 |
 | **CI Tokens** | GitHub Actions' API tokens for the same services, each named `<App Handle>-ci` and saved as GitHub secrets. | step 6 |
 | **Observability** | The app's telemetry (traces, metrics and logs from the backend, real-user data from the frontend) in a **Grafana Stack**: a Grafana Cloud instance, `GRAFANA_STACK_URL`, usually shared by all of the user's apps. Each app's telemetry is labelled with its App Handle. | steps 2, 4, 5, 6, 9, 10 |
-| **Module** | One optional part of an app, with its own files, deploy steps and setup: `backend` (Fly), `auth` (WorkOS), `postgres` (Neon), `observability` (Grafana Cloud), `custom-domain` and `software-factory` (Claude Code scheduled tasks). The user chooses them in step 1, or adds them later. See "Modules" below. | throughout |
+| **Module** | One optional part of an app, with its own files, deploy steps and setup: `backend` (Fly), `auth` (WorkOS), `postgres` (Neon), `observability` (Grafana Cloud), `analytics` (PostHog), `custom-domain` and `software-factory` (Claude Code scheduled tasks). The user chooses them in step 1, or adds them later. See "Modules" below. | throughout |
 | **Baseline** | The permissions the Claude Code Tokens keep between tasks, listed in `SECRETS.md`. | step 12 |
 | **Test Users** | Accounts that browser tests make for one run in the WorkOS Production environment, already verified, sign in through WorkOS's API and delete afterwards. They need the CI Token `WORKOS_API_KEY`. Only with `auth`. | step 7 (`auth`'s part), step 10 |
 | **Smoke User** | An optional, long-lived real account in Production that the user sets up by hand, in a state they describe. Signed-in smoke tests sign in as it, with `SMOKE_USER_EMAIL` and `SMOKE_USER_PASSWORD`. Only with `auth`. | step 10 (`auth`'s part) |
@@ -107,6 +107,7 @@ Everything beyond that is a **Module**:
 | `auth` | sign-in | WorkOS | `backend` |
 | `postgres` | a database, with live updates in the browser | Neon | `backend`, `auth` |
 | `observability` | traces, logs and metrics, which later sessions read to fix bugs | Grafana Cloud | |
+| `analytics` | product analytics: which features people use, from named events each Spec plans | PostHog | |
 | `custom-domain` | Production on the user's own domain | the domain's DNS, ideally on Cloudflare | |
 | `software-factory` | agents that build issues labelled `ready`, review pull requests and, with `observability`, file bugs from telemetry, on one person's Claude plan | Claude Code scheduled tasks | |
 
@@ -120,7 +121,7 @@ step number. At each step:
 
 1. Do the core part.
 2. Then, for each Module the app has, in this order: `backend`, `auth`,
-   `postgres`, `observability`, `custom-domain`, `software-factory`, do that Module's section
+   `postgres`, `observability`, `analytics`, `custom-domain`, `software-factory`, do that Module's section
    for the step, if it has one.
 
 Skip every Module the app doesn't have, and don't mention its service to
@@ -153,7 +154,8 @@ the end of this file covers it, and the steps that need extra work for it
 point there.
 
 Only the rows for services the app uses apply: Cloudflare always, Fly with
-`backend`, Neon with `postgres`, Grafana with `observability`.
+`backend`, Neon with `postgres`, Grafana with `observability`, PostHog
+with `analytics`.
 
 | | **Claude Code Tokens** (`<App Handle>-claude-code`) | **CI Tokens** (`<App Handle>-ci`) |
 |---|---|---|
@@ -243,6 +245,8 @@ Track these as you go. Every one for a Module the app has ends up in
 | `GRAFANA_FARO_URL` | `observability` | the Faro app you create in step 5 |
 | `TELEMETRY_BUCKET` | `observability` | `<App Handle>-telemetry`, the R2 bucket you create in step 5 |
 | `TELEMETRY_R2_ACCESS_KEY_ID` | `observability` | the R2 token's Access Key ID, pasted by the user in chat (step 6) |
+| `POSTHOG_HOST`, `POSTHOG_PROJECT_KEY` | `analytics` | the PostHog project's region and key, from the user in chat (step 2) |
+| `POSTHOG_SESSION_REPLAY`, `POSTHOG_OTEL` | `analytics` | `on` or `off`, as the user chose in step 1 (`POSTHOG_OTEL` only with `backend` and `observability`) |
 
 Also record the **Custom Domain** from step 1, if any. It isn't in
 `deploy.env` until step 11, when it replaces `PROD_FRONTEND_ORIGIN`.
@@ -418,6 +422,9 @@ a time:
    traces, logs and metrics in Grafana Cloud (the free tier is enough),
    which later sessions read to find bugs and check deploys. Recommend it
    for anything beyond a throwaway.
+   **And product analytics?** That's the `analytics` Module: which
+   features people use, in PostHog (its free plan is enough), from events
+   each feature plans. If yes, do its "Step 1" section now.
 4. **Do you want a Custom Domain, and if so, which one?** That's the
    `custom-domain` Module. If yes, do its "Step 1" section now.
 5. **Roughly where are you and your users?** A continent or country is

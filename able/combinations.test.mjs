@@ -83,9 +83,14 @@ test("today's repo gives the combinations CI builds", () => {
     .map((file) => ({ path: file, text: readFileSync(path.join(root, file), "utf8") }));
   assert.deepEqual(names(loadModules(), files).sort(), [
     "all", // every module (custom-domain has nothing to build)
+    "analytics",
+    "analytics,auth,backend",
+    "analytics,auth,backend,postgres",
+    "analytics,backend,observability",
+    "analytics,observability",
     "auth,backend",
     "auth,backend,observability",
-    "auth,backend,observability,postgres", // all but software-factory
+    "auth,backend,observability,postgres", // all but analytics and software-factory
     "auth,backend,postgres",
     "backend",
     "backend,observability",

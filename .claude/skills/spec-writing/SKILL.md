@@ -53,6 +53,8 @@ Start from `templates/spec.md` and `templates/plan.md` next to this file.
   feature (`NOTES-1`, `NOTES-2`). Never renumber them. To remove one,
   strike it through and mark it removed: `~~NOTES-3 …~~ (removed)`.
   New ones take the next number.
+- **Analytics:** a Spec for something people do lists its events in <!-- able:only analytics -->
+  its "Analytics" section, following the `analytics` skill. <!-- able:only analytics -->
 - **Open questions** go in the file's "Open questions" section, and each
   one also gets its own line comment (see "Asking"). When it's answered,
   move the answer into the body and drop the question.

@@ -20,6 +20,46 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-22: The `able` skill's stripper handles package.json, and privacy tests keep the app's paths
+
+**Why:** two things an app adding a Module tripped over. JSON files have
+no markers, so `.claude/skills/able/strip.mjs` used to pass a
+`package.json` through whole, with every Module's npm packages in it.
+It now drops the packages of Modules the app doesn't have, as setup
+does, and warns when setup also edits that file in code (workspaces,
+`allowScripts`), naming the Module whose `MODULE.md` says how. And
+`frontend/src/privacy.test.ts` emptied `SECRET_PATHS` after each test,
+which hid an app's own registered paths from later tests: tests now put
+the app's list back, use prefixes no app is likely to register, and
+check each of the app's own prefixes is redacted. An app that registered
+its own paths and tests them will get merge conflicts in
+`frontend/src/privacy.test.ts` and `backend/test/observability.test.ts`:
+keep the app's own tests and Able's generic one, and drop Able's example
+`/invite/` and `/invites/` pushes where the app already tests a real
+prefix.
+
+**Touches:** `.claude/skills/able/strip.mjs`,
+`frontend/src/privacy.test.ts`, and the observability test's
+"secrets in URLs" block (`backend/test/observability.test.ts`).
+
+**Needs from you:** nothing.
+
+## 2026-12-21: The deploy's name in every build
+
+**Why:** the build now always sets `VITE_DEPLOY_ENVIRONMENT`
+(`<APP_HANDLE>` or `<APP_HANDLE>-pr<n>`) alongside `VITE_APP_VERSION`,
+which were only set with `observability`, so anything the frontend
+reports can say which deploy it came from. Also, in `AGENTS.md`'s list
+of Claude Code Token hosts, `api.workos.com` sat inside the
+`observability` block, so an app with `auth` but not `observability`
+lost it: it's now marked `auth` alone.
+
+**Touches:** `frontend/src/vite-env.d.ts`, `.github/workflows/frontend.yml`,
+`AGENTS.md`, the `spec-writing` skill's Spec template (an "Analytics"
+section, with `analytics`).
+
+**Needs from you:** nothing.
+
 ## 2026-12-21: The security advisory check no longer stops at 30
 
 **Why:** `scripts/github-alerts` checks fixes against every published

@@ -8,6 +8,7 @@ import type { SealedLiveQuery } from "@neon/realtime/client";
 import { useLiveQuery } from "@neon/realtime-react";
 import { useAuth } from "@workos-inc/authkit-react";
 import { type MutableRefObject, useEffect, useRef, useState } from "react";
+import { track } from "./analytics"; // able:only analytics
 import { BASE } from "./api";
 import { RealtimeGate, useSealedView } from "./realtime";
 
@@ -75,6 +76,7 @@ function GreetingForm({ awaitSync }: { awaitSync: AwaitSync }) {
     try {
       const token = await getAccessToken();
       const { txid } = await postGreeting(draft, token);
+      track("greeting_posted", {}); // able:only analytics
       setDraft("");
       // Hold the form until our own write has synced back into the list.
       await awaitSync(txid).catch(() => {});

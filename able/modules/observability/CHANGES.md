@@ -3,6 +3,31 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-21: A second OTLP destination for the backend
+
+The backend can send a copy of its traces, metrics and logs to a second
+OTLP endpoint, as well as the Grafana Stack: set `OTEL_SECONDARY_ENDPOINT`
+(a base URL; each signal goes to `<base>/v1/<signal>`) and
+`OTEL_SECONDARY_HEADERS` (the same format as `OTEL_EXPORTER_OTLP_HEADERS`).
+The primary's own headers are blanked for it, so Grafana's credentials
+never reach the second destination. The scrubbers for secrets in URLs
+(the note below) run first, so the second destination only ever gets
+the scrubbed copy. `analytics`'s `POSTHOG_OTEL=on`
+option uses it for PostHog. `observability-stage` now writes
+`OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` on every deploy, even
+without Grafana's token, so a second destination still sees whose
+telemetry it is. `VITE_DEPLOY_ENVIRONMENT` moves to the core (its note
+of the same day).
+
+- **Why:** the `analytics` Module's option to send backend telemetry to
+  PostHog too, without telemetry.ts knowing about PostHog.
+- **Touches:** `backend/src/telemetry.ts`,
+  `backend/test/observability.test.ts`,
+  `.github/actions/observability-stage/action.yml`,
+  `frontend/src/vite-env.d.ts`, `.github/workflows/frontend.yml`.
+- **Needs from you:** nothing. With neither variable set, nothing
+  changes.
+
 ## 2026-12-21: Secrets in URLs no longer reach Grafana
 
 Grafana Faro put the page's full URL on every item it sent to Grafana

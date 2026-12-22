@@ -12,6 +12,7 @@ grouped into **modules**, so a new app can take only the ones it wants:
 | `auth` | WorkOS AuthKit | `backend` |
 | `postgres` | Neon, with Neon Realtime | `backend`, `auth` |
 | `observability` | Grafana Cloud | |
+| `analytics` | PostHog | |
 | `custom-domain` | Cloudflare (setup steps only, no code) | |
 | `software-factory` | Claude Code scheduled tasks | |
 | `template` | Able's own files, removed from every new app | |

@@ -194,7 +194,9 @@ for (const modules of ["none", "backend,auth,postgres,observability,custom-domai
       const all = loadModules();
       const kept = parseModules(modules, all);
       for (const file of files) {
-        if (!isText(file) || file.endsWith(".json")) continue;
+        // JSON has no markers; a workspace's package.json loses the npm
+        // dependencies of Modules left out, as setup removes them.
+        if (!isText(file) || (file.endsWith(".json") && !/^[^/]+\/package\.json$/.test(file))) continue;
         const configured = path.join(copy, file);
         let rendered;
         try {
@@ -205,10 +207,31 @@ for (const modules of ["none", "backend,auth,postgres,observability,custom-domai
           continue;
         }
         assert.equal(rendered, readFileSync(configured, "utf8"), file);
-        assert.deepEqual(render(file, { able: root, modules: all, keep: kept }).warnings, [], file);
+        if (!file.endsWith(".json")) {
+          assert.deepEqual(render(file, { able: root, modules: all, keep: kept }).warnings, [], file);
+        }
       }
     } finally {
       rmSync(copy, { recursive: true, force: true });
     }
   });
 }
+
+test("package.json loses a left-out Module's packages, with a warning for what setup does in code", () => {
+  const all = loadModules();
+  const withAnalytics = render("frontend/package.json", { able: root, modules: all, keep: keep("analytics") });
+  assert.match(withAnalytics.text, /"posthog-js"/);
+  const without = render("frontend/package.json", { able: root, modules: all, keep: keep() });
+  assert.doesNotMatch(without.text, /"posthog-js"/);
+  const rootPkg = render("package.json", { able: root, modules: all, keep: keep() });
+  // Leaving out only backend still warns about its workspaces.
+  const noBackend = render("package.json", { able: root, modules: all, keep: keep("analytics", "observability") });
+  assert.deepEqual(
+    noBackend.warnings.map((w) => /modules\/([a-z-]+)\//.exec(w)?.[1]).filter(Boolean),
+    ["backend"],
+    noBackend.warnings.join("\n"),
+  );
+  for (const name of ["analytics", "backend", "observability"]) {
+    assert.ok(rootPkg.warnings.some((w) => w.includes(`able/modules/${name}/MODULE.md`)), `${name}: ${rootPkg.warnings.join("\n")}`);
+  }
+});

@@ -10,8 +10,8 @@ import { pino } from "pino";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppError, errorHandler } from "../src/errors.js";
 import { errorLogMixin } from "../src/observability.js";
+import { destinations, scrubLogs, scrubSpans } from "../src/telemetry.js";
 import { SECRET_PATHS } from "../src/privacy.js";
-import { scrubLogs, scrubSpans } from "../src/telemetry.js";
 
 const exporter = new InMemorySpanExporter();
 const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] });
@@ -113,9 +113,44 @@ describe("errorLogMixin", () => {
   });
 });
 
+describe("telemetry destinations", () => {
+  const grafana = {
+    OTEL_EXPORTER_OTLP_ENDPOINT: "https://otlp.example.net/otlp",
+    OTEL_EXPORTER_OTLP_HEADERS: "Authorization=Basic%20Z3JhZmFuYQ==,X-Scope=team",
+  };
+
+  it("is off with nothing configured", () => {
+    expect(destinations({})).toEqual([]);
+  });
+
+  it("sends to the standard OTEL_* endpoint alone by default", () => {
+    expect(destinations(grafana)).toEqual([{}]);
+  });
+
+  it("adds a second destination, per signal, with its own headers", () => {
+    const [primary, second] = destinations({
+      ...grafana,
+      OTEL_SECONDARY_ENDPOINT: "https://otlp.second.example/i/",
+      OTEL_SECONDARY_HEADERS: "Authorization=Bearer%20second_key",
+    });
+    expect(primary).toEqual({});
+    expect(second.url?.("traces")).toBe("https://otlp.second.example/i/v1/traces");
+    expect(second.url?.("logs")).toBe("https://otlp.second.example/i/v1/logs");
+    // The primary's other headers are blanked, never inherited.
+    expect(second.headers).toEqual({ Authorization: "Bearer second_key", "X-Scope": "" });
+  });
+
+  it("needs both the endpoint and its headers", () => {
+    expect(destinations({ ...grafana, OTEL_SECONDARY_ENDPOINT: "https://otlp.second.example/i" })).toHaveLength(1);
+    expect(destinations({ OTEL_SECONDARY_HEADERS: "Authorization=Bearer%20x" })).toEqual([]);
+  });
+});
+
 describe("secrets in URLs", () => {
+  // The app's own prefixes, put back afterwards.
+  const registered = [...SECRET_PATHS];
   beforeAll(() => void SECRET_PATHS.push("/invites/"));
-  afterAll(() => void (SECRET_PATHS.length = 0));
+  afterAll(() => void SECRET_PATHS.splice(0, SECRET_PATHS.length, ...registered));
 
   it("are scrubbed from spans before they're exported", async () => {
     const out = new InMemorySpanExporter();
@@ -134,6 +169,29 @@ describe("secrets in URLs", () => {
     });
     expect(sent.events[0].attributes).toEqual({ "exception.message": "bad link /invites/:redacted" });
     expect(sent.status.message).toBe("bad link /invites/:redacted");
+  });
+
+  it("are scrubbed before every destination, the second one too", async () => {
+    // startTelemetry() puts scrubSpans ahead of one exporter per destination.
+    const grafana = new InMemorySpanExporter();
+    const second = new InMemorySpanExporter();
+    const provider = new TracerProvider({
+      spanProcessors: [
+        scrubSpans,
+        new SimpleSpanProcessor({ exporter: grafana }),
+        new SimpleSpanProcessor({ exporter: second }),
+      ],
+    });
+    const span = provider.getTracer("test").startSpan("GET");
+    span.setAttributes({ "url.path": "/invites/s3cret", "url.query": "token=s3cret" });
+    span.end();
+    await provider.forceFlush();
+    for (const out of [grafana, second]) {
+      expect(out.getFinishedSpans()[0].attributes).toEqual({
+        "url.path": "/invites/:redacted",
+        "url.query": "token=:redacted",
+      });
+    }
   });
 
   it("are scrubbed from log records before they're exported", async () => {

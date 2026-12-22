@@ -98,6 +98,20 @@ runs:
         fly-api-token: ${{ inputs.fly-api-token }}
     # able:end
 
+    # able:begin analytics,observability
+    # deploy.env's POSTHOG_OTEL=on: a copy of the backend's telemetry goes
+    # to PostHog too (backend/src/telemetry.ts, "second destination"). The
+    # project key isn't a secret, so it's a plain setting.
+    - name: Telemetry to PostHog too (analytics)
+      if: env.POSTHOG_OTEL == 'on'
+      shell: bash
+      run: |
+        {
+          echo "OTEL_SECONDARY_ENDPOINT=${POSTHOG_HOST%/}/i"
+          echo "OTEL_SECONDARY_HEADERS=Authorization=Bearer%20$POSTHOG_PROJECT_KEY"
+        } >> "$RUNNER_TEMP/backend.env"
+    # able:end
+
     - name: Deploy
       shell: bash
       env:
