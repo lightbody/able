@@ -20,23 +20,33 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
-## 2026-12-21: Closing any PR deletes its Preview, conflicts or not
+## 2026-12-21: Closed PRs' Previews are always deleted, conflicts or not
 
 **Why:** GitHub starts no `pull_request` workflow for a PR with merge
-conflicts, so closing one left its Preview behind. Teardown moves out of
-`preview.yml` to its own workflow, on `pull_request_target`, which has no
-such gap. That trigger gets the repo's secrets, so the workflow runs only
-the default branch's code, never the PR's, and skips forks. `AGENTS.md`
-and the `review` skill now say so. Modules add their own steps to it:
-see the `backend` and `postgres` notes of the same day.
+conflicts, so closing one left its Preview behind. A new daily workflow,
+`preview-sweep.yml`, deletes Previews whose PR closed over an hour ago,
+so those now last a day at most. It touches nothing GitHub can't confirm
+is closed, each deletion is a warning on the run, and a failure fails it.
+You can also run it by hand from GitHub's Actions tab. Teardown for every
+other PR still runs as it closes, now in its own workflow,
+`preview-teardown.yml`. Modules add their own steps to both: see the
+`backend` and `postgres` notes of the same day.
 
-**Touches:** `.github/workflows/preview-teardown.yml` (new),
+**Touches:** `.github/workflows/preview-teardown.yml`,
+`.github/workflows/preview-sweep.yml` and
+`.github/scripts/sweep-previews.js` (all new),
+`.github/scripts/cleanup-cf-pages.js` (a failed delete is now an error),
 `.github/workflows/preview.yml` (its `cleanup` job is gone, and the rest
 now belongs to `backend`: an app without a backend deletes the file),
 `AGENTS.md`, `.claude/skills/review/SKILL.md`. If your app added steps to
-the `cleanup` job, or changed its `runs-on`, carry them over.
+the `cleanup` job, or changed its `runs-on`, carry them over to both new
+workflows. If you took an earlier version of `preview-teardown.yml` that
+runs on `pull_request_target`, take this one: GitHub blocks that trigger
+on public repos by default, so there it never ran.
 
-**Needs from you:** nothing.
+**Needs from you:** run "Preview Sweep" once by hand after merging. It
+also deletes what earlier PRs left behind, so if you want to see the list
+first, ask your agent for it before you merge.
 
 ## 2026-12-21: A scrubber for secrets in URLs, and frontend tests in CI
 
