@@ -27,8 +27,12 @@ on later in `.github/deploy.env`:
 2. **Backend telemetry to PostHog too?** Only if the app has `backend`
    and `observability`. A copy of the backend's traces, metrics and logs
    goes to PostHog as well as the Grafana Stack, so they sit next to the
-   product events. Grafana stays the place for errors and health.
-   `POSTHOG_OTEL=on` or `off`.
+   product events. Grafana stays the place for errors and health. Say
+   that the traces carry each visitor's IP address (`client.address`)
+   and, when the app knows who they are, their user id. PostHog keeps logs and
+   traces for 14 days by default (separate from its event retention,
+   and longer for a fee), and its "Discard client IP data" setting
+   doesn't apply to them. `POSTHOG_OTEL=on` or `off`.
 
 PostHog has two clouds, **US** and **EU**. Pick the one nearest the
 user's users (from question 5 of the playbook's step 1, or ask). It sets

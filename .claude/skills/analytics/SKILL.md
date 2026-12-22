@@ -149,6 +149,11 @@ GROUP BY event ORDER BY people DESC
 With `POSTHOG_OTEL=on`, PostHog also holds a copy of the backend's
 traces, metrics and logs. Use Grafana (the `observability` skill) for
 those all the same: it has the error fingerprints and the health check.
+The copy's traces carry each visitor's IP address (`client.address`) and,
+when the app knows who they are, their user id. PostHog keeps logs and traces for
+14 days by default, which the owner can lengthen for a fee, and its
+"Discard client IP data" setting doesn't apply to them. Say so whenever
+the option or that retention comes up.
 <!-- able:end -->
 
 ## Reviewing
