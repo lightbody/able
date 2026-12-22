@@ -90,7 +90,20 @@ describe("analytics", () => {
       maskTextSelector: "*",
       maskAttributeFn: maskAttribute,
     });
+    expect(config.session_recording).toMatchObject({
+      recordHeaders: false,
+      recordBody: false,
+      captureCanvas: { recordCanvas: false },
+    });
     expect(config.enable_recording_console_log).toBe(false);
+  });
+
+  it("sends no console logs, whatever the project's settings", async () => {
+    enable();
+    await initAnalytics();
+    const { logs } = ph.init.mock.calls[0][1];
+    expect(logs.captureConsoleLogs).toBe(false);
+    expect(logs.beforeSend({ body: "GET /invite/s3cret" })).toBeNull();
   });
 
   it("masks every recorded attribute that isn't layout", () => {
@@ -100,6 +113,9 @@ describe("analytics", () => {
     expect(maskAttribute("href", "https://app.example/invite/s3cret", { tagName: "A" } as Element)).toBe("*");
     expect(maskAttribute("href", "/assets/main.css", { tagName: "LINK" } as Element)).toBe("/assets/main.css");
     expect(maskAttribute("class", "btn")).toBe("btn");
+    expect(maskAttribute("style", "color: red; background-image: url(\"https://cdn.example/sam.jpg?sig=s3cret\")")).toBe(
+      "color: red; background-image: url()",
+    );
   });
 
   it("identifies by the user id alone, once, and resets when it's gone", async () => {
@@ -111,6 +127,35 @@ describe("analytics", () => {
     expect(ph.identify.mock.calls[0]).toEqual(["user_01ABC"]);
     setAnalyticsUser(null);
     expect(ph.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it("tags events again after reset() clears them, so signing out keeps them", async () => {
+    enable({ VITE_DEPLOY_ENVIRONMENT: "myapp" });
+    await initAnalytics();
+    setAnalyticsUser("user_01ABC");
+    ph.register.mockClear();
+    setAnalyticsUser(null);
+    expect(ph.register).toHaveBeenCalledWith(expect.objectContaining({ deployment_environment: "myapp", $geoip_disable: true }));
+    expect(ph.reset.mock.invocationCallOrder[0]).toBeLessThan(ph.register.mock.invocationCallOrder[0]);
+  });
+
+  it("sends events tracked while posthog-js loads, after the user is identified", async () => {
+    enable();
+    const loading = initAnalytics();
+    setAnalyticsUser("user_01ABC");
+    trackAny("invite_accepted", {});
+    expect(ph.capture).not.toHaveBeenCalled();
+    await loading;
+    expect(ph.capture).toHaveBeenCalledWith("invite_accepted", {});
+    expect(ph.identify.mock.invocationCallOrder[0]).toBeLessThan(ph.capture.mock.invocationCallOrder[0]);
+  });
+
+  it("holds at most 50 early events", async () => {
+    enable();
+    const loading = initAnalytics();
+    for (let i = 0; i < 60; i++) trackAny("note_created", {});
+    await loading;
+    expect(ph.capture).toHaveBeenCalledTimes(50);
   });
 
   it("captures a named event with its properties", async () => {
@@ -136,6 +181,8 @@ describe("analytics", () => {
       },
     });
     expect(out.properties.count).toBe(3);
+    const pageview = beforeSend({ event: "$pageview", properties: { title: "Sam's chores", $pathname: "/" } });
+    expect(pageview.properties).toEqual({ $pathname: "/" });
     expect(JSON.stringify(out)).not.toMatch(/abc123|xyz|s1|t0k/);
   });
 });

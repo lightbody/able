@@ -78,7 +78,8 @@ export function loadModules(able) {
       ),
       // "## Edits markers can't express": the JSON files whose other edits
       // (workspaces, allowScripts, tsconfig) setup makes in code.
-      otherEdits: [...sectionOf(text, "Edits markers can't express").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]),
+      // The file is a bullet's first code span ("- Root `package.json`: …").
+      otherEdits: [...sectionOf(text, "Edits markers can't express").matchAll(/^- [^`\n]*`([^`]+)`/gm)].map((m) => m[1]),
     };
   }
   return modules;

@@ -85,8 +85,9 @@ Project → General**:
    Claude Code Token reaches this project and no other.
 5. **With replay on:** PostHog → **Settings → Project → Replay**, turn
    on recording. The app turns recording on or off for itself, but the
-   project must allow it. Leave the console log setting as it is: the
-   app never records the console.
+   project must allow it. Leave the console, network and canvas settings
+   as they are: the app overrides them, and never records the console,
+   network headers or bodies, or canvas.
 
 ## Step 4: Claude Code Token
 

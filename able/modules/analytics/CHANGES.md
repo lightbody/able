@@ -24,7 +24,7 @@ scrubbed from everything sent. Previews' events carry their own
 
 Two options, off unless the owner turns them on in `.github/deploy.env`:
 `POSTHOG_SESSION_REPLAY=on` (session replay, with all text, inputs and
-attributes but layout masked, and no console logs) and `POSTHOG_OTEL=on` (a copy of the backend's OpenTelemetry
+attributes but layout masked, and no console, network bodies or canvas) and `POSTHOG_OTEL=on` (a copy of the backend's OpenTelemetry
 traces, metrics and logs to PostHog, with `backend` and
 `observability`).
 

@@ -19,8 +19,9 @@ That's Grafana's job: the `observability` skill.
   (`frontend/src/analytics.ts`), each sent with `track()`.
 - Session replay, only if `.github/deploy.env` has
   `POSTHOG_SESSION_REPLAY=on`: every text, input and attribute but
-  layout masked (labels, titles, alt text and links too), and no console
-  logs. Recordings are compressed before `privacy.ts` sees them, so the
+  layout masked (labels, titles, alt text and links too, and addresses in
+  styles), and no console, network headers or bodies, or canvas, whatever
+  the project's settings. Recordings are compressed before `privacy.ts` sees them, so the
   masks are what keep secrets out: never add an attribute to
   `LAYOUT_ATTRIBUTES` that can hold content.
 
@@ -92,6 +93,9 @@ before sending events from anywhere else.
   such as `/invite/<token>`, adds its prefix to `SECRET_PATHS` there, in
   the same change that adds the route.
 - Never pass anything but the opaque user id to `setAnalyticsUser`.
+- Pageviews go without the page's title (`before_send` drops it), and
+  PostHog's Logs drop every record, so the console never reaches PostHog.
+  Keep both: a title or a log line can hold content.
 - No location: the app turns off PostHog's lookup from the IP address
   (`$geoip_disable`), and the project discards IP addresses. Never turn
   either back on without the owner asking.

@@ -67,20 +67,52 @@ const LAYOUT_ATTRIBUTES = new Set(
 
 /** Session replay's mask for one attribute. Exported for tests. */
 export function maskAttribute(name: string, value: string, element?: Element): string {
+  // A style can hold an address (a background image's signed link).
+  if (name === "style") return value.replace(/url\([^)]*\)/gi, "url()");
   if (LAYOUT_ATTRIBUTES.has(name)) return value;
   // A stylesheet's address, so the recording still has its styles.
   if (name === "href" && element?.tagName === "LINK") return scrubText(value);
   return "*";
 }
 
-const beforeSend: BeforeSendFn = (event) => (event ? scrub(event) : event);
+const beforeSend: BeforeSendFn = (event) => {
+  if (!event) return event;
+  // posthog-js adds the page's title to pageviews; an app's titles can
+  // name a record or a person, so it never goes.
+  if (event.properties) delete event.properties.title;
+  return scrub(event);
+};
+
+/** Sent with every event; registered again after reset() clears them. */
+function registerTags(ph: PostHog): void {
+  ph.register({
+    // So Previews (and browser-test runs on them) stay out of Production's
+    // numbers: "<APP_HANDLE>" or "<APP_HANDLE>-pr<n>".
+    deployment_environment: import.meta.env.VITE_DEPLOY_ENVIRONMENT || "development",
+    app_version: import.meta.env.VITE_APP_VERSION || "dev",
+    // No location looked up from the visitor's IP address: no city,
+    // postcode or coordinates on events or people.
+    $geoip_disable: true,
+  });
+}
+
+/** Events tracked while posthog-js loads, sent once it has. */
+const MAX_EARLY_EVENTS = 50;
+let earlyEvents: [string, Record<string, unknown>][] | undefined;
 
 export async function initAnalytics(): Promise<void> {
   const key = import.meta.env.VITE_POSTHOG_KEY;
   const host = import.meta.env.VITE_POSTHOG_HOST;
   if (!key || !host) return;
 
-  const { default: ph } = await import("posthog-js");
+  earlyEvents ??= [];
+  let ph: PostHog;
+  try {
+    ({ default: ph } = await import("posthog-js"));
+  } catch (error) {
+    earlyEvents = undefined;
+    throw error;
+  }
   ph.init(key, {
     api_host: host,
     persistence: "memory",
@@ -106,22 +138,28 @@ export async function initAnalytics(): Promise<void> {
     mask_all_element_attributes: true,
     mask_personal_data_properties: true,
     disable_session_recording: import.meta.env.VITE_POSTHOG_SESSION_REPLAY !== "on",
-    session_recording: { maskAllInputs: true, maskTextSelector: "*", maskAttributeFn: maskAttribute },
-    enable_recording_console_log: false, // whatever the project's setting says
+    // Whatever the project's settings say: replay records no console, no
+    // network headers or bodies, and no canvas.
+    session_recording: {
+      maskAllInputs: true,
+      maskTextSelector: "*",
+      maskAttributeFn: maskAttribute,
+      recordHeaders: false,
+      recordBody: false,
+      captureCanvas: { recordCanvas: false },
+    },
+    enable_recording_console_log: false,
+    // PostHog's Logs capture the console when the project turns it on, and
+    // don't pass through before_send: drop every record.
+    logs: { captureConsoleLogs: false, beforeSend: () => null },
     before_send: beforeSend,
   });
-  // On every event, so Previews (and browser-test runs on them) stay out of
-  // Production's numbers: "<APP_HANDLE>" or "<APP_HANDLE>-pr<n>".
-  ph.register({
-    deployment_environment: import.meta.env.VITE_DEPLOY_ENVIRONMENT || "development",
-    app_version: import.meta.env.VITE_APP_VERSION || "dev",
-    // No location looked up from the visitor's IP address: no city,
-    // postcode or coordinates on events or people.
-    $geoip_disable: true,
-  });
+  registerTags(ph);
 
   posthog = ph;
   if (pendingUserId !== undefined) setAnalyticsUser(pendingUserId);
+  for (const [event, properties] of earlyEvents ?? []) ph.capture(event, properties);
+  earlyEvents = undefined;
 }
 
 /**
@@ -135,7 +173,10 @@ export function setAnalyticsUser(userId: string | null): void {
   }
   if (userId === identifiedAs) return;
   if (userId) posthog.identify(userId);
-  else posthog.reset();
+  else {
+    posthog.reset();
+    registerTags(posthog);
+  }
   identifiedAs = userId;
 }
 
@@ -151,12 +192,14 @@ export function useAnalyticsUser(userId: string | null | undefined): void {
  * the write succeeds). A no-op while analytics is off.
  */
 export function track<E extends keyof AnalyticsEvents>(event: E, properties: AnalyticsEvents[E]): void {
-  posthog?.capture(event, properties);
+  if (posthog) posthog.capture(event, properties);
+  else if (earlyEvents && earlyEvents.length < MAX_EARLY_EVENTS) earlyEvents.push([event, properties]);
 }
 
 /** For tests only. */
 export function _resetForTests(): void {
   posthog = undefined;
+  earlyEvents = undefined;
   pendingUserId = undefined;
   identifiedAs = null;
 }

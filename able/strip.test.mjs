@@ -224,5 +224,7 @@ test("package.json loses a left-out Module's packages, with a warning for what s
   const without = render("frontend/package.json", { able: root, modules: all, keep: keep() });
   assert.doesNotMatch(without.text, /"posthog-js"/);
   const rootPkg = render("package.json", { able: root, modules: all, keep: keep() });
-  assert.ok(rootPkg.warnings.some((w) => w.includes("able/modules/analytics/MODULE.md")), rootPkg.warnings.join("\n"));
+  for (const name of ["analytics", "backend", "observability"]) {
+    assert.ok(rootPkg.warnings.some((w) => w.includes(`able/modules/${name}/MODULE.md`)), `${name}: ${rootPkg.warnings.join("\n")}`);
+  }
 });
