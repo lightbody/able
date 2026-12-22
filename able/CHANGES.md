@@ -55,6 +55,21 @@ section, with `analytics`).
 
 **Needs from you:** nothing.
 
+## 2026-12-21: The security advisory check no longer stops at 30
+
+**Why:** `scripts/github-alerts` checks fixes against every published
+advisory (the 2026-12-20 note), but GitHub's tool returns at most 30 at a
+time, can't be asked for more, and doesn't say so. `plan` could suggest a
+version with a known vulnerability, and `pr` could leave one out of
+`newlyVulnerable`. Vite, with 31 advisories, was already past the limit.
+Now an answer of 30 is asked for again in smaller parts, by package and
+then by severity. If a part still can't be read whole, the script stops
+with an error.
+
+**Touches:** `scripts/github-alerts`.
+
+**Needs from you:** nothing.
+
 ## 2026-12-21: Closed PRs' Previews are always deleted, conflicts or not
 
 **Why:** GitHub starts no `pull_request` workflow for a PR with merge
