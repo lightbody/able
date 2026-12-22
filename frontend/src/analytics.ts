@@ -67,8 +67,14 @@ const LAYOUT_ATTRIBUTES = new Set(
 
 /** Session replay's mask for one attribute. Exported for tests. */
 export function maskAttribute(name: string, value: string, element?: Element): string {
-  // A style can hold an address (a background image's signed link).
-  if (name === "style") return value.replace(/url\([^)]*\)/gi, "url()");
+  // A style can hold an address (a background image's signed link), in
+  // url() or as a quoted string (image-set): blank quoted strings first,
+  // so a ")" inside one can't end url() early, then whatever url() holds.
+  if (name === "style") {
+    return value
+      .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""')
+      .replace(/url\((?:\\.|[^)\\])*\)/gi, "url()");
+  }
   if (LAYOUT_ATTRIBUTES.has(name)) return value;
   // A stylesheet's address, so the recording still has its styles.
   if (name === "href" && element?.tagName === "LINK") return scrubText(value);

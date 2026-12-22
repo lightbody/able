@@ -116,6 +116,11 @@ describe("analytics", () => {
     expect(maskAttribute("style", "color: red; background-image: url(\"https://cdn.example/sam.jpg?sig=s3cret\")")).toBe(
       "color: red; background-image: url()",
     );
+    expect(maskAttribute("style", 'background:url("https://x.test/a(1).jpg?sig=s3cret")')).toBe("background:url()");
+    expect(maskAttribute("style", "background:url(https://x.test/a.jpg?sig=s3cret)")).toBe("background:url()");
+    expect(maskAttribute("style", 'background-image:image-set("https://x.test/b.jpg?sig=s3cret" 1x)')).toBe(
+      'background-image:image-set("" 1x)',
+    );
   });
 
   it("identifies by the user id alone, once, and resets when it's gone", async () => {
