@@ -54,6 +54,9 @@ jobs:
           node .github/scripts/e2e-check.mjs
           npm run typecheck --workspace=e2e
 
+      - name: Test the frontend
+        run: npm test --workspace=frontend
+
       # able:begin observability
       # Error fingerprints, the source map index and the telemetry proxy.
       - name: Test error fingerprints

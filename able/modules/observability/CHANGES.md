@@ -3,6 +3,29 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-21: Secrets in URLs no longer reach Grafana
+
+Grafana Faro put the page's full URL on every item it sent to Grafana
+Cloud, so with `auth` that included WorkOS's sign-in `code` and `state`.
+The backend's traces and logs carried each request's path and query the
+same way. Both now run everything they send through `scrub()` (the core's
+note of the same day): the browser in Faro's `beforeSend`, the backend in
+a span processor and a log processor ahead of the exporters.
+
+- **Why:** a secret in a URL was readable by anyone with access to the
+  Grafana Stack (lightbody/able#144). Sign-in codes are single-use, but
+  an app's own invite or reset links last longer.
+- **Touches:** `frontend/src/telemetry.ts` and its test (new),
+  `backend/src/telemetry.ts`, `backend/src/privacy.ts` (new, a copy of
+  `frontend/src/privacy.ts`; a test checks they match),
+  `backend/test/observability.test.ts`, `AGENTS.md`.
+- **Needs from you:** if a page or API path carries a secret, such as
+  `/invite/<token>`, add its prefix to `SECRET_PATHS` in both copies of
+  `privacy.ts`: paths aren't scrubbed until you do. What was sent before
+  stays in Grafana until its retention ends, so consider replacing any
+  long-lived links it holds. The backend's own output (`fly logs`) isn't
+  scrubbed.
+
 ## 2026-12-20: Fingerprint tests on Vite 6 and Vitest 4, for security fixes
 
 `observability/fingerprint/` moves to Vite 6.4.6 and Vitest 4.1.12 with

@@ -3,12 +3,15 @@
 
 import { context, type Span, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
+import { InMemoryLogRecordExporter, LoggerProvider, SimpleLogRecordProcessor } from "@opentelemetry/sdk-logs";
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 import Fastify, { type FastifyInstance } from "fastify";
 import { pino } from "pino";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppError, errorHandler } from "../src/errors.js";
 import { errorLogMixin } from "../src/observability.js";
+import { SECRET_PATHS } from "../src/privacy.js";
+import { scrubLogs, scrubSpans } from "../src/telemetry.js";
 
 const exporter = new InMemorySpanExporter();
 const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] });
@@ -107,5 +110,42 @@ describe("errorLogMixin", () => {
     expect(errorLogMixin({ err: new Error("x") }, 40)).toEqual({});
     expect(errorLogMixin({ msg: "x" }, 50)).toEqual({});
     expect(errorLogMixin({ err: new Error("x") }, 60)).toHaveProperty("error.fingerprint");
+  });
+});
+
+describe("secrets in URLs", () => {
+  beforeAll(() => void SECRET_PATHS.push("/invites/"));
+  afterAll(() => void (SECRET_PATHS.length = 0));
+
+  it("are scrubbed from spans before they're exported", async () => {
+    const out = new InMemorySpanExporter();
+    const spansOut = new TracerProvider({ spanProcessors: [scrubSpans, new SimpleSpanProcessor({ exporter: out })] });
+    const span = spansOut.getTracer("test").startSpan("GET");
+    span.setAttributes({ "url.path": "/invites/s3cret", "url.query": "code=s3cret&x=1", "server.port": 80 });
+    span.addEvent("exception", { "exception.message": "bad link /invites/s3cret" });
+    span.setStatus({ code: 2, message: "bad link /invites/s3cret" });
+    span.end();
+    await spansOut.forceFlush();
+    const [sent] = out.getFinishedSpans();
+    expect(sent.attributes).toEqual({
+      "url.path": "/invites/:redacted",
+      "url.query": "code=:redacted&x=1",
+      "server.port": 80,
+    });
+    expect(sent.events[0].attributes).toEqual({ "exception.message": "bad link /invites/:redacted" });
+    expect(sent.status.message).toBe("bad link /invites/:redacted");
+  });
+
+  it("are scrubbed from log records before they're exported", async () => {
+    const out = new InMemoryLogRecordExporter();
+    const logs = new LoggerProvider({ processors: [scrubLogs, new SimpleLogRecordProcessor({ exporter: out })] });
+    logs.getLogger("test").emit({
+      body: "GET /invites/s3cret",
+      attributes: { req: { method: "GET", url: "/invites/s3cret?token=s3cret" } },
+    });
+    await logs.forceFlush();
+    const [sent] = out.getFinishedLogRecords();
+    expect(sent.body).toBe("GET /invites/:redacted");
+    expect(sent.attributes.req).toEqual({ method: "GET", url: "/invites/:redacted?token=:redacted" });
   });
 });

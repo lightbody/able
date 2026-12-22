@@ -19,8 +19,10 @@ query it.
 
 - `backend/src/telemetry.ts`
 - `backend/src/observability.ts`
+- `backend/src/privacy.ts` (a copy of `frontend/src/privacy.ts`, which is core)
 - `backend/test/observability.test.ts`
 - `frontend/src/telemetry.ts`
+- `frontend/src/telemetry.test.ts`
 - `frontend/functions/`
 - `observability/`
 - `scripts/gcx`

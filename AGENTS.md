@@ -185,6 +185,7 @@ Frontend, from `frontend/`:
 - `npm run dev` -- Vite dev server on :5173.
   It proxies `/api` -> :8080. <!-- able:only backend -->
 - `npx tsc --noEmit` -- typecheck.
+- `npm test` -- vitest.
 - `npm run build` -- `tsc && vite build`, the full gate before calling a
   frontend change done.
 
@@ -405,6 +406,16 @@ a fixed set of questions, so it doesn't explore the whole stack.
   paths of that kind to `UNTRACED_PATHS` in `telemetry.ts`.
 
 <!-- able:end -->
+### Secrets in URLs
+
+Never put a secret in a URL without registering it in
+`frontend/src/privacy.ts`, which scrubs everything sent to Grafana. A
+query parameter goes in `SECRET_PARAMS` (`code`, `state` and the usual
+tokens are there already), and a path such as `/invite/<token>` goes in
+`SECRET_PATHS`, as `"/invite/"`.
+Copy the file to `backend/src/privacy.ts` after a change: a test checks <!-- able:only backend -->
+that they match, so list the backend's own paths in both. <!-- able:only backend -->
+
 <!-- able:end -->
 ## Specs and Plans
 

@@ -222,7 +222,7 @@ shows the same live query from the terminal.
 ```bash
 npm test --workspace=shared        # pure-function unit tests # able:only backend
 npm test --workspace=backend       # HTTP integration tests # able:only backend
-cd frontend && npm test            # currently no frontend tests; add as components appear
+npm test --workspace=frontend      # frontend unit tests
 npm test --workspace=e2e           # browser tests that need nothing deployed
 ```
 
