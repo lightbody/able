@@ -15,10 +15,10 @@ can't be deleted fails "Tear down preview".
 - **Why:** a project holds a limited number of branches, and at the limit
   no new Preview deploys.
 - **Touches:** `.github/scripts/delete-neon-branch.js` (new),
-  `.github/workflows/preview-teardown.yml` (new, core).
-- **Needs from you:** a look for branches left behind already. Your agent
-  can list the Neon branches named `preview/pr-<n>` whose PR is closed,
-  and delete them once you say so.
+  `.github/workflows/preview-teardown.yml` and
+  `.github/workflows/preview-sweep.yml` (new, core).
+- **Needs from you:** nothing beyond the core note of the same day, whose
+  daily sweep deletes branches left behind already.
 
 ## 2026-12-20: Node 24 in the Neon steps
 

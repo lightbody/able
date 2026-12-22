@@ -1,17 +1,14 @@
 name: Preview Teardown
 
-# Deletes a pull request's Preview when it closes, merged or not.
-# able:begin backend
-# A step that leaves something running fails the job, because leftovers cost
-# money.
-# able:end
+# Deletes a pull request's Preview when it closes, merged or not. A step that
+# leaves something behind fails the job.
 #
-# pull_request_target, because GitHub never starts pull_request workflows for
-# a PR with merge conflicts, so closing one would leave its Preview running.
-# It runs the default branch's version of this file and has the repo's
-# secrets, so never check out or run the PR's own code here.
+# GitHub starts no pull_request workflows for a PR with merge conflicts, so
+# preview-sweep.yml deletes those Previews, within a day. pull_request_target
+# would run for them too, but it hands the repo's secrets to a run anyone's
+# PR can start, and GitHub blocks it on public repos by default.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions:
@@ -24,8 +21,7 @@ concurrency:
 
 jobs:
   config:
-    # A fork's PR gets no Preview, and its branch name could match someone
-    # else's.
+    # A fork's PR gets no secrets, so it has no Preview to delete.
     if: github.event.pull_request.head.repo.full_name == github.repository
     uses: ./.github/workflows/deploy-config.yml
 
@@ -36,7 +32,6 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # The default branch, not the PR: pull_request_target's default.
       - uses: actions/checkout@v4
 
       - name: Load deploy config
@@ -84,7 +79,6 @@ jobs:
 
       - name: Delete Cloudflare Pages preview deployments
         if: ${{ !cancelled() }}
-        continue-on-error: true
         uses: actions/github-script@v7
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
