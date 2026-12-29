@@ -721,9 +721,7 @@ In the cloned repo:
    every Module. It does four things:
    - **Removes what the app doesn't have:** the files and marked lines of
      every Module left out, and always Able's own files (`PLAYBOOK.md`,
-     `able/`, and Able's landing page and checks: `site/`,
-     `.github/workflows/site.yml`, `.github/workflows/able.yml` and
-     `.github/scripts/site-comment.js`).
+     `LICENSE`, `able/` and `.github/workflows/able.yml`).
    - **Strips the Module markers** (`able:begin`, `able:end` and
      `able:only` comments) from every file, keeping the code between them.
    - **Renames the placeholders** in every file, including

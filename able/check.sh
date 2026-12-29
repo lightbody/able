@@ -56,7 +56,7 @@ if [ -n "$left_out" ] && git grep -n -i -E "$left_out" -- . ':!package-lock.json
   fail "the app still mentions a module it doesn't have (mark those lines in the template)"
 fi
 grep -q "Learned up to:\*\* 0123abc" ABLE.md || fail "ABLE.md doesn't record the Able commit"
-[ ! -e able ] && [ ! -e PLAYBOOK.md ] && [ ! -e site ] || fail "Able's own files are left"
+[ ! -e able ] && [ ! -e PLAYBOOK.md ] || fail "Able's own files are left"
 
 npm install --no-audit --no-fund > /dev/null
 if [ -d observability/fingerprint ]; then

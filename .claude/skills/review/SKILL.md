@@ -185,7 +185,9 @@ question, since the owner may have decided no one will ask.
 - Docs and skills mention a service only inside its Module's markers.
 - Terms from `PLAYBOOK.md`'s table are used as they're defined there,
   and a new or renamed one is updated everywhere in the same PR.
-- `site/`'s claims still match what the template and playbook do.
+- Does it change something https://able.lightbody.net says or shows
+  (the setup steps, the prompt, the services)? Then the PR description
+  notes the follow-up for `lightbody/able-site`.
 <!-- able:end -->
 
 ## This app's checks

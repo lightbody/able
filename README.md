@@ -48,8 +48,8 @@ configures CI, and verifies Production and Previews. Claude asks for each token 
 permissions it needs at the time, and has you narrow them once setup is
 done, so later sessions can debug the app without setup-level access.
 
-The landing page at **https://able.lightbody.net** lives in `site/` and
-deploys with `.github/workflows/site.yml`. New apps don't get either.
+Able's website, **https://able.lightbody.net**, is itself an app made from
+Able: [`lightbody/able-site`](https://github.com/lightbody/able-site).
 
 The app's optional parts (`backend`, `auth`, `postgres`, `observability`,
 `analytics`, `custom-domain`, `software-factory`)

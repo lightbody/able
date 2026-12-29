@@ -9,30 +9,15 @@ This file holds the guidelines for any coding agent working on the app.
 Claude Code loads it. Edit this file, not that one.
 
 <!-- able:begin template -->
-## Able's landing page (template repo only)
+## Able's website (template repo only)
 
-`site/` is Able's own marketing page, served at https://able.lightbody.net
-from the Cloudflare Pages project `able-site`. It's plain static HTML/CSS
-(`site/index.html`, `site/styles.css`): no build step, and not an npm
-workspace. `.github/workflows/site.yml` deploys it: a push to `main` goes to
-production, and a PR that touches `site/` gets a preview at
-`<branch>.able-site.pages.dev`, linked from a PR comment and deleted when
-the PR closes. It uses the `SITE_CLOUDFLARE_API_TOKEN` secret (Pages Edit
-only), and only runs on `lightbody/able`. PLAYBOOK.md step 8 deletes
-`site/`, `site.yml` and `.github/scripts/site-comment.js` from new apps
-(they're in the `template` Module), so
-nothing else may depend on them. Keep the page's claims in step with what
-the template and playbook actually do.
-The `lightbody.net` zone makes browsers cache static files for a day
-(`index.html` is always revalidated), so `site.yml` appends `?v=<commit>` to
-the `styles.css` and `favicon.svg` links at deploy time. Add any new asset
-file to that step's `sed` pattern, or it can go stale after a deploy. The
-setup wizard's screenshots, `site/screens/<step>.jpg` (phone screenshots,
-one per step), are covered by it: it versions any `src="screens/….jpg"`.
-`site/og.png` is the 1200x630 share card (OpenGraph and Twitter tags in
-`index.html`). It's referenced by absolute production URL, which `site.yml`
-versions too, so a Preview's card only resolves once the file is on `main`.
-Redraw it when the headline changes.
+Able's website, https://able.lightbody.net, is an app of its own, made
+from this template: [`lightbody/able-site`](https://github.com/lightbody/able-site).
+Nothing here builds or deploys it. It describes Able, though: what it is,
+the services it uses, and a setup wizard with the steps, screenshots and
+prompt that `README.md` and `PLAYBOOK.md` ("Before the session") also
+give. When a change here makes something the website says wrong, tell the
+user what has to change in `able-site`, and note it in the PR description.
 
 ## Modules (template repo only)
 
@@ -68,7 +53,7 @@ The "Terms" table in `PLAYBOOK.md` is Able's glossary: App Name, App
 Handle, the App Environments (Development, Preview, Production), Agent
 Environment, Claude Code Tokens, CI Tokens, Module, Baseline and the rest. Use
 those terms, capitalized as proper nouns, in the playbook, `README.md`,
-`SECRETS.md`, this file and `site/`. If you add or rename one, update the
+`SECRETS.md` and this file. If you add or rename one, update the
 table and every file that uses it in the same change. The "Terms" section
 below is the subset that stays in new apps, so keep it in step too.
 
