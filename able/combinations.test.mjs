@@ -68,9 +68,9 @@ test("a combination of every buildable module is the all job", () => {
 });
 
 test("template files and files that describe markers are left out", () => {
-  const modules = { a: mod(), b: mod(), template: mod([], ["site/"]) };
+  const modules = { a: mod(), b: mod(), template: mod([], ["own/"]) };
   const files = [
-    { path: "site/x.html", text: "<!-- able:only a,b -->\n" },
+    { path: "own/x.html", text: "<!-- able:only a,b -->\n" },
     { path: "able/README.md", text: "x // able:only a,b\n" },
     { path: "x.ts", text: "x(); // able:only a\ny(); // able:only b\n" },
   ];
