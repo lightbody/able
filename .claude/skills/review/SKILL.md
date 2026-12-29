@@ -175,19 +175,8 @@ question, since the owner may have decided no one will ask.
 <!-- able:begin template -->
 ### Able's own files (template repo only)
 
-- A change to a file apps receive has change notes
-  (`able/CHANGES.md`, or the Module's own `CHANGES.md`),
-  or a `No-change-notes:` trailer that says why.
-- A new file is listed in its Module's `MODULE.md`, unless it's core.
-- A Module's code is in files it owns, with one registration line
-  in a shared file, not many markers.
-  A marker inside another Module's block adds a combination to CI.
-- Docs and skills mention a service only inside its Module's markers.
-- Terms from `PLAYBOOK.md`'s table are used as they're defined there,
-  and a new or renamed one is updated everywhere in the same PR.
-- Does it change something https://able.lightbody.net says or shows
-  (the setup steps, the prompt, the services)? Then the PR description
-  notes the follow-up for `lightbody/able-site`.
+Follow the `able-dev` skill's "Reviewing a pull request" as well.
+Where it differs from this one, it wins.
 <!-- able:end -->
 
 ## This app's checks

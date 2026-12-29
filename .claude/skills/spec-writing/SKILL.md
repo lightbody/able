@@ -16,6 +16,11 @@ Both are Markdown, discussed in PR line comments, which work in the
 GitHub mobile app.
 The user reviews them there, often from a phone.
 
+<!-- able:begin template -->
+In Able itself, Plans go in `able/docs/plans/` and there are no Specs:
+see the `able-dev` skill.
+
+<!-- able:end -->
 ## Which one a PR needs
 
 Any of these is a normal PR. Pick the lightest one that fits, and if
