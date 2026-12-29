@@ -24,6 +24,11 @@ when its pull request gets a review, a review comment or a CI result:
 that's **Build: continue** for the build agent's PR,
 and **Dependencies: continue** for the dependency agent's (by its footer).
 
+<!-- able:begin template -->
+In Able itself (`lightbody/able`), read the `able-dev` skill too, every
+time: it says what differs here, and wins where it does.
+
+<!-- able:end -->
 Read "Rules" first, every time. Then do the one procedure that matches.
 Each opens with checks: at the first that fails, stop,
 and say why in one line.

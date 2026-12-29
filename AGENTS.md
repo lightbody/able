@@ -65,6 +65,14 @@ Plans there. Able's own work gets a Plan, but no Spec, in
 skill. The one Spec in this repo, `docs/specs/greetings.md`, is the
 example apps get with `postgres`.
 
+## Able's own background agents (template repo only)
+
+The background agents run on Able too, with the skills apps get plus
+**`able-dev`** (`.claude/skills/able-dev/SKILL.md`), which only Able has:
+how to review, build and patch the template itself. Follow it in any
+session that reviews or changes Able. Their task's id is the GitHub
+repository variable `FACTORY_TASK_ID`: keep it out of
+`.github/deploy.env`, which every new app starts from.
 <!-- able:end -->
 
 ## Terms
