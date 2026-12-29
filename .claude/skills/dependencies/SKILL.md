@@ -107,6 +107,8 @@ Browser tests, rather than one per package.
    left the lockfile. One that breaks something you can't fix within
    those limits, or needs the owner's decision, is left out (step 4
    there), so it doesn't hold back the rest.
+   When they're all in, run `able/check.sh all` as well, as the
+   `able-dev` skill says, to prove the full app still builds.
 4. **Open the PR** ("The pull request"). Before you push, check with
    `scripts/github-alerts pr HEAD`: each package you fixed shows
    `toFixesAll: true`, `newlyVulnerable` is empty, and nothing else

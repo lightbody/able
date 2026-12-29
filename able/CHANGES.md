@@ -20,6 +20,16 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-29: Security fixes are checked with a full build
+
+**Why:** after updating the packages one at a time, the agent now also
+builds everything together, so two updates that only break each other
+are caught before the pull request opens.
+
+**Touches:** `.claude/skills/dependencies/SKILL.md`.
+
+**Needs from you:** nothing.
+
 ## 2026-12-22: The `able` skill's stripper handles package.json, and privacy tests keep the app's paths
 
 **Why:** two things an app adding a Module tripped over. JSON files have
