@@ -24,6 +24,25 @@ events, leave the option out.
   `frontend/src/telemetry.ts` and its test.
 - **Needs from you:** nothing.
 
+## 2026-12-30: Long error reports can't tie up the telemetry proxy
+
+Error fingerprints were worked out with regular expressions that got much
+slower as their input got longer: one crafted error message of 64 KB could
+take many seconds. They're rewritten so the time grows only in proportion
+to the input. **No fingerprint changes:** `test/golden.test.js` passes as
+it was, and old and new gave the same answer on 12 million random inputs.
+So every known bug keeps its issue.
+
+- **Why:** the telemetry proxy (a Cloudflare Pages Function) takes error
+  reports from anyone who can reach it, so a few crafted ones could waste
+  its CPU time and lose real reports. It exposed no data. If GitHub's
+  CodeQL is on, this fixes its `js/polynomial-redos` alerts in
+  `observability/fingerprint/index.js`.
+- **Touches:** `observability/fingerprint/index.js` and its tests, with a
+  new one, `test/linear-time.test.js`. If your app changed the regular
+  expressions in `index.js`, keep what they match.
+- **Needs from you:** nothing.
+
 ## 2026-12-21: A second OTLP destination for the backend
 
 The backend can send a copy of its traces, metrics and logs to a second

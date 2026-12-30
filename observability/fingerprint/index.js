@@ -11,6 +11,11 @@
 // app that pulls it in. test/golden.test.js holds fixed values, and has to
 // keep passing unchanged.
 //
+// EVERY STEP TAKES TIME IN PROPORTION TO ITS INPUT. Anyone can send the
+// telemetry proxy a message or a stack, so a regular expression that
+// backtracks lets them burn its CPU time. Where one would, this uses string
+// searches instead. test/linear-time.test.js times each on long inputs.
+//
 // The layers follow Grafana's for browser errors:
 // https://grafana.com/docs/grafana-cloud/observe-and-act/monitor-applications/frontend-observability/configure/error-fingerprinting/
 //
@@ -37,20 +42,69 @@ function hash(input) {
   return h.toString(16).padStart(16, "0");
 }
 
+// What `.` in a regular expression doesn't match.
+const LINE_BREAK = /([\n\r\u2028\u2029])/;
+
+/**
+ * V8's, Safari's and Firefox's null access errors, the same for any property
+ * or expression:
+ *
+ *   Cannot read properties of undefined (reading '…')
+ *   undefined is not an object (evaluating '…')
+ *   can't access property …, … is undefined      (at the message's end)
+ */
+function foldNullAccess(message) {
+  const lines = message.split(LINE_BREAK).map((line) => foldQuoted(foldQuoted(line, V8_NULL_ACCESS), SAFARI_NULL_ACCESS));
+  lines.push(foldFirefoxNullAccess(lines.pop()));
+  return lines.join("");
+}
+
+// Each up to its opening quote. V8's older messages have no quoted part.
+const V8_NULL_ACCESS = /Cannot read propert(?:y|ies) of (undefined|null)( \(reading ')?/g;
+const SAFARI_NULL_ACCESS = /(undefined|null) is not an object( \(evaluating ')/g;
+
+/**
+ * Folds each match of `start` in one line. The quoted part can hold quotes
+ * and parentheses (Safari quotes the whole expression), so it runs to the
+ * line's last `')`.
+ */
+function foldQuoted(line, start) {
+  const close = line.lastIndexOf("')");
+  let out = "";
+  let from = 0;
+  for (const m of line.matchAll(start)) {
+    const end = m.index + m[0].length;
+    const quoted = m[2] !== undefined && end <= close;
+    // Safari's message is only folded with its quoted part.
+    if (!quoted && start === SAFARI_NULL_ACCESS) continue;
+    if (m.index < from) continue; // inside a quoted part already folded
+    out += `${line.slice(from, m.index)}Cannot read properties of ${m[1]}`;
+    from = quoted ? close + 2 : end - (m[2]?.length ?? 0);
+  }
+  return out + line.slice(from);
+}
+
+function foldFirefoxNullAccess(line) {
+  const start = "can't access property ";
+  const at = line.indexOf(start);
+  const end = / is (undefined|null)$/.exec(line);
+  if (at < 0 || !end) return line;
+  const comma = line.indexOf(", ", at + start.length);
+  if (comma < 0 || comma + 2 > end.index) return line;
+  return `${line.slice(0, at)}Cannot read properties of ${end[1]}`;
+}
+
 /** Replaces the parts of a message that vary between occurrences of one bug. */
 export function canonicalMessage(message) {
-  return String(message ?? "")
+  const text = String(message ?? "")
     .replace(/^Uncaught\s+/, "")
-    .replace(/^(?:\w*Error:\s+)?/, "")
-    // V8's, Safari's and Firefox's null access errors, the same for any
-    // property or expression. The quoted part can hold parentheses (Safari
-    // quotes the whole expression), so it runs to the last quote.
-    .replace(/Cannot read propert(?:y|ies) of (undefined|null)(?: \(reading '.*'\))?/g, "Cannot read properties of $1")
-    .replace(/(undefined|null) is not an object \(evaluating '.*'\)/g, "Cannot read properties of $1")
-    .replace(/can't access property .*, .* is (undefined|null)$/g, "Cannot read properties of $1")
+    .replace(/^(?:\w*Error:\s+)?/, "");
+  return foldNullAccess(text)
     .replace(/\bhttps?:\/\/\S+/g, "<url>")
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<uuid>")
-    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>")
+    // Matches each whole run of an address's characters, whether or not a
+    // domain follows, so no run is read again from its second character.
+    .replace(/[\w.+-]+(@[\w-]+\.[\w.-]+)?/g, (run, domain) => (domain ? "<email>" : run))
     .replace(/\d{4}-\d{2}-\d{2}[T ][\d:.]+(?:Z|[+-]\d{2}:?\d{2})?/g, "<timestamp>")
     .replace(/(?:\/[\w.-]+){2,}/g, "<path>")
     .replace(/'[^']*'|"[^"]*"|`[^`]*`/g, "<value>")
@@ -82,19 +136,26 @@ export function isLibraryFrame(frame) {
 export function normalizeFile(file) {
   const path = String(file ?? "")
     .replace(/^file:\/\//, "")
-    .replace(/[?#].*$/, "");
-  const m = /([^/]+)\/(?:src|dist)\/(.+)$/.exec(path);
-  const rel = m ? `${m[1]}/src/${m[2]}` : path.replace(/^\/+/, "");
+    .split(/[?#]/, 1)[0];
+  // Starts at a whole folder name, so none is read again from its second
+  // character.
+  const m = /(?:^|\/)([^/]+)\/(?:src|dist)\/(?=[^])/.exec(path);
+  const rel = m ? `${m[1]}/src/${path.slice(m.index + m[0].length)}` : path.replace(/^\/+/, "");
   return rel.replace(/\.(?:[cm]?js|[cm]?ts|jsx|tsx)$/, "");
 }
 
 /** Drops what isn't part of a function's name: V8's `async `, `new `, `[as x]`. */
 export function normalizeFn(fn) {
-  const name = String(fn ?? "")
-    .replace(/^(?:async|new)\s+/, "")
-    .replace(/\s*\[as [^\]]+\]$/, "")
-    .trim();
+  const name = withoutAlias(String(fn ?? "").replace(/^(?:async|new)\s+/, "")).trim();
   return isRealName(name) ? name : "";
+}
+
+/** Without V8's `[as x]` at the end. */
+function withoutAlias(name) {
+  if (!name.endsWith("]")) return name;
+  const start = name.indexOf("[as ", name.lastIndexOf("]", name.length - 2) + 1);
+  const empty = start + "[as ".length === name.length - 1;
+  return start < 0 || empty ? name : name.slice(0, start);
 }
 
 // Not a name: V8's "<anonymous>" and "Object.<anonymous>", Faro's "?", and
@@ -103,21 +164,27 @@ function isRealName(fn) {
   return fn !== "" && fn !== "?" && fn !== "anonymous" && !fn.endsWith("<anonymous>");
 }
 
-// "    at fn (file:line:col)", "    at file:line:col", "    at async fn (...)"
-const V8_FRAME = /^\s*at (?:(.+?) \()?(.*?)(?::(\d+))?(?::(\d+))?\)?$/;
+// The end of a frame's place: ":line:col)", each part optional.
+const V8_POSITION = /(?::(\d+))?(?::\d+)?\)?$/;
 
-/** Frames from a Node (V8) stack, top first. */
+/**
+ * Frames from a Node (V8) stack, top first: "    at fn (file:line:col)",
+ * "    at file:line:col" or "    at async fn (...)".
+ */
 export function parseV8Stack(stack) {
   if (!stack) return [];
   const frames = [];
   for (const line of String(stack).split("\n")) {
-    if (!/^\s*at /.test(line)) continue;
-    const m = V8_FRAME.exec(line);
-    if (!m) continue;
+    const text = line.trimStart();
+    if (!text.startsWith("at ") || LINE_BREAK.test(text)) continue;
+    const rest = text.slice("at ".length);
+    const paren = rest.indexOf(" (", 1);
+    const place = paren < 0 ? rest : rest.slice(paren + 2);
+    const position = V8_POSITION.exec(place);
     frames.push({
-      fn: (m[1] ?? "").trim(),
-      file: (m[2] ?? "").trim(),
-      ...(m[3] ? { line: Number(m[3]) } : {}),
+      fn: paren < 0 ? "" : rest.slice(0, paren).trim(),
+      file: place.slice(0, position.index).trim(),
+      ...(position[1] ? { line: Number(position[1]) } : {}),
     });
   }
   return frames;

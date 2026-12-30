@@ -22,6 +22,10 @@ on:
         description: "'true' when .github/deploy.env has no empty values"
         value: ${{ jobs.check.outputs.configured }}
 
+# What a job's GITHUB_TOKEN can do, unless the job asks for more itself.
+permissions:
+  contents: read
+
 jobs:
   check:
     name: Check deploy config

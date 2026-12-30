@@ -7,6 +7,10 @@ on:
     branches: [main]
   pull_request:
 
+# What a job's GITHUB_TOKEN can do, unless the job asks for more itself.
+permissions:
+  contents: read
+
 jobs:
   docs:
     uses: ./.github/workflows/docs-only.yml
