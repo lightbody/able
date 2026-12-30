@@ -107,6 +107,13 @@ describe("errorFingerprint", () => {
 });
 
 describe("canonicalMessage", () => {
+  it("folds every null access in a message, before and after a quoted one", () => {
+    const one = "Cannot read property of null";
+    expect(canonicalMessage(`${one}, ${one} (reading 'a'), ${one}`)).toBe(
+      "Cannot read properties of null, Cannot read properties of null, Cannot read properties of null",
+    );
+  });
+
   it("replaces what varies between occurrences", () => {
     expect(
       canonicalMessage(
