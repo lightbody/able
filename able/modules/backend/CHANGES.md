@@ -3,6 +3,18 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-30: Backend workflows ask for the least access to the repo
+
+`backend.yml` and `preview.yml` now start from `permissions: contents:
+read`, like the core's workflows (its note of the same day, which says
+what to do if your app added a job that writes to GitHub).
+
+- **Why:** their jobs got the repo's default access, which may be write.
+  It fixes CodeQL's `actions/missing-workflow-permissions` alerts there.
+- **Touches:** `.github/workflows/backend.yml`,
+  `.github/workflows/preview.yml`.
+- **Needs from you:** nothing.
+
 ## 2026-12-21: A step for PostHog in deploy-backend
 
 With `analytics` and `observability`, and `.github/deploy.env`'s

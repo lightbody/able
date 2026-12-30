@@ -12,6 +12,10 @@ on:
         description: "'true' when this is a pull request that changes only files under docs/"
         value: ${{ jobs.check.outputs.docs-only }}
 
+# What a job's GITHUB_TOKEN can do, unless the job asks for more itself.
+permissions:
+  contents: read
+
 jobs:
   check:
     name: Check for a docs-only change

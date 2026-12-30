@@ -6,6 +6,10 @@ on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
 
+# What a job's GITHUB_TOKEN can do, unless the job asks for more itself.
+permissions:
+  contents: read
+
 jobs:
   criteria:
     # Every Spec criterion has a test citing it ([NOTES-2] in the title),
