@@ -139,8 +139,8 @@ export function normalizeFile(file) {
     .split(/[?#]/, 1)[0];
   // Starts at a whole folder name, so none is read again from its second
   // character.
-  const m = /(?:^|\/)([^/]+)\/(?:src|dist)\/([^]+)$/.exec(path);
-  const rel = m ? `${m[1]}/src/${m[2]}` : path.replace(/^\/+/, "");
+  const m = /(?:^|\/)([^/]+)\/(?:src|dist)\/(?=[^])/.exec(path);
+  const rel = m ? `${m[1]}/src/${path.slice(m.index + m[0].length)}` : path.replace(/^\/+/, "");
   return rel.replace(/\.(?:[cm]?js|[cm]?ts|jsx|tsx)$/, "");
 }
 
