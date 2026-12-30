@@ -34,14 +34,15 @@ Checked by configuring a copy of `main` with `--modules none`:
 
 ### README's opening
 
-- Reword it so it's true of every app, with no marker:
+- Agreed: one generic statement, true of every app, with no marker:
 
   > A new app, set up and deployed, with no features of its own yet.
   > Replace this with what the app does as features land.
 
 ### The custom domain's lines
 
-- Mark them `able:only custom-domain`, like any other Module's lines.
+- Agreed: mark them `able:only custom-domain`, so setup strips them
+  from an app without a Custom Domain.
 - The issue says `configure.mjs` can't strip them,
   because the Module owns no files. It can:
   markers need only the Module's name.
@@ -96,7 +97,4 @@ Checked by configuring a copy of `main` with `--modules none`:
 
 ## Open questions
 
-1. Mark the custom domain's lines, or edit them in step 11?
-   Recommended: mark them.
-2. Is the README's new opening right?
-   Recommended: the wording above.
+None. Both were answered on the pull request.
