@@ -21,6 +21,10 @@ on:
       - .github/actions/**
       - .github/workflows/backend.yml
 
+# What a job's GITHUB_TOKEN can do, unless the job asks for more itself.
+permissions:
+  contents: read
+
 jobs:
   config:
     uses: ./.github/workflows/deploy-config.yml

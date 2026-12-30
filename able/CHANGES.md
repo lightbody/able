@@ -20,6 +20,23 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-30: Workflows ask for the least access to the repo
+
+**Why:** jobs that didn't say what their `GITHUB_TOKEN` may do got the
+repo's default, which on some repos is write access to everything. Every
+workflow now starts from `permissions: contents: read`, and the jobs that
+need more (commenting on a pull request, recording a deployment) ask for
+it themselves, as they already did. If GitHub's CodeQL is on, this fixes
+its `actions/missing-workflow-permissions` alerts. If your app added a job
+to one of these workflows that writes to GitHub (a comment, a label, a
+release), give that job its own `permissions` block, or it will fail with
+"Resource not accessible by integration".
+
+**Touches:** `.github/workflows/frontend.yml`, `specs.yml`,
+`docs-only.yml` and `deploy-config.yml`.
+
+**Needs from you:** nothing.
+
 ## 2026-12-30: Docs that are true of a small app
 
 **Why:** an app with few Modules, such as a static site, got a README
