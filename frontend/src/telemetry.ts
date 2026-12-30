@@ -72,7 +72,9 @@ export async function initTelemetry(): Promise<void> {
       environment: import.meta.env.VITE_DEPLOY_ENVIRONMENT,
     },
     instrumentations: [
-      ...sdk.getWebInstrumentations(),
+      // Faro 2.16 and later also send a "faro.navigation" event, with both
+      // URLs, for each page change unless told not to.
+      ...sdk.getWebInstrumentations({ trackNavigation: false }),
       new TracingInstrumentation({
         instrumentationOptions: {
           // able:begin backend

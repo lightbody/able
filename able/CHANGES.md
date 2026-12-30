@@ -20,6 +20,18 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-30: A security fix in the browser telemetry's packages
+
+**Why:** a medium-severity alert on ua-parser-js
+(GHSA-xmcr-vgrj-vxj8), which only comes with Grafana Faro, the browser
+half of the `observability` Module. That Module's note of the same day
+has the whole change. An app without `observability` doesn't have the
+package and can skip this.
+
+**Touches:** `frontend/package.json`, `package-lock.json`.
+
+**Needs from you:** nothing.
+
 ## 2026-12-30: Docs that are true of a small app
 
 **Why:** an app with few Modules, such as a static site, got a README
