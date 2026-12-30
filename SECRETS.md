@@ -138,23 +138,24 @@ is named `myapp-claude-code`.
 | Neon | `console.neon.tech` | API key, **Project-scoped** to this app's project | full access to that one project. Neon has no finer-grained or read-only keys. | inspect and manage branches (including Preview branches), Realtime settings, and connection details for HTTPS SQL | <!-- able:only postgres -->
 | Fly | `api.fly.io` and `api.machines.dev` (the same token in both, saved without any `FlyV1 ` prefix) | **Org Deploy Token** for this app's own Fly org (`FLY_ORG`) | deploy and manage apps in that org only. Fly personal access tokens no longer work. | inspect and restart Production and every Preview app | <!-- able:only backend -->
 | Cloudflare | `api.cloudflare.com` | User API token | **Account** policy for your account: `Cloudflare Pages` → `Edit`, `Account Settings` → `Read`, `Account Analytics` → `Read` | inspect and retry Pages deployments and build logs, read account analytics. Cloudflare can't narrow a token to one project. |
-| Cloudflare, custom domain only | same token | same token | **Zone** policy for that zone only: `DNS` → `Read`, `Zone` → `Read` | inspect the domain's DNS records and zone |
+| Cloudflare, only if the Custom Domain's DNS is on Cloudflare in the same account | same token | same token | **Zone** policy for that zone only: `DNS` → `Read`, `Zone` → `Read` | inspect the domain's DNS records and zone | <!-- able:only custom-domain -->
 | GitHub | `api.githubcopilot.com` (GitHub's MCP server), saved as `Bearer` | **fine-grained personal access token**, only this repo (see "GitHub security alerts" below) | Repository permissions **Dependabot alerts** and **Code scanning alerts**, both Read-only. GitHub adds **Metadata**: Read-only. Nothing else. | read the repo's security alerts with `scripts/github-alerts` (the `dependencies` skill). Claude Code's own GitHub access can't: its GitHub App has no permission for alerts. |
 | WorkOS | `api.workos.com` | API key from the WorkOS Production environment, named `myapp-claude-code`, with a short expiry (such as 1 hour) unless the user chose otherwise | full access: WorkOS keys have no scopes, only an expiry. When it has expired (a 401), ask for a fresh one with a card. | set the JWT template, check users and sessions, and delete leftover `e2e+…@example.com` Test Users. Nothing else without the user's say-so: it can change every real user. It can't run a password sign-in, which needs the key in the request body, where the proxy can't put it. | <!-- able:only auth -->
 | Grafana | the Grafana Stack's host (from `GRAFANA_STACK_URL`, `<stack slug>.grafana.net`), saved as `Bearer` | token of the Grafana Stack's **service account** `myapp-claude-code` (**Administration → Users and access → Service accounts**) | basic role **Viewer**, nothing added. Viewer also brings `grafana-kowalski-app.sourcemaps:write` from Frontend Observability's own defaults (uploading source maps; harmless) | query logs, traces and metrics with `scripts/gcx` (the `observability` skill) | <!-- able:only observability -->
 | PostHog | `mcp.posthog.com` (PostHog's MCP server), saved as `Bearer` | **personal API key** named `myapp-claude-code` (PostHog → **Settings → Personal API keys**), made with the **MCP Server** preset | limited to **this app's project** only, every scope it allows set to **Read**. `.mcp.json` also asks the server for its read-only tools. | read product analytics (events, people, insights) through the MCP server (the `analytics` skill). The project key in `deploy.env` isn't a secret: it can only send events. | <!-- able:only analytics -->
 
-During setup some of them start wider, and setup narrows each to the
-Baseline as soon as it's done with it, and in any case before it finishes:
+If setup needs a token to start wider than this, it narrows the token to
+the Baseline as soon as it's done with it, and in any case before it
+finishes.
 
-- Cloudflare with `DNS` → `Edit`, to create a Custom Domain's record.
+- Cloudflare starts with `DNS` → `Edit`, to create the Custom Domain's record. <!-- able:only custom-domain -->
 <!-- able:begin postgres -->
-- Neon as an **organization** key, to create the project.
+- Neon starts as an **organization** key, to create the project.
 <!-- able:end -->
 <!-- able:begin observability -->
-- Grafana with **Frontend Observability → Editor** added, to create the
+- Grafana starts with **Frontend Observability → Editor** added, to create the
   Faro app.
-- Cloudflare with `Workers R2 Storage` → `Edit`, to create the source map
+- Cloudflare starts with `Workers R2 Storage` → `Edit`, to create the source map
   bucket and its lifecycle rules. Never kept: the upload's own R2 token
   is a CI Token, and nothing later needs Claude to touch R2.
 <!-- able:end -->

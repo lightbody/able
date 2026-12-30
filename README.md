@@ -74,8 +74,8 @@ license however they like. If Able helped you, though, please say so:
 
 # My App
 
-"Hello world" for a new app, with everything it was set up with working
-end to end. Replace it with real features as they land.
+A new app, set up and deployed, with no features of its own yet.
+Replace this with what the app does as features land.
 
 ## Stack
 

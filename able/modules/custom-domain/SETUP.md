@@ -100,7 +100,7 @@ that's already in Production, do Step 1, Step 4, Step 11 and Step 12.
   no Zone policy. Adding one, with **DNS → Edit** and **Zone → Read**,
   is a widening for the task: follow `SECRETS.md`, "Widening a token for
   a task". Step 12 then narrows DNS to **Read**, which is the Baseline
-  for an app with a Custom Domain (`SECRETS.md` already has that row).
+  for an app with a Custom Domain (adding this Module brings that row into `SECRETS.md`).
 - **Step 11, item 2:** the new `PROD_FRONTEND_ORIGIN` goes in a pull
   request like any other change, not a push to `main`.
 - **What users notice:** the app moves to the domain. With `backend`,
