@@ -272,7 +272,9 @@ that decrypts the capability and asserts the SQL and params, like the
   access: see `SECRETS.md`) have the `myapp-claude-code` Claude Code
   Tokens, injected by the network proxy and separate from the CI Tokens:
   - `api.cloudflare.com` (Pages Edit, Account Settings and Account
-    Analytics Read, plus DNS and Zone Read for a custom domain)
+    Analytics Read)
+    and, if the Custom Domain's DNS is on Cloudflare in the same <!-- able:only custom-domain -->
+    account, DNS and Zone Read on its zone <!-- able:only custom-domain -->
   - `api.githubcopilot.com` (a GitHub token that can only read this
     repo's Dependabot and code scanning alerts, used by
     `scripts/github-alerts`)

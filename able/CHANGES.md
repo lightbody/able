@@ -20,6 +20,24 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2026-12-30: Docs that are true of a small app
+
+**Why:** an app with few Modules, such as a static site, got a README
+that said "Hello world … working end to end", and an `AGENTS.md` and
+`SECRETS.md` that listed a custom domain's permissions on Claude's
+Cloudflare token even with no domain. The README now opens with a plain
+line that's true of any new app, and those permission lines belong to the
+`custom-domain` Module. Only wording changes: no token or setting does.
+If your app has its own domain but `ABLE.md` doesn't list
+`custom-domain`, keep the lines, and add the Module to that list. If your
+README already describes your app, skip that part.
+
+**Touches:** `README.md` (its opening), `AGENTS.md` (the Cloudflare
+entry in the list of Claude Code Token hosts), `SECRETS.md` ("The
+baseline").
+
+**Needs from you:** nothing.
+
 ## 2026-12-22: The `able` skill's stripper handles package.json, and privacy tests keep the app's paths
 
 **Why:** two things an app adding a Module tripped over. JSON files have

@@ -13,7 +13,7 @@ grouped into **modules**, so a new app can take only the ones it wants:
 | `postgres` | Neon, with Neon Realtime | `backend`, `auth` |
 | `observability` | Grafana Cloud | |
 | `analytics` | PostHog | |
-| `custom-domain` | Cloudflare (setup steps only, no code) | |
+| `custom-domain` | Cloudflare (setup steps and marked lines in docs, no code) | |
 | `software-factory` | Claude Code scheduled tasks | |
 | `template` | Able's own files, removed from every new app | |
 
@@ -108,7 +108,8 @@ with no markers at all.
   only when several modules are present, with the rest removed. So a
   marker inside another module's block or file costs a CI job: prefer
   files the module owns. A module with nothing to build (no files, no
-  markers, like `custom-domain`) gets no job of its own. CI computes the
+  markers) gets no job of its own, and one with only marked lines in docs,
+  like `custom-domain`, still gets one, which checks its text. CI computes the
   list from each commit, so a change that adds a marker also builds the
   combination it creates.
 
