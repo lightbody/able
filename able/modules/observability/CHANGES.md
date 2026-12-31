@@ -3,6 +3,27 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2026-12-30: Grafana Faro 2.16.1, for a security fix
+
+Grafana Faro, which reports from the browser to Grafana Cloud, goes from
+2.13.0 to 2.16.1: the first release that uses ua-parser-js 1.0.42, which
+fixes a medium-severity alert (GHSA-xmcr-vgrj-vxj8). Faro asks for an
+exact version of ua-parser-js, so updating that package alone doesn't
+work.
+
+Faro 2.16 also starts sending a `faro.navigation` event, with the old and
+new URLs, each time the page changes without a reload.
+`frontend/src/telemetry.ts` turns that off with `trackNavigation: false`,
+so what the app sends stays the same. If your app already wants those
+events, leave the option out.
+
+- **Why:** the alert is on a package that runs in every visitor's
+  browser.
+- **Touches:** `frontend/package.json`, `package-lock.json` (run
+  `npm install` rather than copying Able's),
+  `frontend/src/telemetry.ts` and its test.
+- **Needs from you:** nothing.
+
 ## 2026-12-30: Long error reports can't tie up the telemetry proxy
 
 Error fingerprints were worked out with regular expressions that got much
