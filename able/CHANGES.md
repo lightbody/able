@@ -88,6 +88,20 @@ domain's DNS. Check first: nameservers (`NS` records) ending in
 Everything can be undone until step 7. `<Handle>` is the App Handle and
 `$A` is `CLOUDFLARE_ACCOUNT_ID`.
 
+**What the owner does in dashboards, and when,** so it takes as few
+sittings as possible. The steps below have the details.
+
+- **First:** Claude's Cloudflare token gets **Workers → Admin**. Your agent
+  then creates the empty Worker.
+- **Then, in one sitting, before the pull request opens:** the CI Token gets
+  **Editor** on that Worker; the GitHub secret `EDGE_SECRET` (`backend`);
+  two addresses in WorkOS (`auth`); the Grafana role (`observability`),
+  which goes back as soon as your agent has updated the app there.
+- **At the merge:** with a Custom Domain, **DNS → Edit** for step 5,
+  straight back to **Read** after it.
+- **A day or so later:** merge the second pull request, then step 7's
+  clean-up.
+
 1. **Permissions, before the pull request opens.** In this order, and
    the values don't change, so there's nothing to paste again.
    - Claude's token (Cloudflare → **My Profile → API Tokens** →
