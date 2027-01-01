@@ -25,6 +25,8 @@ export const REQUESTS_PER_MINUTE = 300;
  * the 65,536 networks in an IPv6 /48. Full, it takes about 35 MB.
  */
 const MAX_CALLERS = 100_000;
+/** The same for each route with its own limit: smaller, as each keeps its own list (about 7 MB full). */
+const MAX_CALLERS_PER_ROUTE = 20_000;
 
 export interface RateLimitOptions {
   /** Overrides REQUESTS_PER_MINUTE (tests). */
@@ -44,6 +46,13 @@ function clientIp(req: FastifyRequest): string {
  * registers the routes in a plugin of their own, after this one.
  */
 export function registerRateLimit(app: FastifyInstance, { max = REQUESTS_PER_MINUTE, userId }: RateLimitOptions): void {
+  // The plugin doesn't pass `cache` on to a route's own limit, which would
+  // fall back to remembering 5,000 callers. Runs before the plugin's hook.
+  app.addHook("onRoute", (route) => {
+    const own = route.config?.rateLimit;
+    if (own) route.config = { ...route.config, rateLimit: { cache: MAX_CALLERS_PER_ROUTE, ...own } };
+  });
+
   app.register(rateLimit, {
     max,
     timeWindow: "1 minute",

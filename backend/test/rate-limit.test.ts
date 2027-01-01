@@ -1,9 +1,10 @@
 // The rate limit: who it counts, what it refuses and what it leaves alone.
 
-import type { FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { beforeAll } from "vitest"; // able:only auth
 import type { AppContext } from "../src/context.js"; // able:only auth
+import { registerRateLimit } from "../src/rate-limit.js";
 import { buildApp } from "../src/server.js";
 import { mintKeys, type TestKeys } from "./support/auth.js"; // able:only auth
 
@@ -103,6 +104,21 @@ describe("rate limit", () => {
     // More than the plugin keeps by default (5,000).
     for (let i = 0; i < 5_100; i++) await hello({ "fly-client-ip": `10.0.${i >> 8}.${i & 255}` });
     expect((await hello({ "fly-client-ip": "203.0.113.1" })).statusCode).toBe(429);
+  });
+
+  it("remembers as well for a route with its own limit", async () => {
+    const own = Fastify();
+    registerRateLimit(own, {});
+    own.register(async (api) => {
+      api.get("/costly", { config: { rateLimit: { max: 1 } } }, async () => "ok");
+    });
+    const costly = async (ip: string) =>
+      (await own.inject({ url: "/costly", headers: { "fly-client-ip": ip } })).statusCode;
+    expect(await costly("203.0.113.1")).toBe(200);
+    expect(await costly("203.0.113.1")).toBe(429);
+    for (let i = 0; i < 5_100; i++) await costly(`10.0.${i >> 8}.${i & 255}`);
+    expect(await costly("203.0.113.1")).toBe(429);
+    await own.close();
   });
 
   it("never limits /health or CORS preflights", async () => {
