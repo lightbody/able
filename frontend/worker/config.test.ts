@@ -49,3 +49,8 @@ it("gives the telemetry proxy its bucket only once its token exists too", () => 
   expect(both.previews?.vars?.INDEX_PREFIX).toBe("preview");
 });
 // able:end
+
+it("answers unknown addresses with the app's 404 page, if it has one", () => {
+  expect(workerConfig(own).assets.not_found_handling).toBe("single-page-application");
+  expect(workerConfig(own, { has404Page: true }).assets.not_found_handling).toBe("404-page");
+});

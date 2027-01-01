@@ -6,6 +6,7 @@
 // With PR_NUMBER, it's for that pull request's Preview, whose settings are
 // those in `previews`: a Preview inherits none of Production's.
 
+import { existsSync } from "node:fs";
 import { routes, type DeployEnv, type Settings } from "./routes.ts";
 
 function settings(env: DeployEnv, pr?: string): Settings {
@@ -17,7 +18,7 @@ function settings(env: DeployEnv, pr?: string): Settings {
   };
 }
 
-export function workerConfig(env: DeployEnv) {
+export function workerConfig(env: DeployEnv, { has404Page = false } = {}) {
   const { APP_HANDLE, PROD_FRONTEND_ORIGIN, MOVING_FROM_PAGES, PR_NUMBER } = env;
   if (!APP_HANDLE || !PROD_FRONTEND_ORIGIN) throw new Error("APP_HANDLE or PROD_FRONTEND_ORIGIN is missing");
   const paths = routes.map(({ prefix }) => `${prefix}*`);
@@ -38,7 +39,9 @@ export function workerConfig(env: DeployEnv) {
     assets: {
       directory: "dist",
       // The app's own pages (/notes/12) aren't files: they get index.html.
-      not_found_handling: "single-page-application",
+      // An app with a public/404.html says it has no such pages, so any
+      // unknown address gets that file instead, with status 404.
+      not_found_handling: has404Page ? "404-page" : "single-page-application",
       ...(paths.length > 0 ? { binding: "ASSETS", run_worker_first: paths } : {}),
     },
     ...settings(env),
@@ -46,4 +49,7 @@ export function workerConfig(env: DeployEnv) {
   };
 }
 
-if (import.meta.main) console.log(JSON.stringify(workerConfig(process.env), null, 2));
+if (import.meta.main) {
+  const has404Page = existsSync(new URL("../public/404.html", import.meta.url));
+  console.log(JSON.stringify(workerConfig(process.env, { has404Page }), null, 2));
+}

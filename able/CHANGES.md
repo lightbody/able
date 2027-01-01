@@ -76,6 +76,8 @@ domain's DNS. Check first: nameservers (`NS` records) ending in
 - **`frontend/public/_redirects`:** delete the line `/* /index.html 200`.
   Workers refuses it, and does the same job itself. Your other redirects, and
   a `_headers` file, work as before.
+- **`frontend/public/404.html`:** if the app has one, unknown addresses still
+  get it with status 404, as on Pages (`config.ts` looks for the file).
 - **Uploads over 100 MB:** Cloudflare's free plan refuses them.
 
 ### Moving a live app
@@ -92,6 +94,8 @@ Everything can be undone until step 7. `<Handle>` is the App Handle and
      → **⋯ → Edit**): add **Workers Scripts → Edit**, for this task.
    - With `backend`: add the GitHub secret `EDGE_SECRET`, as that Module's
      `SETUP.md`, "Step 6", says.
+   - With `observability`: widen Claude's Grafana service account too, as
+     that Module's note of the same day says.
 2. **Addresses.** `PLAYBOOK.md` in Able's repo, "Step 5", says how to
    find or register the account's `workers.dev` subdomain, and to check no
    other Worker has the app's name. Then:
