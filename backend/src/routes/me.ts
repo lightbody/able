@@ -11,19 +11,3 @@ export function registerMeRoutes(app: FastifyInstance, ctx: AppContext): void {
     return reply.send({ id: userId });
   });
 }
-
-// TEMPORARY: checks what CodeQL recognizes. Removed in the next commit.
-export function registerLimitedProbe(app: FastifyInstance, ctx: AppContext): void {
-  app.get("/probe-limited", async (req, reply) => {
-    const userId = await authenticate(ctx, req);
-    return reply.send({ id: userId });
-  });
-}
-
-// TEMPORARY: checks what CodeQL recognizes. Removed in the next commit.
-export function registerUnlimitedProbe(app: FastifyInstance, ctx: AppContext): void {
-  app.get("/probe-unlimited", async (req, reply) => {
-    const userId = await authenticate(ctx, req);
-    return reply.send({ id: userId });
-  });
-}

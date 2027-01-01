@@ -13,7 +13,8 @@ runaway loops and abuse, and isn't meant for exact quotas.
 
 - **Why:** without one, a looping browser tab or one overactive user can
   use up the backend and database, and run up the bill. Every app with a
-  backend should want it.
+  backend should want it. CodeQL's `js/missing-rate-limiting` rule
+  recognizes it, for routes registered inside the plugin (see below).
 - **Touches:** `backend/src/rate-limit.ts` and
   `backend/test/rate-limit.test.ts` (new), `backend/src/server.ts`,
   `errors.ts`, `observability.ts` (a count of refused requests, by route),

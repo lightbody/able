@@ -10,7 +10,7 @@ import { registerGreetingRoutes } from "./routes/greetings.js"; // able:only pos
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerHelloRoutes } from "./routes/hello.js";
 import { registerLiveRoutes } from "./routes/live.js"; // able:only postgres
-import { registerLimitedProbe, registerMeRoutes, registerUnlimitedProbe } from "./routes/me.js"; // able:only auth
+import { registerMeRoutes } from "./routes/me.js"; // able:only auth
 
 export interface BuildAppOptions {
   /** A pino logger for request logs. Omitted (as in tests), Fastify logs nothing. */
@@ -53,7 +53,6 @@ export function buildApp(
 
   app.setErrorHandler(errorHandler);
 
-  registerUnlimitedProbe(app, ctx); // able:only auth
   registerRateLimit(app, {
     max: opts.rateLimitMax,
     userId: (req) => authenticate(ctx, req), // able:only auth
@@ -68,7 +67,6 @@ export function buildApp(
       ctx, // able:only auth
     );
     registerMeRoutes(api, ctx); // able:only auth
-    registerLimitedProbe(api, ctx); // able:only auth
     registerLiveRoutes(api, ctx); // able:only postgres
     registerGreetingRoutes(api, ctx); // able:only postgres
     if (opts.e2eDatasets) registerE2eRoutes(api, ctx); // able:only auth
