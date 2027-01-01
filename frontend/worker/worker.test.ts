@@ -53,6 +53,8 @@ beforeAll(async () => {
   origin = `http://127.0.0.1:${workerPort}`;
 
   // The real config, in a folder of its own with a small built app.
+  // (npm may have hoisted everything out of this workspace's node_modules.)
+  mkdirSync(path.join(frontend, "node_modules"), { recursive: true });
   dir = mkdtempSync(path.join(frontend, "node_modules", ".worker-test-"));
   mkdirSync(path.join(dir, "dist"));
   writeFileSync(path.join(dir, "dist/index.html"), "<title>The app</title>");
@@ -63,11 +65,15 @@ beforeAll(async () => {
     PROD_FRONTEND_ORIGIN: origin,
     FLY_BACKEND_APP: "app", // able:only backend
   });
+  // The settings that are addresses, each with its path on the stand-in.
+  const standIns: Record<string, string> = {
+    BACKEND_ORIGIN: "", // able:only backend
+    FARO_COLLECTOR_URL: "/faro", // able:only observability
+  };
   config.vars = {
     ...config.vars,
-    BACKEND_ORIGIN: `http://127.0.0.1:${port}`, // able:only backend
+    ...Object.fromEntries(Object.entries(standIns).map(([name, at]) => [name, `http://127.0.0.1:${port}${at}`])),
     EDGE_SECRET: "the-secret", // able:only backend
-    FARO_COLLECTOR_URL: `http://127.0.0.1:${port}/faro`, // able:only observability
   };
   writeFileSync(path.join(dir, "wrangler.json"), JSON.stringify(config));
 

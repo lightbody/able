@@ -228,7 +228,7 @@ jobs:
           if [ -f "$RUNNER_TEMP/worker-secrets.json" ]; then secrets=(--secrets-file "$RUNNER_TEMP/worker-secrets.json"); fi
           npx wrangler preview --name "pr-$PR_NUMBER" "${secrets[@]}" --json > "$RUNNER_TEMP/preview.json"
           jq '{name: .preview.name, urls: .preview.urls}' "$RUNNER_TEMP/preview.json"
-          # Sign-in, and the backend's job, expect exactly this address.
+          # The rest of the setup expects exactly this address.
           url="https://pr-$PR_NUMBER-$APP_HANDLE.$CLOUDFLARE_WORKERS_SUBDOMAIN"
           if ! jq -e --arg url "$url" '[.preview.urls[] | rtrimstr("/")] | index($url) != null' "$RUNNER_TEMP/preview.json" > /dev/null; then
             echo "::error::The Preview isn't at $url. Check deploy.env's APP_HANDLE and CLOUDFLARE_WORKERS_SUBDOMAIN."
