@@ -350,8 +350,8 @@ account and `workers.dev` subdomain, the prod origin, and the IDs of each
 other service the app uses. Every workflow loads it first. The only GitHub
 secrets are a few API tokens, the CI Tokens:
 
-- `CLOUDFLARE_API_TOKEN` (an account API token: Account → Workers
-  Scripts → Edit)
+- `CLOUDFLARE_API_TOKEN` (an account API token: Workers → Editor, on
+  this app's Worker only)
 <!-- able:begin backend -->
 - `FLY_API_TOKEN` (org token, since Previews create apps)
 - `EDGE_SECRET` (a random value you made up: proves to the backend that a

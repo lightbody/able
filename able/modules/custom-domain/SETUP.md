@@ -76,9 +76,12 @@ what changes: the app moves to the domain, and Production's
      → Records** for the domain).
    - `PUT /accounts/$A/workers/domains` with
      `{"hostname":"<domain>","service":"<App Handle>"}`. Cloudflare makes
-     the DNS record and the certificate itself. It needs **Workers Scripts
-     → Edit**, which the token has until step 12.
-   - If that's refused, the user does it: **Workers & Pages →
+     the DNS record and the certificate itself. It needs **Workers →
+     Admin**, which the token has until step 12. If it's refused even so,
+     Cloudflare's docs also ask for **Workers Routes → Edit** on the
+     domain's zone: the user adds it to the Zone policy for this call,
+     and removes it after.
+   - If that's refused too, the user does it: **Workers & Pages →
      `<App Handle>` → Settings → Domains & Routes → Add → Custom domain**.
    - Check with `GET /accounts/$A/workers/domains?hostname=<domain>`, then
      that `https://<domain>` serves the app's `<title>`. The certificate
@@ -118,8 +121,9 @@ that's already in Production, do Step 1, Step 4 and Step 11.
   no Zone policy. Add one, with **DNS → Read** and **Zone → Read**: that
   stays, as part of the Baseline for an app with a Custom Domain (adding
   this Module brings its row into `SECRETS.md`). Attaching the domain also
-  needs **Workers Scripts → Edit** for that one call: follow `SECRETS.md`,
-  "Widening a token for a task", and go back to **Read** straight after.
+  needs **Workers → Admin** for that one call: follow `SECRETS.md`,
+  "Widening a token for a task", and go back to **Metadata Read** straight
+  after.
 - **Step 11, item 2:** the new `PROD_FRONTEND_ORIGIN` goes in a pull
   request like any other change, not a push to `main`.
 - **Order:** attach the domain before the pull request merges, since its

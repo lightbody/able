@@ -132,12 +132,13 @@ and live queries, which still go straight from the browser to Neon.
 
 | Token | Today | After |
 |---|---|---|
-| CI, `CLOUDFLARE_API_TOKEN` | Cloudflare Pages: Edit | Workers Scripts: Edit |
-| Claude Code, Baseline | Cloudflare Pages: Edit | Workers Scripts: Read |
-| Claude Code, during setup | Cloudflare Pages: Edit | Workers Scripts: Edit |
+| CI, `CLOUDFLARE_API_TOKEN` | Cloudflare Pages: Edit | Workers: Editor, on the app's one Worker |
+| Claude Code, Baseline | Cloudflare Pages: Edit | Workers: Metadata Read |
+| Claude Code, during setup | Cloudflare Pages: Edit | Workers: Admin |
 
-- As with Pages today, I found no way to limit either
-  to one app's Workers.
+- Cloudflare can limit a token to one Worker, but only once it exists.
+  So setup creates it empty, before the CI Token.
+  Pages had no such limit: each app's CI Token reached every project.
 - Claude's Baseline gets narrower: it can look, but not deploy.
 - The Custom Domain is attached once, in setup, not by CI,
   so the CI Token should need no permission on the domain.
@@ -159,8 +160,8 @@ and live queries, which still go straight from the browser to Neon.
 The change notes give these steps, in this order.
 Each can be undone until the last.
 
-1. **Permissions.** Add Workers Scripts: Edit to the CI Token,
-   keeping Pages: Edit. Add `EDGE_SECRET`.
+1. **Permissions.** Create the empty Worker, and let the CI Token
+   edit that one, keeping Pages: Edit. Add `EDGE_SECRET`.
 2. **Merge, with `MOVING_FROM_PAGES=on`** in `.github/deploy.env`.
    The Worker goes live beside Pages.
    The backend accepts both ways in, so open tabs keep working.

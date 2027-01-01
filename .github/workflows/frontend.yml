@@ -230,6 +230,10 @@ jobs:
           jq '{name: .preview.name, urls: .preview.urls}' "$RUNNER_TEMP/preview.json"
           # The rest of the setup expects exactly this address.
           url="https://pr-$PR_NUMBER-$APP_HANDLE.$CLOUDFLARE_WORKERS_SUBDOMAIN"
+          if jq -e '.preview.urls == []' "$RUNNER_TEMP/preview.json" > /dev/null; then
+            echo "::error::Cloudflare gave the Preview no address, because Preview addresses are off for this Worker. Turn them on in Cloudflare: Workers & Pages, $APP_HANDLE, Settings, Domains & Routes, Preview URLs."
+            exit 1
+          fi
           if ! jq -e --arg url "$url" '[.preview.urls[] | rtrimstr("/")] | index($url) != null' "$RUNNER_TEMP/preview.json" > /dev/null; then
             echo "::error::The Preview isn't at $url. Check deploy.env's APP_HANDLE and CLOUDFLARE_WORKERS_SUBDOMAIN."
             exit 1

@@ -163,7 +163,7 @@ with `analytics`.
 | Saved via | `request_credential` cards, onto the Agent Environment | GitHub Actions secrets, pasted by the user (step 6) |
 | Neon | an **organization** key while it creates the project (step 4), then a **project-scoped** key (step 6) | **project-scoped** key for this app's project |
 | Fly | **org deploy token** for **this app's own org** (personal access tokens no longer work) | a second org deploy token for the same org (Previews create apps) |
-| Cloudflare | Workers Scripts Edit + Account Settings Read (+ Workers R2 Storage Edit with `observability`, + DNS Read and Zone Read on the Custom Domain's zone) during setup; narrowed in step 12 to Workers Scripts Read, Account Settings Read and Account Analytics Read (+ the same DNS Read and Zone Read) | Workers Scripts Edit only (+ a separate R2 token for one bucket with `observability`) |
+| Cloudflare | Workers Admin + Account Settings Read (+ Workers R2 Storage Edit with `observability`, + DNS Read and Zone Read on the Custom Domain's zone) during setup; narrowed in step 12 to Workers Metadata Read, Account Settings Read and Account Analytics Read (+ the same DNS Read and Zone Read) | Workers Editor on the app's one Worker, nothing else (+ a separate R2 token for one bucket with `observability`) |
 | Grafana | a service account `<App Handle>-claude-code` on the Grafana Stack: **Viewer** plus **Frontend Observability → Editor** while it creates the Faro app (step 4), narrowed to Viewer in step 5 | `GRAFANA_OTLP_TOKEN`, write-only telemetry ingest |
 
 **Least privilege as you go.** Ask for each token with the permissions the
@@ -581,7 +581,9 @@ the user these steps, in your own words:
    **Read** and **Edit** checkboxes. Search the list, or open the
    category, to find each one.
    1. **Add new Account policy.** Scope: `Include` · their account.
-      Tick **Workers Scripts → Edit** and **Account Settings → Read**.
+      Tick **Workers → Admin** and **Account Settings → Read**. Admin is
+      what creates a Worker, and step 12 narrows it to read-only. Don't
+      use the older **Workers Scripts** row, which Cloudflare is replacing.
       Only if the app has `observability`, also tick **Workers R2
       Storage → Edit**: you create its source map bucket in step 5, and
       step 12 removes it. Nothing else.
@@ -594,7 +596,7 @@ the user these steps, in your own words:
    3. Close each policy editor so it shows as a summary card.
 5. Leave **Client IP Address Filtering** empty. Leave **TTL** empty, or
    set an end date if they prefer.
-6. Check the summary: one Account policy (Workers Scripts, Account Settings, and
+6. Check the summary: one Account policy (Workers, Account Settings, and
    Workers R2 Storage with `observability`) and,
    if added, one Zone policy for that zone (DNS, Zone). The summary may
    say "Write" where the checkbox said "Edit". Then tap **Create
@@ -653,8 +655,20 @@ curl -s $CF/$A/workers/scripts -H "Authorization: Bearer x" | jq -r '.result[].i
 - **The Worker is named after the App Handle.** If the account already
   has a Worker with that name, stop: deploying would replace it. Agree on
   another App Handle with the user.
+- **Create the Worker, empty.** Later steps limit the CI Token to this one
+  Worker, and Cloudflare can only do that once it exists. It serves
+  nothing until the first deploy.
 
-There's nothing to create: the first deploy in step 9 makes the Worker.
+  ```bash
+  curl -s -X POST $CF/$A/workers/workers -H "Authorization: Bearer x" -H "Content-Type: application/json" \
+    -d '{"name":"<App Handle>","subdomain":{"enabled":false,"previews_enabled":true}}' | jq '.result.subdomain'
+  ```
+
+  The answer must say `"previews_enabled": true`. If it doesn't, Previews
+  get no address: send the same `subdomain` object with
+  `PATCH $CF/$A/workers/workers/<App Handle>`. If the Worker exists from
+  an earlier attempt at this step, check that and keep it.
+
 `PROD_FRONTEND_ORIGIN` is `https://<App Handle>.<Workers Subdomain>`.
 
 Record `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_WORKERS_SUBDOMAIN` (the whole
@@ -702,8 +716,10 @@ person, and Cloudflare recommends account tokens for CI/CD.
    not the Global API Key.)
 2. Tap **Create Token**, and start from a custom token (no template).
 3. **Token name:** `<App Handle>-ci`.
-4. Permissions: **Account → Workers Scripts → Edit**, and nothing
-   else. No Zone permissions.
+4. Permissions: under **Workers**, limit it to **Specified Workers** and
+   choose `<App Handle>`, the one you made in step 5. Then, under
+   **Individual Workers**, tick **Editor**, and nothing else. This is what
+   keeps CI away from the user's other apps. No Zone permissions.
 5. **Create Token** → **Copy**. The token starts with `cfat_`; if it
    doesn't, it was made on the user-token page, so make it again here.
 
@@ -928,8 +944,9 @@ these steps:
 
 1. Open **https://dash.cloudflare.com/profile/api-tokens**.
 2. On the `<App Handle>-claude-code` token, tap **⋯ → Edit**.
-3. In the **Account** policy, change **Workers Scripts** from **Edit** to
-   **Read**, keep **Account Settings → Read**, and add **Account
+3. In the **Account** policy, change **Workers** from **Admin** to
+   **Metadata Read**, limited to this app's Worker if the page offers
+   that. It reads settings and logs, but not code. Keep **Account Settings → Read**, and add **Account
    Analytics → Read**.
    If there's a **Workers R2 Storage** row (`observability`), remove it.
 4. If there's a **Zone** policy (`custom-domain`), leave it as it is:
@@ -942,7 +959,7 @@ Check: `GET /client/v4/user/tokens/verify` is still `active`, and
 lists the Worker. Then a write aimed at something that doesn't exist,
 `DELETE /client/v4/accounts/<CLOUDFLARE_ACCOUNT_ID>/workers/scripts/<App Handle>-not-a-worker`,
 must be refused with an authentication error: "not found" means Workers
-Scripts Edit is still on the token. With `observability`,
+Admin is still on the token. With `observability`,
 `GET /client/v4/accounts/<CLOUDFLARE_ACCOUNT_ID>/r2/buckets` must now be
 refused (an authentication error, not a list): a successful list means R2
 Edit is still on the token.

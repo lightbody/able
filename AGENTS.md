@@ -332,7 +332,7 @@ running any code. `frontend/worker/` is the code for everything else.
 - Cloud sessions on the Agent Environment (Full or Limited network
   access: see `SECRETS.md`) have the `myapp-claude-code` Claude Code
   Tokens, injected by the network proxy and separate from the CI Tokens:
-  - `api.cloudflare.com` (Workers Scripts, Account Settings and Account
+  - `api.cloudflare.com` (Workers Metadata, Account Settings and Account
     Analytics, all Read)
     and DNS and Zone Read on the Custom Domain's zone <!-- able:only custom-domain -->
   - `api.githubcopilot.com` (a GitHub token that can only read this

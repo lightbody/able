@@ -78,6 +78,9 @@ domain's DNS. Check first: nameservers (`NS` records) ending in
   a `_headers` file, work as before.
 - **`frontend/public/404.html`:** if the app has one, unknown addresses still
   get it with status 404, as on Pages (`config.ts` looks for the file).
+  One difference: Pages sent it with `Cache-Control: no-store`, and Workers
+  sends `public, max-age=0, must-revalidate`, so browsers check again each
+  time instead of never keeping it.
 - **Uploads over 100 MB:** Cloudflare's free plan refuses them.
 
 ### Moving a live app
@@ -85,20 +88,25 @@ domain's DNS. Check first: nameservers (`NS` records) ending in
 Everything can be undone until step 7. `<Handle>` is the App Handle and
 `$A` is `CLOUDFLARE_ACCOUNT_ID`.
 
-1. **Permissions, before the pull request opens.** The values don't
-   change, so there's nothing to paste again.
-   - The CI Token (Cloudflare → **Manage account → Account API tokens** →
-     `<Handle>-ci` → **⋯ → Edit**): add **Workers Scripts → Edit**, and
-     keep **Cloudflare Pages → Edit** for now.
-   - Claude's token (**My Profile → API Tokens** → `<Handle>-claude-code`
-     → **⋯ → Edit**): add **Workers Scripts → Edit**, for this task.
+1. **Permissions, before the pull request opens.** In this order, and
+   the values don't change, so there's nothing to paste again.
+   - Claude's token (Cloudflare → **My Profile → API Tokens** →
+     `<Handle>-claude-code` → **⋯ → Edit**): add **Workers → Admin**, for
+     this task.
+   - Your agent then finds or registers the account's `workers.dev`
+     subdomain, and creates the app's Worker, empty: `PLAYBOOK.md` in
+     Able's repo, "Step 5", has the calls, and the check that no other
+     Worker has the name.
+   - The CI Token (**Manage account → Account API tokens** →
+     `<Handle>-ci` → **⋯ → Edit**): under **Workers**, limit it to
+     **Specified Workers** → `<Handle>`, and tick **Editor** under
+     **Individual Workers**. Keep **Cloudflare Pages → Edit** for now. CI
+     can then deploy this one Worker and no other.
    - With `backend`: add the GitHub secret `EDGE_SECRET`, as that Module's
      `SETUP.md`, "Step 6", says.
    - With `observability`: widen Claude's Grafana service account too, as
      that Module's note of the same day says.
-2. **Addresses.** `PLAYBOOK.md` in Able's repo, "Step 5", says how to
-   find or register the account's `workers.dev` subdomain, and to check no
-   other Worker has the app's name. Then:
+2. **Addresses.**
    - In `.github/deploy.env`, set `CLOUDFLARE_WORKERS_SUBDOMAIN`, delete
      `CLOUDFLARE_PAGES_PROJECT`, leave `PROD_FRONTEND_ORIGIN` as it is,
      and add the line `MOVING_FROM_PAGES=on`. While that's there, the
@@ -146,8 +154,8 @@ Everything can be undone until step 7. `<Handle>` is the App Handle and
 7. **Clean up.** Delete the Pages project (**Settings → Delete project**),
    unless it's redirecting, and the old addresses added for it elsewhere.
    Then take **Cloudflare Pages → Edit** off both tokens, and change
-   Claude's **Workers Scripts** to **Read**: that's its new Baseline
-   (`SECRETS.md`).
+   Claude's **Workers** from **Admin** to **Metadata Read**: that's its new
+   Baseline (`SECRETS.md`).
 
 ## 2027-01-01: Backends get a rate limit
 
