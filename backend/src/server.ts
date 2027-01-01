@@ -61,8 +61,13 @@ export function buildApp(
   // Each feature registers its own routes here, one line each. They're in a
   // plugin so they load after the rate limit, which misses earlier routes.
   app.register(async (api) => {
-    // The limit covers only routes, so unknown paths need it added.
-    api.setNotFoundHandler({ preHandler: api.rateLimit() }, async () => {
+    // The limit covers only routes, so unknown paths need it added: here,
+    // not as the handler's own hook, which would run after the body is parsed.
+    const limit = api.rateLimit();
+    api.addHook("onRequest", async function (req, reply) {
+      if (req.is404) await limit.call(this, req, reply);
+    });
+    api.setNotFoundHandler(async () => {
       throw AppError.notFound();
     });
 
