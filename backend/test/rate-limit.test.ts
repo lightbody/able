@@ -86,6 +86,25 @@ describe("rate limit", () => {
   });
   // able:end
 
+  it("covers paths that match no route", async () => {
+    const headers = { "fly-client-ip": "203.0.113.1" };
+    for (let i = 0; i < MAX; i++) {
+      const res = await app.inject({ url: "/nope", headers });
+      expect(res.statusCode).toBe(404);
+      expect(res.json()).toEqual({ error: "not_found" });
+    }
+    const res = await app.inject({ url: "/nope", headers });
+    expect(res.statusCode).toBe(429);
+    expect(res.json()).toEqual({ error: "rate_limited" });
+  });
+
+  it("still remembers a caller after thousands of others", async () => {
+    expect((await hello({ "fly-client-ip": "203.0.113.1" }, MAX + 1)).statusCode).toBe(429);
+    // More than the plugin keeps by default (5,000).
+    for (let i = 0; i < 5_100; i++) await hello({ "fly-client-ip": `10.0.${i >> 8}.${i & 255}` });
+    expect((await hello({ "fly-client-ip": "203.0.113.1" })).statusCode).toBe(429);
+  });
+
   it("never limits /health or CORS preflights", async () => {
     for (let i = 0; i <= MAX; i++) {
       expect((await app.inject({ url: "/health" })).statusCode).toBe(200);

@@ -2,7 +2,7 @@ import cors from "@fastify/cors";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { authenticate } from "./auth.js"; // able:only auth
 import type { AppContext } from "./context.js"; // able:only auth
-import { errorHandler } from "./errors.js";
+import { AppError, errorHandler } from "./errors.js";
 import { registerRouteNaming } from "./observability.js"; // able:only observability
 import { registerRateLimit } from "./rate-limit.js";
 import { registerE2eRoutes } from "./routes/e2e.js"; // able:only auth
@@ -61,6 +61,11 @@ export function buildApp(
   // Each feature registers its own routes here, one line each. They're in a
   // plugin so they load after the rate limit, which misses earlier routes.
   app.register(async (api) => {
+    // The limit covers only routes, so unknown paths need it added.
+    api.setNotFoundHandler({ preHandler: api.rateLimit() }, async () => {
+      throw AppError.notFound();
+    });
+
     registerHealthRoutes(api);
     registerHelloRoutes(
       api,

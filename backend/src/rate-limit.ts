@@ -19,6 +19,13 @@ import { appMetrics } from "./observability.js"; // able:only observability
 /** Requests each user (or IP address) may make per minute, on each machine. */
 export const REQUESTS_PER_MINUTE = 300;
 
+/**
+ * Callers remembered at once. Past it, the least recent are forgotten, and
+ * their counts with them, so it has to be hard to reach: this is more than
+ * the 65,536 networks in an IPv6 /48. Full, it takes about 35 MB.
+ */
+const MAX_CALLERS = 100_000;
+
 export interface RateLimitOptions {
   /** Overrides REQUESTS_PER_MINUTE (tests). */
   max?: number;
@@ -40,6 +47,7 @@ export function registerRateLimit(app: FastifyInstance, { max = REQUESTS_PER_MIN
   app.register(rateLimit, {
     max,
     timeWindow: "1 minute",
+    cache: MAX_CALLERS,
     keyGenerator: async (req) => {
       // Only a verified id counts: an unchecked one could be changed on
       // every request, or be somebody else's.

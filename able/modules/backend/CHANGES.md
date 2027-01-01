@@ -7,7 +7,9 @@ says how to write an entry.
 
 Each user can make 300 requests a minute, counted by IP address when a
 request has no valid sign-in. Over that, the backend answers 429
-`rate_limited` with `Retry-After`, before the route runs. Counts are in
+`rate_limited` with `Retry-After`, before the route runs. Unknown
+paths count too, and their 404 body is now `{ "error": "not_found" }`, like
+the app's other errors. Counts are in
 memory on each Fly.io machine, so it needs no new service. It stops
 runaway loops and abuse, and isn't meant for exact quotas.
 
