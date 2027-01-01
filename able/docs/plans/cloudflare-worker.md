@@ -169,8 +169,11 @@ Each can be undone until the last.
    after adding that address to WorkOS, Neon Realtime and Grafana.
 4. **Move the Custom Domain** from Pages to the Worker.
    The origin doesn't change, so people stay signed in.
-   Cloudflare warns there can be a gap while DNS changes.
-   A temporary Worker Route on the domain should avoid it.
+   Cloudflare refuses while the record Pages made is there,
+   so a script deletes it and attaches the domain a second later,
+   and puts the record back if that fails.
+   Claude's token needs DNS: Edit on the zone for this step.
+   Tried on Able Site's spare hostname: no failed requests.
 5. **Delete that line** in a second PR, a day or so later.
    Tabs still open on the old page then need a reload.
 6. **Delete the Pages project**, and remove Pages: Edit.

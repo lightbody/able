@@ -122,25 +122,51 @@ Everything can be undone until step 7. `<Handle>` is the App Handle and
 4. **Merge.** The Worker goes live beside Pages, which still serves the
    app's address. Check everything at
    `https://<Handle>.<account>.workers.dev`, signed in too.
-5. **Move the Custom Domain,** if the app has one. Cloudflare may need a
-   minute or two to switch, so pick a quiet time. From `frontend/`, with
-   Claude's token:
+5. **Move the Custom Domain,** if the app has one. Cloudflare won't
+   attach a domain that still has the DNS record Pages made, so that one
+   record has to go first. Done in one script, the two changes are about a
+   second apart. Able's own test, on a spare subdomain, had no failed
+   requests, and old and new pages mixed for about a minute. Pick a quiet
+   time anyway. Leave the domain on the Pages project for now: that's the
+   way back.
+
+   First the owner changes Claude's token (**My Profile → API Tokens** →
+   `<Handle>-claude-code` → **⋯ → Edit**): in the Zone policy for the
+   domain's zone, **DNS** from **Read** to **Edit**. It can then change
+   every record in that zone, so it's for this step only. Then run this,
+   for each domain the app has:
 
    ```bash
-   (set -a; . ../.github/deploy.env; node worker/config.ts) \
-     | jq '.routes = [{pattern: "<domain>", custom_domain: true}]' > wrangler.json
-   CLOUDFLARE_API_TOKEN=proxy-injected npx wrangler triggers deploy < /dev/null
-   rm wrangler.json
+   set -euo pipefail
+   DOMAIN="<domain>" ZONE="<its zone, such as example.com>" WORKER="<Handle>" A="<CLOUDFLARE_ACCOUNT_ID>"
+   CF=https://api.cloudflare.com/client/v4
+   cf() { curl -sS "$@" -H "Authorization: Bearer x" -H "Content-Type: application/json"; }
+   Z=$(cf "$CF/zones?name=$ZONE" | jq -er '.result[0].id')
+   # Exactly one record, and it's the one Pages made. Otherwise, stop.
+   OLD=$(cf "$CF/zones/$Z/dns_records?name=$DOMAIN" | jq -ec '.result
+     | map(select(.type | IN("A", "AAAA", "CNAME")))
+     | if length == 1 and .[0].type == "CNAME" and (.[0].content | endswith(".pages.dev")) then .[0] else empty end') \
+     || { echo "Nothing changed: $DOMAIN doesn't have just a Pages record."; exit 1; }
+   echo "$OLD" | jq '{type, name, content, proxied, ttl}' | tee old-record.json   # for the way back
+   cf -X DELETE "$CF/zones/$Z/dns_records/$(jq -r .id <<< "$OLD")" | jq -e .success
+   if ! cf -X PUT "$CF/accounts/$A/workers/domains" \
+     -d "{\"hostname\":\"$DOMAIN\",\"service\":\"$WORKER\",\"environment\":\"production\"}" | jq -e '.success or (.errors | halt_error)'; then
+     echo "Not moved: putting the Pages record back."
+     cf -X POST "$CF/zones/$Z/dns_records" -d @old-record.json | jq -e .success
+     exit 1
+   fi
    ```
 
-   This replaces the domain's DNS record and points it at the Worker. If
-   Cloudflare refuses because Pages still has the domain, the owner
-   removes it from the Pages project (**Workers & Pages** → the project →
-   **Custom domains**), and you run it again straight away. Then check the
-   domain serves the Worker: with `backend`, `https://<domain>/api/health`
-   shows the commit. **To go back,** the owner removes the domain from the
-   Worker (**Settings → Domains & Routes**) and adds it to the Pages
-   project again.
+   Check the domain serves the Worker: with `backend`,
+   `https://<domain>/api/health` shows the commit. Later deploys leave the
+   domain attached.
+
+   **To go back,** find the domain's `id` with
+   `GET $CF/accounts/$A/workers/domains?hostname=<domain>`, `DELETE
+   $CF/accounts/$A/workers/domains/<id>`, and `POST` `old-record.json` as
+   the script does. In the test that took about 50 seconds, with errors
+   until Pages answered again. Once you're happy, delete
+   `old-record.json`, and the owner puts **DNS** back to **Read**.
 6. **Finish, a day or so later,** in a second pull request: delete the
    `MOVING_FROM_PAGES` line, and for an app on `pages.dev`, set
    `PROD_FRONTEND_ORIGIN` to `https://<Handle>.<account>.workers.dev` too.
