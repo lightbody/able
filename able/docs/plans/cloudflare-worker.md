@@ -1,6 +1,6 @@
 # Plan: One Cloudflare Worker in front of the app
 
-Status: draft, awaiting approval
+Status: approved in chat, with native Previews
 Issue: #163 (this is step 2 of 3)
 
 This Plan is the first commit of its PR, which stays a draft.
@@ -94,34 +94,25 @@ and live queries, which still go straight from the browser to Neon.
 
 ### Previews
 
-- One Worker per pull request, `<App Handle>-pr-<n>`,
-  like the Fly.io app beside it, pointing at that app.
-- Teardown and the daily sweep delete it by name.
-  The sweep's special case for Pages branches goes.
-- The free plan allows 100 Workers per account, across all apps.
-- **Not using Cloudflare's own Worker Previews yet.**
-  It keeps every branch's Preview under one Worker. Compared:
-
-| | A Worker per PR (proposed) | Worker Previews |
-|---|---|---|
-| Status | ordinary deploys | open beta: commands may change |
-| Limit (free plan) | 100 Workers, shared by the account | 100 Previews for each app |
-| At the limit | the deploy fails, and says so | the oldest is deleted, even if its PR is open |
-| Secrets | each Worker has only its own | set per Preview, beside Production's |
-| On a Custom Domain | stays on `workers.dev` | can be `pr-12.app.example.com`, under its firewall rules |
-| Dashboard | one entry per open PR | one entry per app |
-
-- A bad command here breaks every app's Previews at once,
-  which is why the beta matters.
-  Revisit when it's out of beta:
-  the switch is the deploy, teardown and sweep steps,
-  and one WorkOS address.
+- Cloudflare's own **Worker Previews**: one Worker per app,
+  with a Preview named `pr-<n>` inside it for each pull request,
+  pointing at that PR's Fly.io app.
+- Its address is `https://pr-<n>-<App Handle>.<account>.workers.dev`.
+  Previews stay on `workers.dev` even with a Custom Domain.
+- Settings come from the config's `previews` block,
+  which inherits nothing from Production.
+  Each Preview's secret is set when it's deployed.
+- Teardown and the daily sweep delete Previews by name.
+- It's in open beta, so the Wrangler version is pinned,
+  and upgraded deliberately.
+- `wrangler tail` doesn't work on Previews yet.
+  Their logs are in the dashboard.
 
 ### Addresses and sign-in
 
 - Production's first address is
   `https://<App Handle>.<account>.workers.dev`.
-- WorkOS gets `https://<App Handle>-pr-*.<account>.workers.dev`
+- WorkOS gets `https://pr-*-<App Handle>.<account>.workers.dev`
   for Previews. It matches only this app,
   though other apps in the account share the `workers.dev` name.
 - A Custom Domain's DNS must be on Cloudflare (agreed).
