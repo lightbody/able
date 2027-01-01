@@ -10,7 +10,7 @@ mentions: grafana|opentelemetry|\botel|telemetry|faro|gcx|observability
 Telemetry to a Grafana Stack: Grafana Faro from the frontend, and
 OpenTelemetry traces, metrics and logs from the backend when there is one.
 Every unexpected error gets a fingerprint, and the browser's exceptions go
-through a telemetry proxy (a Pages Function) that maps their stacks back to
+through a telemetry proxy (in the app's Cloudflare Worker) that maps their stacks back to
 the source with indexes kept in an R2 bucket. It also brings `scripts/gcx`
 and the `observability` and `health-check` skills, which sessions use to
 query it.
@@ -23,7 +23,7 @@ query it.
 - `backend/test/observability.test.ts`
 - `frontend/src/telemetry.ts`
 - `frontend/src/telemetry.test.ts`
-- `frontend/functions/`
+- `frontend/worker/telemetry.ts`
 - `observability/`
 - `scripts/gcx`
 - `.claude/skills/observability/`
@@ -42,7 +42,6 @@ query it.
   `--import ./src/telemetry.ts` flags in the `start` and `dev` scripts.
 - `package.json`: the `observability/fingerprint` workspace, and
   `protobufjs` in `allowScripts` (OpenTelemetry's gRPC exporter pulls it in).
-- `frontend/tsconfig.json`: `functions` in `include`.
 
 ## Deploy
 
@@ -59,4 +58,5 @@ query it.
   Module (`SETUP.md`, step 5).
 - `observability-stage` turns on the backend's export. The frontend build
   reads `GRAFANA_FARO_URL`, builds the source map indexes, and uploads
-  them; the deploy writes `frontend/wrangler.toml`, the proxy's config.
+  them. `frontend/worker/telemetry.ts` names the settings and the bucket
+  the proxy needs, which go in the Worker's config.

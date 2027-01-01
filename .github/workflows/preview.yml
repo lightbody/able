@@ -1,7 +1,7 @@
 name: Preview Environment
 
-# One Preview per pull request. The frontend's Pages preview is deployed by
-# frontend.yml; this workflow brings up everything behind it, one step per
+# One Preview per pull request. Its Worker, which serves the page and sends
+# /api on to the backend, is deployed by frontend.yml; this workflow brings up everything behind it, one step per
 # feature. preview-teardown.yml deletes it all when the PR closes.
 on:
   pull_request:
@@ -46,7 +46,11 @@ jobs:
         run: grep -Ev '^\s*(#|$)' .github/deploy.env >> "$GITHUB_ENV"
 
       - name: Set preview names
-        run: echo "BACKEND_APP=$FLY_BACKEND_APP-pr-${{ github.event.pull_request.number }}" >> "$GITHUB_ENV"
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          echo "BACKEND_APP=$FLY_BACKEND_APP-pr-$PR_NUMBER" >> "$GITHUB_ENV"
+          echo "PREVIEW_ORIGIN=https://pr-$PR_NUMBER-$APP_HANDLE.$CLOUDFLARE_WORKERS_SUBDOMAIN" >> "$GITHUB_ENV"
 
       # able:begin postgres
       - name: Create the Preview's database
@@ -60,11 +64,10 @@ jobs:
         uses: ./.github/actions/deploy-backend
         with:
           app: ${{ env.BACKEND_APP }}
-          # Preview-only: swap this for a real per-PR origin check once the
-          # app sends credentialed requests.
-          allowed-origin: '*'
+          allowed-origin: ${{ env.PREVIEW_ORIGIN }}
           e2e-datasets: "true" # able:only auth
           fly-api-token: ${{ secrets.FLY_API_TOKEN }}
+          edge-secret: ${{ secrets.EDGE_SECRET }}
           neon-branch: ${{ env.NEON_BRANCH }} # able:only postgres
           neon-api-key: ${{ secrets.NEON_API_KEY }} # able:only postgres
           environment: ${{ env.APP_HANDLE }}-pr${{ github.event.pull_request.number }} # able:only observability
@@ -76,7 +79,7 @@ jobs:
           script: |
             const { upsertPreviewComment } = require('./.github/scripts/preview-comment.js');
             await upsertPreviewComment(github, context, {
-              backendUrl: `https://${process.env.BACKEND_APP}.fly.dev/health`,
+              backendUrl: `${process.env.PREVIEW_ORIGIN}/api/health`,
               neonBranch: process.env.NEON_BRANCH, // able:only postgres
               neonProjectId: process.env.NEON_PROJECT_ID, // able:only postgres
               grafanaStackUrl: process.env.GRAFANA_STACK_URL, // able:only observability

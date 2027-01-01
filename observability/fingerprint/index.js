@@ -3,7 +3,7 @@
 // and find a bug's issue with one search.
 //
 // Plain JavaScript with its types in index.d.ts, so Node, the frontend's
-// Pages Function (Cloudflare's runtime) and the tests all use this one file
+// Worker (Cloudflare's runtime) and the tests all use this one file
 // with no build step.
 //
 // DON'T CHANGE WHAT GOES INTO A FINGERPRINT. Apps keep their bugs' issues

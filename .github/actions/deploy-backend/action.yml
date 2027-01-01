@@ -15,6 +15,9 @@ inputs:
     required: true
   fly-api-token:
     required: true
+  edge-secret:
+    description: The EDGE_SECRET CI Token, from which this app's own secret is worked out
+    required: true
   # able:begin auth
   e2e-datasets:
     description: >-
@@ -66,6 +69,21 @@ runs:
         # The commit this deploy runs, reported by /health. Browser tests
         # wait for it before testing a Preview.
         echo "APP_VERSION=$GITHUB_SHA" >> "$RUNNER_TEMP/backend.env"
+
+    # The backend turns away requests that didn't come through the Worker,
+    # which sends the same secret (backend/src/edge.ts).
+    - name: The Worker's secret
+      shell: bash
+      env:
+        FLY_API_TOKEN: ${{ inputs.fly-api-token }}
+        APP: ${{ inputs.app }}
+        EDGE_SECRET: ${{ inputs.edge-secret }}
+      run: |
+        secret="$(node .github/scripts/edge-secret.mjs "$APP")"
+        echo "::add-mask::$secret"
+        flyctl secrets set --app "$APP" --stage EDGE_SECRET="$secret"
+        # Pages that were open before the move still call this app directly.
+        if [ "${MOVING_FROM_PAGES:-}" = on ]; then echo "EDGE_ALLOW_DIRECT=on" >> "$RUNNER_TEMP/backend.env"; fi
 
     # able:begin auth
     - name: Sign-in settings (WorkOS)

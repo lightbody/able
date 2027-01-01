@@ -162,9 +162,7 @@ export class TestUser {
    */
   async load(dataset: string): Promise<void> {
     if (this.kind !== "made" || !this.accessToken) throw new Error("Only a signed-in Test User can load a dataset.");
-    const api = process.env.E2E_API_URL;
-    if (!api) throw new Error("E2E_API_URL isn't set: datasets need a deployed backend (a Preview).");
-    const res = await fetch(`${api}/e2e/init/${encodeURIComponent(dataset)}`, {
+    const res = await fetch(`${new URL(this.baseURL).origin}/api/e2e/init/${encodeURIComponent(dataset)}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${this.accessToken}` },
     });

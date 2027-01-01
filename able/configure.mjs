@@ -125,9 +125,6 @@ if (!kept("observability")) {
     // OpenTelemetry's gRPC exporter is what pulls protobufjs in.
     delete pkg.allowScripts?.protobufjs;
   });
-  editJson("frontend/tsconfig.json", (tsconfig) => {
-    tsconfig.include = tsconfig.include.filter((dir) => dir !== "functions");
-  });
   editJson("backend/package.json", (pkg) => {
     for (const script of ["start", "dev"]) {
       pkg.scripts[script] = pkg.scripts[script].replace(/ --import \S*telemetry\.[jt]s/, "");

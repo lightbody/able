@@ -1,5 +1,4 @@
-// POST /telemetry/collect: the telemetry proxy, a Cloudflare Pages Function
-// on the frontend's own origin. The browser sends Faro's exception reports
+// POST /telemetry/collect: the telemetry proxy, on the app's own address. The browser sends Faro's exception reports
 // here (frontend/src/telemetry.ts), and everything else straight to Grafana.
 //
 // For each exception it maps the minified stack back to the source with the
@@ -9,14 +8,15 @@
 // with that, the report is forwarded as it came: telemetry is never lost
 // to a bug here.
 //
-// Config, from the wrangler.toml frontend.yml writes at deploy time:
+// Config, which config.ts writes at deploy time from deploy.env's values:
 // - FARO_COLLECTOR_URL: where reports go. Only ever this one URL.
 // - INDEX_PREFIX: "production" or "preview", the indexes' folder in R2.
 // - SOURCEMAP_INDEXES: the R2 bucket holding the indexes (optional: without
 //   it, every exception is fingerprinted on the "unmapped" layer).
 
-import type { SourcemapIndex } from "../../../observability/fingerprint/index.js";
-import { processPayload } from "../../../observability/fingerprint/proxy.js";
+import type { SourcemapIndex } from "../../observability/fingerprint/index.js";
+import { processPayload } from "../../observability/fingerprint/proxy.js";
+import type { Route } from "./routes.ts";
 
 interface R2ObjectBody {
   json<T>(): Promise<T>;
@@ -24,14 +24,10 @@ interface R2ObjectBody {
 interface R2Bucket {
   get(key: string): Promise<R2ObjectBody | null>;
 }
-interface Env {
+interface TelemetryEnv {
   FARO_COLLECTOR_URL?: string;
   INDEX_PREFIX?: string;
   SOURCEMAP_INDEXES?: R2Bucket;
-}
-interface Context {
-  request: Request;
-  env: Env;
 }
 
 /** Faro batches; exception reports are small. Anything bigger isn't Faro's. */
@@ -40,7 +36,7 @@ const MAX_BODY_BYTES = 64 * 1024;
 const indexes = new Map<string, SourcemapIndex>();
 const MAX_CACHED = 50;
 
-async function loadIndex(env: Env, path: string): Promise<SourcemapIndex | null> {
+async function loadIndex(env: TelemetryEnv, path: string): Promise<SourcemapIndex | null> {
   if (!env.SOURCEMAP_INDEXES || !/^\/[\w./-]+\.js$/.test(path) || path.includes("..")) return null;
   const key = `${env.INDEX_PREFIX ?? "production"}${path}.json`;
   const cached = indexes.get(key);
@@ -57,7 +53,9 @@ async function loadIndex(env: Env, path: string): Promise<SourcemapIndex | null>
   }
 }
 
-export async function onRequestPost({ request, env }: Context): Promise<Response> {
+async function collect(request: Request, env: TelemetryEnv): Promise<Response> {
+  if (new URL(request.url).pathname !== "/telemetry/collect") return new Response("not found", { status: 404 });
+  if (request.method !== "POST") return new Response("method not allowed", { status: 405, headers: { Allow: "POST" } });
   if (!env.FARO_COLLECTOR_URL) return new Response("telemetry isn't configured", { status: 503 });
 
   // Only this site's own pages send here.
@@ -99,3 +97,23 @@ export async function onRequestPost({ request, env }: Context): Promise<Response
   const upstream = await fetch(env.FARO_COLLECTOR_URL, { method: "POST", headers, body });
   return new Response(upstream.body, { status: upstream.status });
 }
+
+export const telemetry: Route = {
+  prefix: "/telemetry/",
+  settings: (env, pr) => {
+    const { GRAFANA_FARO_URL = "", TELEMETRY_BUCKET: bucket, TELEMETRY_R2_ACCESS_KEY_ID: keyId } = env;
+    const vars = { FARO_COLLECTOR_URL: GRAFANA_FARO_URL, INDEX_PREFIX: pr ? "preview" : "production" };
+    // The user sets the two together, after making the bucket and its token,
+    // so one alone means the setup isn't finished, and binding a bucket that
+    // may not exist could fail the deploy. Without it the proxy still
+    // forwards exceptions, fingerprinted as unmapped.
+    if (bucket && keyId) return { vars, r2_buckets: [{ binding: "SOURCEMAP_INDEXES", bucket_name: bucket }] };
+    if (bucket || keyId) {
+      console.error(
+        "::warning::Only one of TELEMETRY_BUCKET and TELEMETRY_R2_ACCESS_KEY_ID is set: they go together, so the bucket isn't bound.",
+      );
+    }
+    return { vars };
+  },
+  handle: collect,
+};

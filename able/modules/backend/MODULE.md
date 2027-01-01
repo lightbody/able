@@ -21,7 +21,10 @@ both the backend and the frontend.
 - `.github/workflows/preview.yml`
 - `.github/actions/deploy-backend/`
 - `.github/actions/observability-stage/` (also listed by `observability`: it needs both)
+- `.github/scripts/edge-secret.mjs`
 - `frontend/src/api.ts`
+- `frontend/worker/api.ts`
+- `frontend/worker/api.test.ts`
 - `frontend/src/Hello.tsx`
 - `e2e/tests/hello.spec.ts`
 
@@ -37,7 +40,8 @@ both the backend and the frontend.
 ## Deploy
 
 - `deploy.env`: `FLY_ORG`, `FLY_BACKEND_APP`.
-- CI Token: `FLY_API_TOKEN`. Claude Code Token hosts: `api.fly.io`,
+- CI Tokens: `FLY_API_TOKEN`, and `EDGE_SECRET`, from which each deploy's
+  Worker and backend work out the secret they share. Claude Code Token hosts: `api.fly.io`,
   `api.machines.dev`.
 - `deploy-backend` creates the Fly app if it's missing, lets each other
   module stage its secrets and settings, then deploys.

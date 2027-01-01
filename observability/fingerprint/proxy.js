@@ -1,5 +1,5 @@
 // The telemetry proxy's work on one Faro payload, apart from the request
-// itself (frontend/functions/telemetry/collect.ts is the Pages Function that
+// itself (frontend/worker/telemetry.ts is the part of the Worker that
 // calls it). For each exception, it:
 //
 // 1. maps each frame from the app's own minified chunks back to the source,

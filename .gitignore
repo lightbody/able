@@ -2,10 +2,12 @@
 node_modules/
 dist/
 .vite/
+# Written in CI for the deploy: the Worker's config
+frontend/wrangler.json
+.wrangler/
 # able:begin observability
-# Built in CI for the telemetry proxy: its source map indexes and config
+# Built in CI for the telemetry proxy
 frontend/sourcemap-index/
-frontend/wrangler.toml
 # able:end
 
 # Env files

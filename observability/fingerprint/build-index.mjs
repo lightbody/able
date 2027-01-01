@@ -7,7 +7,7 @@
 // Run it from the repo root: the index names files relative to it
 // (frontend/src/chores/Today.tsx). For each dist/assets/<chunk>.js.map it
 // writes <out>/assets/<chunk>.js.json, the path the chunk is served at, which
-// the telemetry proxy (frontend/functions/telemetry/collect.ts) looks up for
+// the telemetry proxy (frontend/worker/telemetry.ts) looks up for
 // each frame of a browser stack.
 //
 // An index is much smaller than its map: no source text, no columns, only

@@ -2,6 +2,7 @@ import cors from "@fastify/cors";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { authenticate } from "./auth.js"; // able:only auth
 import type { AppContext } from "./context.js"; // able:only auth
+import { registerEdge, type EdgeOptions } from "./edge.js";
 import { AppError, errorHandler } from "./errors.js";
 import { registerRouteNaming } from "./observability.js"; // able:only observability
 import { registerRateLimit } from "./rate-limit.js";
@@ -17,6 +18,8 @@ export interface BuildAppOptions {
   logger?: FastifyBaseLogger;
   /** POST /e2e/init/:dataset, for browser tests. Previews only (E2E_DATASETS=on). */
   e2eDatasets?: boolean; // able:only auth
+  /** The check that requests came through the Worker. Omitted, there's none. */
+  edge?: EdgeOptions;
   /** Requests per minute before a 429. Omitted, rate-limit.ts's default. */
   rateLimitMax?: number;
 }
@@ -44,14 +47,14 @@ export function buildApp(
   const app = Fastify(opts.logger ? { loggerInstance: opts.logger } : { logger: false });
   registerRouteNaming(app); // able:only observability
   quietCorsPreflights(app);
+  app.setErrorHandler(errorHandler);
+  registerEdge(app, opts.edge ?? {});
 
   app.register(cors, {
     origin: allowedOrigin,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     exposedHeaders: ["retry-after"],
   });
-
-  app.setErrorHandler(errorHandler);
 
   registerRateLimit(app, {
     max: opts.rateLimitMax,
@@ -71,7 +74,7 @@ export function buildApp(
       throw AppError.notFound();
     });
 
-    registerHealthRoutes(api);
+    registerHealthRoutes(api, { edge: Boolean(opts.edge?.secret) });
     registerHelloRoutes(
       api,
       ctx, // able:only auth
