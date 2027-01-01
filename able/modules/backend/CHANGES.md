@@ -23,15 +23,20 @@ runaway loops and abuse, and isn't meant for exact quotas.
   `auth.ts` (a token is verified once per request, though the limit and
   the route both ask), `routes/health.ts` (no limit there), `AGENTS.md`
   ("Rate limits"), `@fastify/rate-limit` in `backend/package.json`.
-  In `server.ts`, routes now register inside a plugin, as `api` rather
-  than `app`. Move your app's own route lines in there too: the limit
-  silently misses a route registered outside it.
+- **Your app's own routes:** in `server.ts`, routes now register inside a
+  plugin, as `api` rather than `app`. Move every route line your app
+  added in there too: the limit silently misses a route registered
+  outside it. Once there, a route is covered with no change of its own,
+  and so is any you add later. Then look for routes that cost more than
+  most (an AI call, an export, an email, a paid API), and propose a lower
+  limit for each: `{ config: { rateLimit: { max: 10 } } }`.
 - **Check first:** whether anything calls your backend more than 300
   times a minute as one user or from one address, such as another
   server, a webhook or a poller. Raise `REQUESTS_PER_MINUTE`, or give
   that route its own limit. Without the `auth` Module everyone behind
   one address, such as an office, shares a limit.
-- **Needs from you:** nothing.
+- **Needs from you:** no account or setting. Decide the lower limits for
+  costly routes, if your app has any.
 
 ## 2026-12-30: Backend workflows ask for the least access to the repo
 

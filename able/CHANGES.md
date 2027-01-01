@@ -28,7 +28,10 @@ An app without `backend` can skip this.
 
 **Touches:** `AGENTS.md` (a "Rate limits" section), `package-lock.json`.
 
-**Needs from you:** nothing.
+**Needs from you:** no account or setting, but it isn't fully automatic.
+Your agent has to move your app's own routes under the limit, and you
+choose which costly ones get a lower limit. The `backend` note has the
+steps.
 
 ## 2026-12-30: A security fix in the browser telemetry's packages
 
