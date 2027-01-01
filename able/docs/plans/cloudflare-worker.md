@@ -50,7 +50,14 @@ and live queries, which still go straight from the browser to Neon.
   API responses are never cached at the edge.
 - If the backend can't be reached, the Worker answers
   502 `upstream_error`, in the app's usual error shape.
-- A static site has the files and no code of its own in the Worker.
+- Every app's files are served by Workers, static sites included.
+  How much of our code runs depends on its Modules:
+
+| App | Our code runs for | Counts towards the daily limit |
+|---|---|---|
+| Static site | nothing | nothing |
+| Static + `observability` | `/telemetry/*` | browser error reports only |
+| With `backend` | `/api/*` (and `/telemetry/*`) | API calls and error reports |
 
 ### Closing the direct way in
 
@@ -91,9 +98,24 @@ and live queries, which still go straight from the browser to Neon.
   like the Fly.io app beside it, pointing at that app.
 - Teardown and the daily sweep delete it by name.
   The sweep's special case for Pages branches goes.
-- Cloudflare's own "Previews" feature does something similar,
-  but it's in open beta.
 - The free plan allows 100 Workers per account, across all apps.
+- **Not using Cloudflare's own Worker Previews yet.**
+  It keeps every branch's Preview under one Worker. Compared:
+
+| | A Worker per PR (proposed) | Worker Previews |
+|---|---|---|
+| Status | ordinary deploys | open beta: commands may change |
+| Limit (free plan) | 100 Workers, shared by the account | 100 Previews for each app |
+| At the limit | the deploy fails, and says so | the oldest is deleted, even if its PR is open |
+| Secrets | each Worker has only its own | set per Preview, beside Production's |
+| On a Custom Domain | stays on `workers.dev` | can be `pr-12.app.example.com`, under its firewall rules |
+| Dashboard | one entry per open PR | one entry per app |
+
+- A bad command here breaks every app's Previews at once,
+  which is why the beta matters.
+  Revisit when it's out of beta:
+  the switch is the deploy, teardown and sweep steps,
+  and one WorkOS address.
 
 ### Addresses and sign-in
 
@@ -105,6 +127,13 @@ and live queries, which still go straight from the browser to Neon.
 - A Custom Domain's DNS must be on Cloudflare (agreed).
   Setup checks this first, and says what moving DNS involves,
   including copying email records.
+- A live app whose DNS stays elsewhere can stay on Pages,
+  but that's **unsupported**, and the agent says so plainly
+  before the owner chooses:
+  it gets no limits at the edge,
+  later updates assume the Worker,
+  and over time the drift may become too much to reconcile.
+  `ABLE.md` records the choice, so later pulls repeat the warning.
 - Once the Custom Domain works, Production's `workers.dev` address is
   turned off, so nobody can go round rules set on the domain.
 
@@ -131,6 +160,8 @@ and live queries, which still go straight from the browser to Neon.
   100,000 a day, shared by the whole account.
   Past that, they fail until midnight UTC.
 - Cloudflare's paid plan is $5 a month, with 10 million requests.
+  Setup doesn't ask for it, but notes that it's good value,
+  and worth having once the app has real users.
 
 ## Moving a live app
 
@@ -196,15 +227,34 @@ and shows its token steps, so `able-site` needs an update.
 - **The real thing, locally and in CI:** the built app in Cloudflare's
   own runtime (`wrangler dev`), in front of a running backend.
 - Every Module combination, with `able/check.sh`.
-- **A trial app:** Able has no Preview or Production,
-  so tests here can't prove the deploys, the sign-in addresses,
-  the token permissions or the domain move (question 1).
+- **Trials on real apps,** before this merges (below).
+
+### Trials
+
+Able has no Preview or Production, so its own tests can't prove
+the deploys, sign-in addresses, token permissions or domain move.
+The owner's apps can:
+
+1. **Able Site,** for a static app.
+2. **Tree,** for the full stack, including every step of
+   "Moving a live app". Some are hard to undo or repeat,
+   and it's brand new, so it goes first.
+3. **Famwich,** if Tree leaves something unproven.
+
+- This session starts one session per app,
+  in that app's own Claude Code environment.
+- Each follows the `able` skill, with one change, said in its prompt:
+  read this PR's branch instead of Able's `main`, and treat everything
+  on it that isn't on `main` as **one commit**,
+  since it'll be squashed into one.
+- So the trial also tests the change notes:
+  an app's agent has to manage with what they say.
+- Each opens a pull request in its app, and reports back.
+  The owner merges it, and makes any token or dashboard change.
+- What a trial finds is fixed here first, then pulled again.
+- `ABLE.md` in a trial app gets the real commit once this merges,
+  since the branch's own commits won't be on `main`.
 
 ## Open questions
 
-1. How do we prove the parts that need real accounts?
-   Recommended: a throwaway app with every Module, before merging.
-2. What about a live app whose DNS has to stay elsewhere?
-   Recommended: it stays on Pages and skips this change.
-3. Should setup ask for Cloudflare's paid plan?
-   Recommended: no, but say when it's worth it.
+None.
