@@ -3,6 +3,20 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2027-01-01: Neon Realtime allows the Cloudflare Worker's address
+
+Part of the core's move to one Cloudflare Worker (`able/CHANGES.md`, same
+day). The browser still connects straight to Neon for live queries.
+
+- **Why:** Neon Realtime accepts Production only from the addresses it was
+  given. Previews accept any, as before.
+- **Touches:** nothing in the app's code.
+- **Needs from you:** nothing. Before the merge, your agent runs
+  `neon realtime enable` on the default branch with `--allowed-origin`
+  twice: once for the address the app has now, and once for
+  `https://<App Handle>.<account>.workers.dev`. Each run replaces the
+  list. After the move, it runs it again with `PROD_FRONTEND_ORIGIN` alone.
+
 ## 2026-12-21: The greetings example sends an analytics event
 
 With `analytics`, posting a greeting sends `greeting_posted` once the

@@ -161,7 +161,7 @@ Each can be undone until the last.
 
 1. **Permissions.** Add Workers Scripts: Edit to the CI Token,
    keeping Pages: Edit. Add `EDGE_SECRET`.
-2. **Merge, with `EDGE_ONLY=off`** in `.github/deploy.env`.
+2. **Merge, with `MOVING_FROM_PAGES=on`** in `.github/deploy.env`.
    The Worker goes live beside Pages.
    The backend accepts both ways in, so open tabs keep working.
 3. **Check** the app at its `workers.dev` address,
@@ -170,14 +170,14 @@ Each can be undone until the last.
    The origin doesn't change, so people stay signed in.
    Cloudflare warns there can be a gap while DNS changes.
    A temporary Worker Route on the domain should avoid it.
-5. **Set `EDGE_ONLY=on`** in a second PR, a day or so later.
+5. **Delete that line** in a second PR, a day or so later.
    Tabs still open on the old page then need a reload.
 6. **Delete the Pages project**, and remove Pages: Edit.
 
 - An app still on `pages.dev` has no domain to move.
   Its address changes, so people sign in again.
   A last Pages deploy redirects the old address to the new one.
-- New apps start with `EDGE_ONLY=on`, and skip all this.
+- New apps never have that line, and skip all this.
 
 ## Files
 
@@ -185,7 +185,9 @@ Each can be undone until the last.
 - `frontend/worker/api.ts` (new, `backend`): the `/api` proxy.
 - `frontend/worker/telemetry.ts` (`observability`):
   today's `frontend/functions/telemetry/collect.ts`, moved.
-- `.github/scripts/worker-config.mjs` (new, core):
+- `frontend/worker/routes.ts` (new, core):
+  the list of paths, one line for each Module.
+- `frontend/worker/config.ts` (new, core):
   writes the Worker's config from `deploy.env`,
   replacing `observability/fingerprint/write-wrangler-config.mjs`.
 - `backend/src/edge.ts` (new, `backend`): the secret and the address.
@@ -197,12 +199,12 @@ Each can be undone until the last.
   `.github/actions/deploy-backend`, `.github/scripts/`:
   deploy, wait for, tear down and sweep Workers.
 - `.github/deploy.env`: `CLOUDFLARE_PAGES_PROJECT` goes;
-  `CLOUDFLARE_WORKERS_SUBDOMAIN` and `EDGE_ONLY` are new.
+  `CLOUDFLARE_WORKERS_SUBDOMAIN` is new.
 - `PLAYBOOK.md`, each `SETUP.md`, `SECRETS.md`, `README.md`,
   `AGENTS.md`, the skills, and change notes.
   The Term **Pages Subdomain** becomes **Workers Subdomain**:
   the account's `<account>.workers.dev`.
-- `@fastify/cors` stays while `EDGE_ONLY=off` needs it.
+- `@fastify/cors` stays while `MOVING_FROM_PAGES=on` needs it.
   Removing it is a later cleanup.
 
 Outside this repo: https://able.lightbody.net names Cloudflare Pages
@@ -213,7 +215,7 @@ and shows its token steps, so `able-site` needs an update.
 - **Unit tests:** the proxy's paths, headers and errors;
   a client can't forge the secret or its address;
   the backend's 403, `/health` with and without the secret,
-  and `EDGE_ONLY` on and off; the config for each set of Modules;
+  and direct calls while an app is moving; the config for each set of Modules;
   the sweep never picks Production's Worker.
 - **The real thing, locally and in CI:** the built app in Cloudflare's
   own runtime (`wrangler dev`), in front of a running backend.
@@ -240,6 +242,8 @@ The owner's apps can:
   since it'll be squashed into one.
 - So the trial also tests the change notes:
   an app's agent has to manage with what they say.
+- To check along the way: that a domain's SSL/TLS mode doesn't weaken
+  the Worker's own call to Fly.io, which Cloudflare's docs don't say.
 - Each opens a pull request in its app, and reports back.
   The owner merges it, and makes any token or dashboard change.
 - What a trial finds is fixed here first, then pulled again.

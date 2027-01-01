@@ -1,6 +1,7 @@
 // The Worker in Cloudflare's own runtime, run by Wrangler from the config a
 // deploy uses, with stand-ins for what's behind it.
 
+import { createHash } from "node:crypto"; // able:only backend
 import { type ChildProcess, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
@@ -32,6 +33,19 @@ beforeAll(async () => {
       res.end('{"from":"behind"}');
     });
   });
+  // able:begin backend
+  // A WebSocket that says which path it was opened on.
+  behind.on("upgrade", (req, socket) => {
+    const accept = createHash("sha1").update(`${req.headers["sec-websocket-key"]}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`);
+    socket.on("error", () => {});
+    socket.write(
+      "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
+        `Sec-WebSocket-Accept: ${accept.digest("base64")}\r\n\r\n`,
+    );
+    const text = Buffer.from(`${req.url} ${req.headers["x-edge-secret"]}`);
+    socket.write(Buffer.concat([Buffer.from([0x81, text.length]), text]));
+  });
+  // able:end
   const port = await listen(behind);
   const spare = createServer();
   const workerPort = await listen(spare);
@@ -118,6 +132,16 @@ it("replaces the headers the backend trusts, whatever the client sent", async ()
   const headers = seen.at(-1)?.headers;
   expect(headers?.["x-edge-secret"]).toBe("the-secret");
   expect(headers?.["x-edge-client-ip"]).not.toBe("198.51.100.9");
+});
+
+it("carries WebSockets", async () => {
+  const socket = new WebSocket(`${origin.replace("http", "ws")}/api/live`);
+  const message = await new Promise((resolve, reject) => {
+    socket.onmessage = (event) => resolve(event.data);
+    socket.onerror = () => reject(new Error("the WebSocket failed"));
+  });
+  socket.close();
+  expect(message).toBe("/live the-secret");
 });
 
 it("never leaves the backend's own host", async () => {

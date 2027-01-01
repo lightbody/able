@@ -157,7 +157,7 @@ Record `NEON_PROJECT_ID`, `NEON_PROD_BRANCH`, `NEON_DB_NAME`,
 `NEON_DB_ROLE` and `NEON_CLI` (`neon@$V`) for `.github/deploy.env`.
 
 **Restrict Realtime to the Production Origin.** Do this once the playbook's
-core step 5 has created the Pages project, so `PROD_FRONTEND_ORIGIN` is
+core step 5 has found the app's address, so `PROD_FRONTEND_ORIGIN` is
 known:
 
 ```bash
@@ -222,7 +222,7 @@ migrations on boot. A failure at a Neon step of the deploy usually means
 `NEON_API_KEY` was pasted into the wrong secret or isn't scoped to this
 project.
 
-- `/live/config` without a token returns 401.
+- `<PROD_FRONTEND_ORIGIN>/api/live/config` without a token returns 401.
 - The `greetings` table exists on the default branch, checked over HTTPS
   SQL.
 
@@ -254,7 +254,7 @@ It needs `backend` and `auth` first.
   in the Region Trio table. If none does, pick the one nearest the users
   and ask the user whether to move the backend to its paired Fly region
   in the same pull request.
-- **Step 5:** the Pages project exists, so restrict Realtime to
+- **Step 5:** the app has its address, so restrict Realtime to
   `PROD_FRONTEND_ORIGIN` straight away. If the app is already on its
   Custom Domain, that's the domain, and Step 11 is done with it.
 - **Migrations:** this Module's `001_initial.sql` and

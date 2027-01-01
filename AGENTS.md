@@ -121,8 +121,9 @@ repository variable `FACTORY_TASK_ID`: keep it out of
 
 ## Stack
 
-- `frontend/` -- React 18 + TypeScript + Vite, on Cloudflare Pages.
+- `frontend/` -- React 18 + TypeScript + Vite, on a Cloudflare Worker.
   `src/App.tsx` is the page; each feature adds one line to it.
+  `worker/` is the Worker: see "The Worker" below.
 <!-- able:begin backend -->
 - `backend/` -- Node + TypeScript (Fastify), on Fly.io. `src/server.ts`
   registers each feature's routes, and `src/main.ts` boots it.
@@ -251,10 +252,49 @@ use never reaches it: it stops runaway loops and abuse.
 - **`/health` has no limit.** Don't exempt anything else.
 
 <!-- able:end -->
+## The Worker
+
+One Cloudflare Worker, named after the App Handle, answers every request
+to the app. Cloudflare serves the built page itself, free and without
+running any code. `frontend/worker/` is the code for everything else.
+
+- **`routes.ts` lists the paths that run code,** each with its settings.
+  Nothing else does: any other path that isn't a file gets `index.html`,
+  so the app's own pages work when reloaded. Add a path there, with its
+  handler in a file of its own, only when the page itself can't do the
+  job.
+- **Nothing is configured by hand.** `config.ts` writes the Worker's config
+  on each deploy, from `routes.ts` and `.github/deploy.env`. A setting
+  changed in Cloudflare's dashboard is overwritten.
+- **Previews** are the same Worker's own, `pr-<n>`, at
+  `https://pr-<n>-myapp.<account>.workers.dev`, and share none of
+  Production's settings.
+- **The Worker must stay small:** on the free plan a request gets 10 ms of
+  CPU time, not counting time spent waiting.
+<!-- able:begin backend -->
+- **The browser calls the backend at `/api/…`,** on the app's own address
+  (`frontend/src/api.ts`), and the Worker sends it on without the `/api`.
+  Never call the `fly.dev` address, from the page or anywhere else: a
+  webhook or another service uses `<PROD_FRONTEND_ORIGIN>/api/…` too.
+- **The backend refuses anything that didn't come through the Worker,**
+  with a 403 `forbidden` (`backend/src/edge.ts`). The two share a secret,
+  which each deploy works out from the `EDGE_SECRET` CI Token. Don't
+  exempt a route. `/health` is the one exception, for Fly's own check, and
+  tells a direct caller only that it's up.
+- **WebSockets and streamed answers pass through as they are,** and so do
+  Fly's own request headers, such as `fly-prefer-region`. A `fly-replay`
+  answer is acted on by Fly before the Worker sees it. Leave Cloudflare's
+  Smart Placement off if the backend runs in several regions: it would
+  move the Worker away from the user, and Fly picks the region nearest the
+  Worker.
+- **A client's IP address is `clientIp(request)`** in `edge.ts`. Fly sees
+  only Cloudflare's, and any other header can be forged.
+<!-- able:end -->
+
 ## Deploys
 
-- Non-secret deploy config (the Cloudflare account and Pages project, the
-  prod origin, and each other service's IDs) lives in
+- Non-secret deploy config (the Cloudflare account and its `workers.dev`
+  subdomain, the prod origin, and each other service's IDs) lives in
   `.github/deploy.env`. Change it there, not in workflow files. Deploy jobs
   skip themselves while any value in it is empty, except one marked
   `(optional)` (`.github/workflows/deploy-config.yml`).
@@ -269,6 +309,7 @@ use never reaches it: it stops runaway loops and abuse.
 - The only GitHub secrets are a few API tokens, this app's narrowly scoped
   CI Tokens: `CLOUDFLARE_API_TOKEN`,
   `FLY_API_TOKEN`, <!-- able:only backend -->
+  `EDGE_SECRET` (made up by the owner: see "The Worker"), <!-- able:only backend -->
   `NEON_API_KEY`, <!-- able:only postgres -->
   `GRAFANA_OTLP_TOKEN`, <!-- able:only observability -->
   `R2_UPLOAD_SECRET` (the source map indexes' upload), <!-- able:only observability -->
@@ -291,10 +332,9 @@ use never reaches it: it stops runaway loops and abuse.
 - Cloud sessions on the Agent Environment (Full or Limited network
   access: see `SECRETS.md`) have the `myapp-claude-code` Claude Code
   Tokens, injected by the network proxy and separate from the CI Tokens:
-  - `api.cloudflare.com` (Pages Edit, Account Settings and Account
-    Analytics Read)
-    and, if the Custom Domain's DNS is on Cloudflare in the same <!-- able:only custom-domain -->
-    account, DNS and Zone Read on its zone <!-- able:only custom-domain -->
+  - `api.cloudflare.com` (Workers Scripts, Account Settings and Account
+    Analytics, all Read)
+    and DNS and Zone Read on the Custom Domain's zone <!-- able:only custom-domain -->
   - `api.githubcopilot.com` (a GitHub token that can only read this
     repo's Dependabot and code scanning alerts, used by
     `scripts/github-alerts`)
@@ -392,8 +432,8 @@ Development export nothing.
   telemetry are found by it. Don't change what goes into one:
   `test/golden.test.js` holds fixed values, because a change makes every
   known bug look new.
-- **The telemetry proxy** (`frontend/functions/telemetry/collect.ts`, a
-  Cloudflare Pages Function): the browser's exceptions go through it.
+- **The telemetry proxy** (`frontend/worker/telemetry.ts`, part of the
+  Worker, at `/telemetry/collect`): the browser's exceptions go through it.
   It maps their minified stacks back to the source with an index of each
   chunk, which CI builds from hidden source maps and keeps in R2
   (`TELEMETRY_BUCKET`), then adds the fingerprint and an `exception`

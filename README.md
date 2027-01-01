@@ -40,7 +40,7 @@ a clone of it, and paste the same prompt.
 
 Claude checks the repo and the Agent Environment (and helps fix either),
 asks what the app needs, walks you through creating accounts and API
-tokens, and does the rest. Every app gets a page on Cloudflare Pages. You
+tokens, and does the rest. Every app gets a page on Cloudflare Workers. You
 choose what goes behind it: an API (Fly), sign-in (WorkOS), a database
 with live updates (Neon), observability (Grafana Cloud), product
 analytics (PostHog) and a custom domain. Claude removes what you didn't choose, provisions the rest,
@@ -81,7 +81,7 @@ Replace this with what the app does as features land.
 
 | Layer | Tech |
 |---|---|
-| Frontend | React + Vite SPA on Cloudflare Pages |
+| Frontend | React + Vite SPA, served by a Cloudflare Worker |
 | Backend | Node.js + TypeScript (Fastify), deployed on Fly.io | <!-- able:only backend -->
 | Shared code | `@myapp/shared` npm workspace, used by both backend and frontend | <!-- able:only backend -->
 | Auth | WorkOS AuthKit (stateless bearer JWTs) | <!-- able:only auth -->
@@ -93,9 +93,16 @@ Replace this with what the app does as features land.
 
 ### How it fits together
 
+- **One Cloudflare Worker** (`frontend/worker/`) answers every request.
+  Cloudflare serves the built page itself, without running any of our code.
 - **The page** (`frontend/src/App.tsx`) is a single-page app. Each feature
   adds one line to it.
 <!-- able:begin backend -->
+- **The way to the API**: the browser only ever talks to the app's own
+  address. The Worker sends `/api/…` on to the backend, with a secret only
+  the two of them have, and the backend answers 403 to anything that comes
+  straight to its `fly.dev` address. So every request passes Cloudflare
+  first, where abuse can be stopped.
 - **The API**: the page calls the backend's `GET /hello` and shows the
   greeting it returns, which proves the two can talk and that both use the
   same code from `shared/`.
@@ -339,14 +346,16 @@ when it's a false positive.
 ## Deploy setup
 
 All non-secret deploy config lives in `.github/deploy.env`: the Cloudflare
-account and Pages project, the prod frontend origin, and the IDs of each
+account and `workers.dev` subdomain, the prod origin, and the IDs of each
 other service the app uses. Every workflow loads it first. The only GitHub
 secrets are a few API tokens, the CI Tokens:
 
-- `CLOUDFLARE_API_TOKEN` (an account API token: Account → Cloudflare
-  Pages → Edit)
+- `CLOUDFLARE_API_TOKEN` (an account API token: Account → Workers
+  Scripts → Edit)
 <!-- able:begin backend -->
 - `FLY_API_TOKEN` (org token, since Previews create apps)
+- `EDGE_SECRET` (a random value you made up: proves to the backend that a
+  request came through the Worker)
 <!-- able:end -->
 <!-- able:begin postgres -->
 - `NEON_API_KEY` (project-scoped)
@@ -374,8 +383,8 @@ or Realtime secret therefore needs only a redeploy.
 
 One-time state outside the repo (set up when the app was created):
 
-- **Cloudflare Pages** -- a direct-upload project, `CLOUDFLARE_PAGES_PROJECT`,
-  with production branch `main`.
+- **Cloudflare** -- the account's `workers.dev` subdomain. Deploys create
+  the Worker, named after the app, and its Previews.
 <!-- able:begin backend -->
 - **Fly** -- nothing. The deploy action creates apps on demand in `FLY_ORG`.
   The region is `primary_region` in `fly.backend.toml`.
@@ -396,10 +405,10 @@ One-time state outside the repo (set up when the app was created):
   Sign-out URIs (just the prod origin, as the default: the app's sign-out
   names no return address; the other four address settings stay empty),
   and on its **Session** tab, the CORS origins under **Manage**:
-  `PROD_FRONTEND_ORIGIN`, plus `https://*.<pages project>.pages.dev` for
-  previews. Enter them with **no trailing slash**. The app sends the bare
+  `PROD_FRONTEND_ORIGIN`, plus
+  `https://pr-*-myapp.<account>.workers.dev` for previews. Enter them with **no trailing slash**. The app sends the bare
   origin (`window.location.origin`), and WorkOS matches wildcard entries
-  exactly, so `…pages.dev/` rejects every preview. You can check an entry
+  exactly, so `…workers.dev/` rejects every preview. You can check an entry
   without signing in: `GET
   https://api.workos.com/user_management/authorize?client_id=<id>&redirect_uri=<origin>&response_type=code&provider=authkit`
   redirects to `error.workos.com/redirect-uri-invalid` when the origin isn't
@@ -407,8 +416,9 @@ One-time state outside the repo (set up when the app was created):
 <!-- able:end -->
 
 Prod is served at `PROD_FRONTEND_ORIGIN`. To move it (e.g. to a custom
-domain), attach the domain to the Pages project and update
-`PROD_FRONTEND_ORIGIN`.
+domain), attach the domain to the Worker and update
+`PROD_FRONTEND_ORIGIN`. Production's `workers.dev` address is then turned
+off.
 <!-- able:begin postgres -->
 Then re-run
 `neon realtime enable --branch <default branch> --allowed-origin <origin>`.
@@ -417,11 +427,8 @@ Then re-run
 Add it to the WorkOS Redirect URIs and Sign-out URIs (as the default in
 both) and CORS origins.
 <!-- able:end -->
-<!-- able:begin backend -->
-API calls work only from `PROD_FRONTEND_ORIGIN`.
-<!-- able:end -->
 
-Every pull request gets an isolated Preview: a Pages preview,
+Every pull request gets an isolated Preview: a Preview of the Worker,
 a dedicated backend Fly app, <!-- able:only backend -->
 a Realtime-enabled Neon branch, <!-- able:only postgres -->
 torn down when the PR closes.

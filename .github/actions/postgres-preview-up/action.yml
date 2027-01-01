@@ -37,7 +37,7 @@ runs:
         NEON_BRANCH: ${{ inputs.neon-branch }}
       run: |
         # The branch already inherits Realtime from its parent, but also the
-        # parent's prod-only allowed origins, and every PR's Pages preview has
+        # parent's prod-only allowed origins, and every PR's Preview has
         # its own origin -- so allow any. Origins are defense in depth only:
         # the sealed query is the real authorization.
         npx -y "$NEON_CLI" realtime enable \

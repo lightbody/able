@@ -79,9 +79,10 @@ so check rather than assume.
    marked default, in either list, tell the user to make this one the
    default.
 2. Into **Redirect URIs** and **Session → Manage** only:
-   `https://*.<Pages Subdomain>`, for example
-   `https://*.todoable-frontend.pages.dev`, which covers every PR
-   Preview. Signing out of a Preview lands on Production,
+   `https://pr-*-<App Handle>.<Workers Subdomain>`, for example
+   `https://pr-*-todoable.someone.workers.dev`, which covers every PR
+   Preview of this app, and none of the user's other apps, which share
+   the Workers Subdomain. Never shorten it to `*.<Workers Subdomain>`. Signing out of a Preview lands on Production,
    because the default sign-out URI is Production's. That's expected.
 
 3. Only with `custom-domain`: `https://<Custom Domain>`, into **Redirect
@@ -96,7 +97,7 @@ shown in grey text. Tapping it copies it. Have the user paste it in
 chat. It isn't a secret.
 
 **Verify** each redirect without signing in. Probe both the Production Origin
-and an invented Preview origin such as `https://pr-test.<Pages Subdomain>`:
+and an invented Preview origin such as `https://pr-0-<App Handle>.<Workers Subdomain>`:
 
 ```bash
 curl -s -o /dev/null -w "%{redirect_url}\n" "https://api.workos.com/user_management/authorize?client_id=$CID&redirect_uri=$(python3 -c 'import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=""))' "$ORIGIN")&response_type=code&provider=authkit"

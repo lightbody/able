@@ -205,8 +205,10 @@ The places that run the app's Node should all be on one line:
   container already ships. `runtime` lists those lines as
   `cloudSession` (in a cloud session only).
 
-Cloudflare Pages has no Node of its own here: CI builds the frontend
-and its Functions, and uploads them built.
+Cloudflare Workers has no Node version to choose: CI builds the frontend
+and its Worker, and uploads them built. Wrangler, Cloudflare's CLI, is an
+exact version in `frontend/package.json`, because its Previews command is
+in beta: when you upgrade it, check the pull request's own Preview.
 
 - A tag like `node:20-slim` floats: each build takes that line's
   newest patch and base image. Nothing to do for those.

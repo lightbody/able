@@ -3,6 +3,34 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2027-01-01: The backend answers only through the Cloudflare Worker
+
+Part of the core's move to one Cloudflare Worker (`able/CHANGES.md`, same
+day), which has the steps for a live app. Take the two together.
+
+The browser calls `/api/…` on the app's own address, and the Worker sends
+it on to Fly.io with a secret header. Without that header the backend
+answers 403 `forbidden`, before it looks at a token or the database. The
+rate limit counts by the client's address as Cloudflare saw it, since
+Fly.io now sees only Cloudflare's.
+
+- **Why:** limits and firewall rules at Cloudflare are no use if anyone can
+  go round them.
+- **Touches:** `backend/src/edge.ts` (new), `server.ts`, `main.ts`,
+  `rate-limit.ts` and `routes/health.ts`, `frontend/worker/api.ts` (new),
+  `.github/scripts/edge-secret.mjs` (new),
+  `.github/actions/deploy-backend/action.yml`, `backend.yml` and
+  `preview.yml`.
+- **Your app's own code:** a route that reads the client's address from
+  `fly-client-ip` or `request.ip` uses `clientIp(request)` from `edge.ts`
+  instead. WebSockets, streamed answers and Fly.io's own request headers pass
+  through the Worker unchanged, and `fly-replay` works as before.
+  `/health` now gives its commit only through the Worker, so a monitor that
+  reads it uses `<PROD_FRONTEND_ORIGIN>/api/health`.
+- **Needs from you:** a new GitHub secret, `EDGE_SECRET`: a random value of
+  40 or more letters and digits that you make up (`SETUP.md`, "Step 6").
+  A deployed backend refuses to start without it.
+
 ## 2027-01-01: A rate limit on every backend route
 
 Each user can make 300 requests a minute, counted by IP address when a

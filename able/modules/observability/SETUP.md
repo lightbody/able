@@ -83,8 +83,8 @@ host (`<stack slug>.grafana.net`). They paste the token into the card.
 
 ## Step 5: Provision
 
-Do this after the playbook's core step 5 has created the Pages project:
-the Faro app needs the Pages Subdomain.
+Do this after the playbook's core step 5 has found the Workers Subdomain:
+the Faro app needs it.
 
 Two things in the repo aren't filled in until step 8, and this step needs
 them now:
@@ -109,9 +109,9 @@ curl -s $STACK/api/datasources/uid/grafanacloud-prom -H "Authorization: Bearer x
 ```
 
 **Grafana: the Faro app** (frontend telemetry). Create it now that the
-Pages Subdomain is known, with the Frontend Observability role step 4
+Workers Subdomain is known, with the Frontend Observability role step 4
 added. Set `corsOrigins` in `observability/faro-app.yaml` to the Production
-Origin and `https://*.<Pages Subdomain>`. Add the Custom Domain too, if
+Origin and `https://*.<Workers Subdomain>`. Add the Custom Domain too, if
 the user chose one; allowing it early is harmless. Run
 `scripts/gcx frontend apps create -f observability/faro-app.yaml` (step 8
 commits the file). `scripts/gcx frontend apps get <App Handle>-frontend -o json`
@@ -359,8 +359,7 @@ separate token from `CLOUDFLARE_API_TOKEN`.
 
 Once the token is widened, Claude can see whether the bucket already
 exists (from an earlier attempt, say); don't ask the user. A
-`SOURCEMAP_INDEXES` binding in the Cloudflare Pages project's
-`deployment_configs`
+`SOURCEMAP_INDEXES` binding on the Cloudflare Worker
 is a sign of one: an earlier deploy of this change wrote it, not the
 dashboard. If it exists, check its lifecycle rules and keep it; make the
 upload token either way. Set

@@ -13,12 +13,12 @@ grouped into **modules**, so a new app can take only the ones it wants:
 | `postgres` | Neon, with Neon Realtime | `backend`, `auth` |
 | `observability` | Grafana Cloud | |
 | `analytics` | PostHog | |
-| `custom-domain` | Cloudflare (setup steps and marked lines in docs, no code) | |
+| `custom-domain` | Cloudflare DNS (setup steps and marked lines in docs, no code) | |
 | `software-factory` | Claude Code scheduled tasks | |
 | `template` | Able's own files, removed from every new app | |
 
 The core, which every app has, is whatever no module claims: the React
-frontend on Cloudflare Pages, a Preview for every pull request, and the
+frontend on Cloudflare Workers, a Preview for every pull request, and the
 agent's guidance files.
 
 ## A module is whole files plus a few marked lines
@@ -87,7 +87,7 @@ with no markers at all.
   module still contains one.
 - **Setup steps for a service go in its module's `SETUP.md`,** not in
   `PLAYBOOK.md`, which holds only the core steps (GitHub, the Agent
-  Environment, Cloudflare Pages).
+  Environment, Cloudflare Workers).
 - **Every combination has to build.** `able/check.sh <modules>` configures
   a copy of the repo as an app with those modules (`none` for a static
   site, `all` for the full app), then installs, builds, tests and lints

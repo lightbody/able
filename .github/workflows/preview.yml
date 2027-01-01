@@ -1,7 +1,8 @@
 name: Preview Environment
 
 # One Preview per pull request. Its Worker, which serves the page and sends
-# /api on to the backend, is deployed by frontend.yml; this workflow brings up everything behind it, one step per
+# /api on to the backend, is deployed by frontend.yml; this workflow brings
+# up everything behind it, one step per
 # feature. preview-teardown.yml deletes it all when the PR closes.
 on:
   pull_request:
