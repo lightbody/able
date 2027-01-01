@@ -164,7 +164,7 @@ Everything can be undone until step 7. `<Handle>` is the App Handle and
    **To go back,** find the domain's `id` with
    `GET $CF/accounts/$A/workers/domains?hostname=<domain>`, `DELETE
    $CF/accounts/$A/workers/domains/<id>`, and `POST` `old-record.json` as
-   the script does. In the test that took about 50 seconds, with errors
+   the script does. In the test that took about a minute, with errors
    until Pages answered again. Once you're happy, delete
    `old-record.json`, and the owner puts **DNS** back to **Read**.
 6. **Finish, a day or so later,** in a second pull request: delete the
