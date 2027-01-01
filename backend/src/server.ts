@@ -1,8 +1,10 @@
 import cors from "@fastify/cors";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
+import { authenticate } from "./auth.js"; // able:only auth
 import type { AppContext } from "./context.js"; // able:only auth
 import { errorHandler } from "./errors.js";
 import { registerRouteNaming } from "./observability.js"; // able:only observability
+import { registerRateLimit } from "./rate-limit.js";
 import { registerE2eRoutes } from "./routes/e2e.js"; // able:only auth
 import { registerGreetingRoutes } from "./routes/greetings.js"; // able:only postgres
 import { registerHealthRoutes } from "./routes/health.js";
@@ -15,6 +17,8 @@ export interface BuildAppOptions {
   logger?: FastifyBaseLogger;
   /** POST /e2e/init/:dataset, for browser tests. Previews only (E2E_DATASETS=on). */
   e2eDatasets?: boolean; // able:only auth
+  /** Requests per minute before a 429. Omitted, rate-limit.ts's default. */
+  rateLimitMax?: number;
 }
 
 /**
@@ -31,7 +35,6 @@ function quietCorsPreflights(app: FastifyInstance): void {
   });
 }
 
-// Each feature registers its own routes here, one line each.
 export function buildApp(
   // Only read when a request arrives.
   ctx: AppContext, // able:only auth
@@ -45,19 +48,29 @@ export function buildApp(
   app.register(cors, {
     origin: allowedOrigin,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    exposedHeaders: ["retry-after"],
   });
 
   app.setErrorHandler(errorHandler);
 
-  registerHealthRoutes(app);
-  registerHelloRoutes(
-    app,
-    ctx, // able:only auth
-  );
-  registerMeRoutes(app, ctx); // able:only auth
-  registerLiveRoutes(app, ctx); // able:only postgres
-  registerGreetingRoutes(app, ctx); // able:only postgres
-  if (opts.e2eDatasets) registerE2eRoutes(app, ctx); // able:only auth
+  registerRateLimit(app, {
+    max: opts.rateLimitMax,
+    userId: (req) => authenticate(ctx, req), // able:only auth
+  });
+
+  // Each feature registers its own routes here, one line each. They're in a
+  // plugin so they load after the rate limit, which misses earlier routes.
+  app.register(async (api) => {
+    registerHealthRoutes(api);
+    registerHelloRoutes(
+      api,
+      ctx, // able:only auth
+    );
+    registerMeRoutes(api, ctx); // able:only auth
+    registerLiveRoutes(api, ctx); // able:only postgres
+    registerGreetingRoutes(api, ctx); // able:only postgres
+    if (opts.e2eDatasets) registerE2eRoutes(api, ctx); // able:only auth
+  });
 
   return app;
 }

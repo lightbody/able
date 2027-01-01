@@ -3,6 +3,17 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2027-01-01: A count of rate-limited requests
+
+With `backend`, the new metric `app.rate_limited` counts requests the
+backend's rate limit refused, by route (`backend`'s note of the same day).
+It holds no user ids or IP addresses.
+
+- **Why:** to see whether the limit is stopping abuse, or is too low for
+  normal use.
+- **Touches:** `backend/src/observability.ts`.
+- **Needs from you:** nothing.
+
 ## 2026-12-30: Grafana Faro 2.16.1, for a security fix
 
 Grafana Faro, which reports from the browser to Grafana Cloud, goes from

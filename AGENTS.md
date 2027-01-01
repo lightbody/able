@@ -231,6 +231,26 @@ that decrypts the capability and asserts the SQL and params, like the
 
 <!-- able:end -->
 <!-- able:end -->
+<!-- able:begin backend -->
+## Rate limits
+
+Every backend route has a limit (`backend/src/rate-limit.ts`): 300
+requests a minute per IP address.
+A request with a valid token counts by its user instead. <!-- able:only auth -->
+Over it, a request gets a 429 `rate_limited` with `Retry-After`. Normal
+use never reaches it: it stops runaway loops and abuse.
+
+- **A new route is covered without doing anything,** as long as it's
+  registered in `server.ts` with the others, inside the plugin that loads
+  after the limit.
+- **A route that costs more** (an AI call, an export, an email) sets its
+  own, lower limit: `{ config: { rateLimit: { max: 10 } } }`. It's counted
+  apart from the shared one.
+- **Counts are in memory, per machine,** and forgotten when it stops. Don't
+  build exact or daily quotas on them: those need counts that are stored.
+- **`/health` has no limit.** Don't exempt anything else.
+
+<!-- able:end -->
 ## Deploys
 
 - Non-secret deploy config (the Cloudflare account and Pages project, the

@@ -3,6 +3,33 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2027-01-01: A rate limit on every backend route
+
+Each user can make 300 requests a minute, counted by IP address when a
+request has no valid sign-in. Over that, the backend answers 429
+`rate_limited` with `Retry-After`, before the route runs. Counts are in
+memory on each Fly.io machine, so it needs no new service. It stops
+runaway loops and abuse, and isn't meant for exact quotas.
+
+- **Why:** without one, a looping browser tab or one overactive user can
+  use up the backend and database, and run up the bill. Every app with a
+  backend should want it.
+- **Touches:** `backend/src/rate-limit.ts` and
+  `backend/test/rate-limit.test.ts` (new), `backend/src/server.ts`,
+  `errors.ts`, `observability.ts` (a count of refused requests, by route),
+  `auth.ts` (a token is verified once per request, though the limit and
+  the route both ask), `routes/health.ts` (no limit there), `AGENTS.md`
+  ("Rate limits"), `@fastify/rate-limit` in `backend/package.json`.
+  In `server.ts`, routes now register inside a plugin, as `api` rather
+  than `app`. Move your app's own route lines in there too: the limit
+  silently misses a route registered outside it.
+- **Check first:** whether anything calls your backend more than 300
+  times a minute as one user or from one address, such as another
+  server, a webhook or a poller. Raise `REQUESTS_PER_MINUTE`, or give
+  that route its own limit. Without the `auth` Module everyone behind
+  one address, such as an office, shares a limit.
+- **Needs from you:** nothing.
+
 ## 2026-12-30: Backend workflows ask for the least access to the repo
 
 `backend.yml` and `preview.yml` now start from `permissions: contents:
