@@ -99,6 +99,20 @@ describe("rate limit", () => {
     expect(res.json()).toEqual({ error: "rate_limited" });
   });
 
+  it("counts requests to unknown paths whose body can't be parsed", async () => {
+    const bad = () =>
+      app.inject({
+        method: "POST",
+        url: "/nope",
+        headers: { "fly-client-ip": "203.0.113.1", "content-type": "application/json" },
+        payload: "{bad",
+      });
+    for (let i = 0; i < MAX; i++) expect((await bad()).statusCode).toBe(400);
+    expect((await bad()).statusCode).toBe(429);
+    // One count with valid requests, and each request counted once.
+    expect((await hello({ "fly-client-ip": "203.0.113.1" })).statusCode).toBe(429);
+  });
+
   it("still remembers a caller after thousands of others", async () => {
     expect((await hello({ "fly-client-ip": "203.0.113.1" }, MAX + 1)).statusCode).toBe(429);
     // More than the plugin keeps by default (5,000).
