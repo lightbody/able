@@ -27,6 +27,9 @@ export class AppError extends Error {
   static unauthorized(message: string): AppError {
     return new AppError(401, message);
   }
+  static rateLimited(): AppError {
+    return new AppError(429, "rate_limited");
+  }
   static upstream(): AppError {
     return new AppError(502, "upstream_error");
   }

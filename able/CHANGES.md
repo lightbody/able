@@ -20,6 +20,19 @@ Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2027-01-01: Backends get a rate limit
+
+**Why:** to stop a runaway loop or one overactive user from using up the
+backend. The `backend` Module's note of the same day has the whole change.
+An app without `backend` can skip this.
+
+**Touches:** `AGENTS.md` (a "Rate limits" section), `package-lock.json`.
+
+**Needs from you:** no account or setting, but it isn't fully automatic.
+Your agent has to move your app's own routes under the limit, and you
+choose which costly ones get a lower limit. The `backend` note has the
+steps.
+
 ## 2026-12-30: A security fix in the browser telemetry's packages
 
 **Why:** a medium-severity alert on ua-parser-js

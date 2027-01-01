@@ -35,12 +35,18 @@ export interface Identity {
   claims: JWTPayload;
 }
 
+/** Each request's identity once verified: the rate limit asks before the route does. */
+const verified = new WeakMap<FastifyRequest, Identity>();
+
 export async function authenticate(ctx: AppContext, req: FastifyRequest): Promise<string> {
   return (await identify(ctx, req)).userId;
 }
 
 /** Like authenticate(), for the rare route that also needs the token's claims. */
 export async function identify(ctx: AppContext, req: FastifyRequest): Promise<Identity> {
+  const known = verified.get(req);
+  if (known) return known;
+
   const header = req.headers.authorization;
   const token = header?.startsWith("Bearer ") ? header.slice("Bearer ".length) : undefined;
   if (!token) throw AppError.unauthorized("missing authorization header");
@@ -62,7 +68,9 @@ export async function identify(ctx: AppContext, req: FastifyRequest): Promise<Id
       throw AppError.unauthorized("invalid token");
     }
     setSpanUser(payload.sub); // able:only observability
-    return { userId: payload.sub, claims: payload };
+    const identity = { userId: payload.sub, claims: payload };
+    verified.set(req, identity);
+    return identity;
   } catch (e) {
     if (e instanceof AppError) throw e;
     throw AppError.unauthorized("invalid token");

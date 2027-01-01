@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^10.0.0",
+    "@fastify/rate-limit": "^11.3.1",
     "@myapp/fingerprint": "*",
     "@myapp/shared": "*",
     "@neon/realtime": "0.1.2",

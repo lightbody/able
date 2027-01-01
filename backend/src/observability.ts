@@ -17,6 +17,10 @@ export const meter = metrics.getMeter("myapp-backend");
  * combination is a separate billed series in Grafana Cloud.
  */
 export const appMetrics = {
+  /** Requests refused by the rate limit (a 429), by route template. */
+  rateLimited: meter.createCounter("app.rate_limited", {
+    description: "Requests refused by the rate limit, by route",
+  }),
   // able:begin postgres
   /** Live queries sealed, by view. Each signed-in tab renews every ~60s, so this tracks active viewers. */
   liveSeals: meter.createCounter("app.live.seals", {
