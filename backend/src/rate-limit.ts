@@ -4,8 +4,9 @@
 // Retry-After, before its route runs. Which limit a route has is in
 // shared/src/rate-limits.ts.
 //
-// The Worker applies the same limits first, approximately, so floods don't
-// get this far. This is the exact check, by verified user.
+// The Worker applies the same limits first, approximately, so most excess
+// requests don't get this far. A caller using many connections at once can
+// get past it, and this is what stops them, by verified user.
 //
 // Requests count by user where the app knows who sent them, else by IP
 // address. Counts are in memory: each machine keeps its own, and forgets them when it

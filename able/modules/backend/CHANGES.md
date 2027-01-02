@@ -7,20 +7,24 @@ says how to write an entry.
 
 Reads may be made 300 times a minute as before, other requests 120, and
 routes you list as costly 10. The Cloudflare Worker refuses requests over a limit before
-they reach Fly.io, and the backend still counts exactly behind it. The
+they reach Fly.io. Its counts are approximate, and a caller using many
+connections at once can get past them, so the backend still counts behind
+it, exactly on each machine: with two running, up to twice the limit. The
 Worker also stops one IP address making over 1,500 requests a minute.
 Someone over a limit sees "You're going a bit fast" in the page, and
 reads carry on by themselves.
 
-- **Why:** a flood no longer runs up the Fly.io bill, and one person's
+- **Why:** most requests over a limit never reach Fly.io, and one person's
   burst of writes doesn't block their reading. Every app with a backend
   should want it. It needs the move to one Cloudflare Worker
   (2027-01-01, below).
 - **Touches:** `shared/src/rate-limits.ts` (new: the limits, and which
-  routes differ), `backend/src/rate-limit.ts`, `frontend/worker/api.ts`,
+  routes differ), `shared/src/index.ts`, `backend/src/rate-limit.ts`,
+  `backend/src/server.ts`, `frontend/worker/api.ts`,
   `frontend/src/api.ts` (`apiFetch()` in place of `BASE`),
   `frontend/src/RateLimitNotice.tsx` (new), `App.tsx`, `App.css`, and the
-  components that call the backend. `AGENTS.md` ("Rate limits").
+  components that call the backend. `AGENTS.md` ("Rate limits"), and a
+  check in the `review` skill.
 - **Your app's own code:** replace each `` fetch(`${BASE}/…`) `` with
   `apiFetch("/…")`, and where it writes, catch `RateLimitedError` and keep
   what the person typed. Put `<RateLimitNotice />` on every page that

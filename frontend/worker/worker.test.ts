@@ -193,7 +193,7 @@ it("refuses a caller over a route's limit before the backend hears of it, and no
   expect(refused.length).toBeGreaterThan(0);
   expect(seen.length - before).toBe(41 - refused.length);
   expect(await refused[0].json()).toEqual({ error: "rate_limited" });
-  expect(refused[0].headers.get("Retry-After")).toBe("60");
+  expect(refused[0].headers.get("Retry-After")).toBe("65");
   expect(refused[0].headers.get("X-Rate-Limited-By")).toBe("write");
 
   expect((await write(1, () => "Bearer bob"))[0].status).toBe(200);

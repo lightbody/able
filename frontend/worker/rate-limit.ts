@@ -1,9 +1,12 @@
 // Rate limits at the edge, for any path in routes.ts: a request over one is
 // refused here, before it costs anything further on.
 //
-// Cloudflare keeps the counts, in each of its locations apart, and they're
-// approximate. That's what makes a check nearly free. It stops floods, and
-// is no good for exact quotas.
+// Cloudflare keeps the counts, and they're approximate: each running copy of
+// the Worker checks its own, and shares it with the others in the same
+// Cloudflare location in the background. That's what makes a check nearly
+// free. One connection is held close to the limit. A caller using many at
+// once can get well past it, so a limit that has to hold needs a check
+// behind this one, and exact quotas need counts that are stored.
 
 /** Cloudflare's rate limiter, as a binding. */
 export interface Limiter {
@@ -35,7 +38,8 @@ export function addressKey(request: Request): string {
 export function tooManyRequests(limit: string): Response {
   return Response.json(
     { error: "rate_limited" },
-    // Cloudflare doesn't say when a count resets: a minute always covers it.
-    { status: 429, headers: { "Retry-After": "60", "X-Rate-Limited-By": limit, "Cache-Control": "no-store" } },
+    // Cloudflare doesn't say when a count resets. It can take a little over
+    // a minute (62 seconds, measured).
+    { status: 429, headers: { "Retry-After": "65", "X-Rate-Limited-By": limit, "Cache-Control": "no-store" } },
   );
 }

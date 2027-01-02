@@ -255,11 +255,13 @@ One with a valid token counts by its user instead. <!-- able:only auth -->
   in `ROUTE_LIMITS`: `{ method: "POST", path: "/export", limit: "costly" }`.
   So does a route another service calls often, such as a webhook, with a
   limit of its own added to `LIMITS`.
-- **Two places check.** The Worker refuses first, so floods never reach
-  Fly.io: Cloudflare counts in each of its locations apart, approximately,
-  and by the whole token, which it can't verify. The Worker also stops one
-  IP address making over 1,500 requests a minute. The backend then counts
-  exactly, in memory on each machine.
+- **Two places check.** The Worker refuses first, so most requests over a
+  limit never reach Fly.io. It counts by the whole token, which it can't
+  verify, and stops one IP address making over 1,500 requests a minute.
+  Cloudflare keeps those counts approximately, in each location apart: one
+  connection is held close to the limit, but a caller using many at once
+  can get well past it. The backend stops those: it counts exactly, in
+  memory on each machine, so two machines allow up to twice the limit.
 - **Call the backend with `apiFetch()`** (`frontend/src/api.ts`), never
   `fetch`. Over a limit it tells the user, and sends a `standard` request
   again once it may. A write throws a `RateLimitedError`: catch it, and
