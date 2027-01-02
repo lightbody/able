@@ -100,7 +100,7 @@ what changes: the app moves to the domain, and Production's
    check each saved entry for one. Then have them sign in at the domain and tap **Sign out**:
    it should land back on the app. Tell them to leave the `workers.dev` entries in
    place: the wildcard one still serves every Preview. You verify it
-   with the authorize probe.
+   with the authorize probe and the CORS check (step 7, **Verify**).
 4. **Check** the app's address is now only the domain: once the deploy
    from item 2 is done, `https://<App Handle>.<Workers Subdomain>` no
    longer serves it.

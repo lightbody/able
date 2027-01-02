@@ -13,11 +13,15 @@ day).
   addresses it knows.
 - **Touches:** `e2e/support/sign-in.ts` (datasets load through `/api`).
 - **Needs from you:** in WorkOS (**Production** environment →
-  **Applications** → the app), add two addresses to both **Redirects →
-  Redirect URIs** and **Session → Manage**, with no trailing slash, before
-  the pull request opens: `https://<App Handle>.<account>.workers.dev` and
+  **Applications** → the app), add two addresses in two places: the
+  **Redirects** tab, under **Redirect URIs**, and the **Session** tab, under
+  **Manage**, which holds the CORS origins. Save each, with no trailing
+  slash, before the pull request opens: `https://<App Handle>.<account>.workers.dev` and
   `https://pr-*-<App Handle>.<account>.workers.dev`. Keep the old ones,
   and the default, as they are until the move is finished.
+  Your agent then runs both checks in this Module's `SETUP.md`, "Step 7"
+  (**Verify**), for each address. Each place has its own check, and one
+  passing says nothing about the other.
 
 ## 2026-12-21: Signed-in users identified to PostHog
 
