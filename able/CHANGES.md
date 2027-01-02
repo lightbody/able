@@ -98,8 +98,9 @@ sittings as possible. The steps below have the details.
   which goes back as soon as your agent has updated the app there.
 - **At the merge:** with a Custom Domain, **DNS → Edit** for step 5,
   straight back to **Read** after it.
-- **A day or so later:** merge the second pull request, then step 7's
-  clean-up.
+- **A day or so later:** merge the second pull request. For an app that was
+  on `pages.dev`, with `auth`, set the new default addresses in WorkOS (step
+  6). Only then, step 7's clean-up.
 
 1. **Permissions, before the pull request opens.** In this order, and
    the values don't change, so there's nothing to paste again.
