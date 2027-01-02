@@ -3,6 +3,28 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2027-01-02: Signed-in people no longer collect a new PostHog id on every page load
+
+PostHog's `identify()` no longer joins each page load's anonymous id to
+the signed-in person (`reuseAnonymousId: true`). Still nothing is stored
+on the device. The browser's `bootstrap.distinctID` warning goes away.
+
+What a page load sends before the person is identified, often its first
+pageview, is no longer linked to them: it counts as a separate anonymous
+visitor. To count people, filter on `properties.$is_identified = true`,
+as the `analytics` skill now says. Any PostHog insight that counts unique
+users on pageviews needs that filter too, or its numbers go up.
+
+- **Why:** the ids piled up on each person, and past PostHog's limit
+  someone's events stop showing on their person page. Any app where
+  people sign in should want this. In one where nobody is identified, it
+  changes nothing.
+- **Touches:** `frontend/src/analytics.ts` and its test, and
+  `.claude/skills/analytics/SKILL.md`.
+- **Needs from you:** nothing for the fix. If you have PostHog insights
+  that count unique users, add the filter `$is_identified` = `true` to
+  them. Ids already joined to a person stay joined.
+
 ## 2026-12-21: Product analytics with PostHog
 
 The new `analytics` Module. PostHog records which features people use:
