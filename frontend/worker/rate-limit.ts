@@ -2,11 +2,12 @@
 // refused here, before it costs anything further on.
 //
 // Cloudflare keeps the counts, and they're approximate: each running copy of
-// the Worker checks its own, and shares it with the others in the same
-// Cloudflare location in the background. That's what makes a check nearly
-// free. One connection is held close to the limit. A caller using many at
-// once can get well past it, so a limit that has to hold needs a check
-// behind this one, and exact quotas need counts that are stored.
+// the Worker checks its own, which is what makes a check nearly free. Its
+// docs say the copies in one location share counts in the background, but
+// in a 150-second test they never did: one connection was held close to the
+// limit, and eight at once got over five times it through. So this reduces
+// a flood. A limit that has to hold needs a check behind this one, and
+// exact quotas need counts that are stored.
 
 /** Cloudflare's rate limiter, as a binding. */
 export interface Limiter {

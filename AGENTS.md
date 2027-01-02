@@ -260,7 +260,7 @@ One with a valid token counts by its user instead. <!-- able:only auth -->
   verify, and stops one IP address making over 1,500 requests a minute.
   Cloudflare keeps those counts approximately, in each location apart: one
   connection is held close to the limit, but a caller using many at once
-  can get well past it. The backend stops those: it counts exactly, in
+  can get several times as much through. The backend stops those: it counts exactly, in
   memory on each machine, so two machines allow up to twice the limit.
 - **Call the backend with `apiFetch()`** (`frontend/src/api.ts`), never
   `fetch`. Over a limit it tells the user, and sends a `standard` request
