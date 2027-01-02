@@ -12,7 +12,11 @@ const RETRIES = 3;
 const MAX_WAIT_SECONDS = 90;
 
 /** fetch()'s options. Headers that can expire come from a function, called before each try. */
-export type ApiRequest = Omit<RequestInit, "headers"> & { headers?: HeadersInit | (() => Promise<HeadersInit>) };
+export type ApiRequest = Omit<RequestInit, "headers"> & {
+  headers?: HeadersInit | (() => Promise<HeadersInit>);
+  /** Try a refused read again after at most this many seconds, for one that can't wait as long as it's asked to. */
+  retryWithin?: number;
+};
 
 /** The backend, or the Worker in front of it, refused a request for now. The user has been told (RateLimitNotice). */
 export class RateLimitedError extends Error {}
@@ -21,6 +25,7 @@ type Listener = () => void;
 const listeners = new Set<Listener>();
 /** How long the last refusal asked the user to wait, until that's over. */
 let waiting: { seconds: number } | undefined;
+let waitingUntil = 0;
 let clear: ReturnType<typeof setTimeout> | undefined;
 
 /** For RateLimitNotice's useSyncExternalStore. */
@@ -38,9 +43,16 @@ function setWaiting(next: typeof waiting): void {
 }
 
 function tellUser(seconds: number): void {
+  // Each limit has its own wait: the one that ends last is the one to show.
+  const until = Date.now() + seconds * 1000;
+  if (until <= waitingUntil) return;
+  waitingUntil = until;
   clearTimeout(clear);
   setWaiting({ seconds });
-  clear = setTimeout(() => setWaiting(undefined), seconds * 1000);
+  clear = setTimeout(() => {
+    waitingUntil = 0;
+    setWaiting(undefined);
+  }, seconds * 1000);
 }
 
 const sleep = (ms: number, signal?: AbortSignal | null) =>
@@ -62,8 +74,11 @@ const sleep = (ms: number, signal?: AbortSignal | null) =>
  * which is for reads, it waits and tries again by itself. Over another, or
  * when it's still refused, it throws a RateLimitedError: a write is the
  * user's to send again.
+ *
+ * In an effect, pass a `signal` and abort it on cleanup, or the tries go on
+ * after the component has gone, and count towards the limit.
  */
-export async function apiFetch(path: string, { headers, ...init }: ApiRequest = {}): Promise<Response> {
+export async function apiFetch(path: string, { headers, retryWithin = Infinity, ...init }: ApiRequest = {}): Promise<Response> {
   const { name } = limitFor((init.method ?? "GET").toUpperCase(), path.split("?")[0]);
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(BASE + path, { ...init, headers: typeof headers === "function" ? await headers() : headers });
@@ -75,6 +90,6 @@ export async function apiFetch(path: string, { headers, ...init }: ApiRequest = 
     tellUser(seconds);
     if (name !== "standard" || attempt === RETRIES) throw new RateLimitedError(`${path}: rate limited`);
     // The extra keeps every tab from coming back at the same moment.
-    await sleep(seconds * 1000 + 1000 + Math.random() * 1000, init.signal);
+    await sleep(Math.min(seconds, retryWithin) * 1000 + 1000 + Math.random() * 1000, init.signal);
   }
 }

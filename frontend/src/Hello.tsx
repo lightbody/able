@@ -11,23 +11,21 @@ export function Hello() {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
+    const gone = new AbortController();
     (async () => {
       const headers = async () => {
         const values: Record<string, string> = {};
         values.Authorization = `Bearer ${await getAccessToken()}`; // able:only auth
         return values;
       };
-      const res = await apiFetch("/hello", { headers });
+      const res = await apiFetch("/hello", { headers, signal: gone.signal });
       if (!res.ok) throw new Error(`GET /hello failed: ${res.status}`);
       const body = (await res.json()) as { message: string };
-      if (!cancelled) setMessage(body.message);
+      if (!gone.signal.aborted) setMessage(body.message);
     })().catch(() => {
-      if (!cancelled) setFailed(true);
+      if (!gone.signal.aborted) setFailed(true);
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => gone.abort();
   }, [
     getAccessToken, // able:only auth
   ]);
