@@ -42,10 +42,12 @@ function setWaiting(next: typeof waiting): void {
   for (const listener of listeners) listener();
 }
 
-function tellUser(seconds: number): void {
+function tellUser(seconds: number, early: boolean): void {
   // Each limit has its own wait: the one that ends last is the one to show.
+  // A request that tries again early is refused many times in one wait, and
+  // would keep putting its end off.
   const until = Date.now() + seconds * 1000;
-  if (until <= waitingUntil) return;
+  if (until <= waitingUntil || (early && waiting)) return;
   waitingUntil = until;
   clearTimeout(clear);
   setWaiting({ seconds });
@@ -87,7 +89,7 @@ export async function apiFetch(path: string, { headers, retryWithin = Infinity, 
     recordRateLimited(res.headers.get("x-rate-limited-by") ?? name); // able:only observability
     const asked = Math.ceil(Number(res.headers.get("retry-after")));
     const seconds = Math.min(Math.max(asked || 60, 1), MAX_WAIT_SECONDS);
-    tellUser(seconds);
+    tellUser(seconds, retryWithin < seconds);
     if (name !== "standard" || attempt === RETRIES) throw new RateLimitedError(`${path}: rate limited`);
     // The extra keeps every tab from coming back at the same moment.
     await sleep(Math.min(seconds, retryWithin) * 1000 + 1000 + Math.random() * 1000, init.signal);

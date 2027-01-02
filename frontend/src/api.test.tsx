@@ -61,6 +61,20 @@ it("tries again sooner when it's asked to, but still shows the whole wait", asyn
   expect((await res).status).toBe(200);
 });
 
+it("isn't kept showing by refused early tries", async () => {
+  fetched.mockImplementation(async () => tooManyRequests("standard"));
+  // Each time it gives up, the caller soon asks again.
+  for (let call = 0; call < 2; call++) {
+    const res = expect(apiFetch("/notes", { retryWithin: 5 })).rejects.toThrow(RateLimitedError);
+    await vi.advanceTimersByTimeAsync(22_000);
+    await res;
+  }
+  expect(fetched).toHaveBeenCalledTimes(8);
+  expect(notice()).toContain("Try again in 65 seconds.");
+  await vi.advanceTimersByTimeAsync(22_000);
+  expect(notice()).not.toContain("Try again");
+});
+
 it("keeps showing the wait that ends last", async () => {
   fetched.mockResolvedValueOnce(refused("65"));
   await expect(apiFetch("/notes", { method: "POST" })).rejects.toThrow(RateLimitedError);

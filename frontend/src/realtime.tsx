@@ -13,8 +13,9 @@ import { apiFetch } from "./api";
  * Renewals start 10 seconds before the sealed query expires, and only one
  * runs at a time. Refused by a rate limit, one that waited the minute it's
  * asked to would leave live updates stopped long after the limit has cleared.
+ * With the 1 to 2 seconds apiFetch() adds, this tries again before the expiry.
  */
-const RENEWAL_RETRY_SECONDS = 10;
+const RENEWAL_RETRY_SECONDS = 5;
 
 // One client (and so one WebSocket) per URL for the life of the page, so
 // StrictMode's double mount doesn't open a second socket.
