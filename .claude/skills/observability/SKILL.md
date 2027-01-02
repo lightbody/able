@@ -73,7 +73,7 @@ Loki and Prometheus, `resource.service.namespace="myapp"` (or a
 | | | `myapp-backend` | <!-- able:only backend -->
 | `deployment.environment.name` | `deployment_environment_name` / `resource.deployment.environment.name` | `myapp` (Production), `myapp-pr<n>` (a Preview) (a PR preview) |
 | `service.version` | `service_version` / `resource.service.version` | the deployed commit SHA |
-| `service.instance.id` | `instance` (Prometheus) / `resource.service.instance.id` | the Fly.io machine's id | <!-- able:only backend -->
+| `service.instance.id` | `service_instance_id` (Loki, as a filter after the selector) / `instance` (Prometheus) / `resource.service.instance.id` | the Fly.io machine's id | <!-- able:only backend -->
 | `user.id` (spans only) | `span.user.id` | the opaque WorkOS user id | <!-- able:only auth -->
 
 Discover before guessing: `scripts/gcx logs labels -d grafanacloud-logs`,
