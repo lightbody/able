@@ -172,7 +172,9 @@ sittings as possible. The steps below have the details.
    `https://<domain>/api/health` shows the commit. Later deploys leave the
    domain attached.
 
-   **To go back,** find the domain's `id` with
+   **To go back,** while `MOVING_FROM_PAGES` is still on (after step 6, undo
+   that step first, or the old page's API calls are refused), find the
+   domain's `id` with
    `GET $CF/accounts/$A/workers/domains?hostname=<domain>`, `DELETE
    $CF/accounts/$A/workers/domains/<id>`, and `POST` `old-record.json` as
    the script does. In the test that took about a minute, with errors
@@ -185,7 +187,8 @@ sittings as possible. The steps below have the details.
    still open from before the move needs a reload.
    With `postgres`, Neon Realtime's allowed origins go back to
    `PROD_FRONTEND_ORIGIN` alone (that Module's note of the same day).
-   **To undo this step,** put the line back and deploy.
+   **To undo this step,** put the line back and deploy, the backend
+   included.
    For an app that was on `pages.dev`, also make the new address the
    default in WorkOS, and send the old one to it with a last deploy to
    Pages: a folder holding only a `_redirects` file with
