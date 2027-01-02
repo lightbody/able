@@ -10,6 +10,7 @@
 //   OTEL_EXPORTER_OTLP_HEADERS   Authorization=Basic%20<base64 instanceId:token>  (a Fly secret)
 //   OTEL_SERVICE_NAME            myapp-backend
 //   OTEL_RESOURCE_ATTRIBUTES     service.namespace=<app>,deployment.environment.name=<app>[-pr<n>],service.version=<sha>
+// and by FLY_MACHINE_ID, which Fly.io sets on each machine (see machineResource).
 // A second destination gets a copy of everything when both of these are set
 // (another service that takes OTLP, such as a product analytics one):
 //   OTEL_SECONDARY_ENDPOINT      base URL; each signal goes to <base>/v1/<signal>
@@ -28,6 +29,7 @@ import { PgInstrumentation } from "@opentelemetry/instrumentation-pg"; // able:o
 import { PinoInstrumentation } from "@opentelemetry/instrumentation-pino";
 import { RuntimeNodeInstrumentation } from "@opentelemetry/instrumentation-runtime-node";
 import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici";
+import { defaultResource, type Resource, resourceFromAttributes } from "@opentelemetry/resources";
 import { BatchLogRecordProcessor, type LogRecordProcessor } from "@opentelemetry/sdk-logs";
 import { type MetricReader, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { NodeSDK } from "@opentelemetry/sdk-node";
@@ -105,6 +107,18 @@ export function destinations(env: NodeJS.ProcessEnv = process.env): Destination[
   return out;
 }
 
+/**
+ * Tells this machine's telemetry from the others'. Grafana Cloud makes the
+ * `instance` label from service.instance.id: without it, every machine
+ * writes to the same metric series, and their counts overwrite each other.
+ * The machine's id, not a random one: it survives stops, starts and deploys,
+ * so those don't begin new series. Empty anywhere but on Fly.io.
+ */
+function machineResource(): Resource {
+  const id = process.env.FLY_MACHINE_ID;
+  return resourceFromAttributes(id ? { "service.instance.id": id } : {});
+}
+
 function startTelemetry(): NodeSDK | undefined {
   const to = destinations();
   if (to.length === 0 || process.env.OTEL_SDK_DISABLED === "true") {
@@ -117,7 +131,9 @@ function startTelemetry(): NodeSDK | undefined {
 
   const sdk = new NodeSDK({
     // Service name, version and environment come from OTEL_SERVICE_NAME and
-    // OTEL_RESOURCE_ATTRIBUTES (read by the SDK's default env detector).
+    // OTEL_RESOURCE_ATTRIBUTES (read by the SDK's default env detector, and
+    // merged over this).
+    resource: defaultResource().merge(machineResource()),
     // The scrubbers run first, so every destination gets the scrubbed copy.
     spanProcessors: [
       scrubSpans,

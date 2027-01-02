@@ -3,6 +3,29 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2027-01-02: Each backend machine has its own metrics
+
+With `backend`, telemetry now carries `service.instance.id`, the Fly.io
+machine's id, and Grafana Cloud makes the `instance` label on metrics
+from it. Before, when an app ran more than one machine, they all wrote to
+the same series: counts jumped between one machine's and another's, and
+rates came out wrong. Logs and traces were right already, and now say
+which machine they came from too.
+
+- **Why:** to get right numbers whenever more than one machine is
+  running. Every app with a backend should want it.
+- **Touches:** `backend/src/telemetry.ts`,
+  `backend/test/observability.test.ts`, `AGENTS.md` ("Observability") and
+  the `observability` skill.
+- **Your app's own queries:** any that reads a backend metric as one
+  series needs a `sum` around it: look in the `health-check` skill's "This
+  app's key metrics", and in Grafana's dashboards and alerts. Able's own
+  queries add up already.
+- **Good to know:** each extra machine adds about as many active series as
+  the first. Grafana Cloud's free tier allows about 10,000 for the whole
+  Grafana Stack.
+- **Needs from you:** nothing.
+
 ## 2027-01-02: A limit on browsers' error reports
 
 The telemetry proxy takes 120 reports a minute from one IP address, and
