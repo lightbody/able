@@ -22,10 +22,12 @@
 
 import { scrub } from "./privacy";
 
-// able:begin auth
+// able:begin backend
 type Faro = typeof import("@grafana/faro-web-sdk").faro;
 
 let faro: Faro | undefined;
+// able:end
+// able:begin auth
 let pendingUserId: string | null | undefined;
 // able:end
 
@@ -73,11 +75,18 @@ export async function initTelemetry(): Promise<void> {
     ],
   });
 
+  faro = sdk.faro; // able:only backend
   // able:begin auth
-  faro = sdk.faro;
   if (pendingUserId !== undefined) setTelemetryUser(pendingUserId);
   // able:end
 }
+
+// able:begin backend
+/** Records that a rate limit refused a request, by the limit's name: never whose it was. */
+export function recordRateLimited(limit: string): void {
+  faro?.api.pushEvent("rate_limited", { limit });
+}
+// able:end
 
 // able:begin auth
 /**

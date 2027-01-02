@@ -84,6 +84,9 @@ say so to the user: it may belong in Able's rules too.
 <!-- able:begin auth -->
 ### Backend routes
 
+- A new route that costs more than most (an AI call, an export, an email)
+  has a `costly` line in `shared/src/rate-limits.ts`,
+  and the page calls the backend with `apiFetch()`, never `fetch`.
 - Every new route except `/health` calls `authenticate()` first,
   and uses the user id it returns, never one from the request.
 - Nothing new is reachable only on Previews (like `/e2e/init`)

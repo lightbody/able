@@ -9,7 +9,7 @@ import { useLiveQuery } from "@neon/realtime-react";
 import { useAuth } from "@workos-inc/authkit-react";
 import { type MutableRefObject, useEffect, useRef, useState } from "react";
 import { track } from "./analytics"; // able:only analytics
-import { BASE } from "./api";
+import { apiFetch, RateLimitedError } from "./api";
 import { RealtimeGate, useSealedView } from "./realtime";
 
 interface Greeting {
@@ -21,7 +21,7 @@ interface Greeting {
 
 /** Resolves with the write's transaction id, for the live query's awaitTxId(). */
 async function postGreeting(message: string, token: string): Promise<{ txid: string }> {
-  const res = await fetch(`${BASE}/greetings`, {
+  const res = await apiFetch("/greetings", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ message }),
@@ -80,6 +80,9 @@ function GreetingForm({ awaitSync }: { awaitSync: AwaitSync }) {
       setDraft("");
       // Hold the form until our own write has synced back into the list.
       await awaitSync(txid).catch(() => {});
+    } catch (err) {
+      // RateLimitNotice says so, and the draft is still there to send again.
+      if (!(err instanceof RateLimitedError)) throw err;
     } finally {
       setSubmitting(false);
     }

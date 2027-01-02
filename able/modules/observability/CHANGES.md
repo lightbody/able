@@ -3,6 +3,18 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2027-01-02: A limit on browsers' error reports
+
+The telemetry proxy takes 120 reports a minute from one IP address, and
+refuses more. With `backend`, the page also sends a `rate_limited` event
+when a limit refuses one of its requests, with the limit's name and no
+user id or IP address in the event itself.
+
+- **Why:** the proxy is open to anyone, so a flood could use up the
+  Grafana Stack's free allowance.
+- **Touches:** `frontend/worker/telemetry.ts`, `frontend/src/telemetry.ts`.
+- **Needs from you:** nothing.
+
 ## 2027-01-01: The telemetry proxy is part of the Cloudflare Worker
 
 Part of the core's move to one Cloudflare Worker (`able/CHANGES.md`, same

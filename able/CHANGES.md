@@ -20,6 +20,19 @@ Workers, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
 
+## 2027-01-02: The Cloudflare Worker can limit requests
+
+Code in `frontend/worker/` can now refuse requests over a rate limit,
+using Cloudflare's own limiter for Workers. The `backend` and
+`observability` Modules use it (their notes of the same day). A static
+site has nothing to limit, and nothing changes for it.
+
+- **Why:** the other half of the move to one Cloudflare Worker, below:
+  abuse is stopped before it costs anything further on.
+- **Touches:** `frontend/worker/rate-limit.ts` (new), `routes.ts` and
+  `config.ts`, which gives each app and Preview limiters of its own.
+- **Needs from you:** nothing.
+
 ## 2027-01-01: One Cloudflare Worker in front of the app, instead of Cloudflare Pages
 
 Cloudflare Workers now serves the page, in place of Cloudflare Pages. The

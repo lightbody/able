@@ -20,7 +20,7 @@ export interface BuildAppOptions {
   e2eDatasets?: boolean; // able:only auth
   /** The check that requests came through the Worker. Omitted, there's none. */
   edge?: EdgeOptions;
-  /** Requests per minute before a 429. Omitted, rate-limit.ts's default. */
+  /** Requests per minute before a 429, on every route. Omitted, the limits in shared/src/rate-limits.ts. */
   rateLimitMax?: number;
 }
 

@@ -3,7 +3,7 @@
 
 import { useAuth } from "@workos-inc/authkit-react"; // able:only auth
 import { useEffect, useState } from "react";
-import { BASE } from "./api";
+import { apiFetch } from "./api";
 
 export function Hello() {
   const { getAccessToken } = useAuth(); // able:only auth
@@ -15,7 +15,7 @@ export function Hello() {
     (async () => {
       const headers: Record<string, string> = {};
       headers.Authorization = `Bearer ${await getAccessToken()}`; // able:only auth
-      const res = await fetch(`${BASE}/hello`, { headers });
+      const res = await apiFetch("/hello", { headers });
       if (!res.ok) throw new Error(`GET /hello failed: ${res.status}`);
       const body = (await res.json()) as { message: string };
       if (!cancelled) setMessage(body.message);

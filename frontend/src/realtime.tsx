@@ -2,7 +2,7 @@ import { createRealtimeClient, type RealtimeClient, type SealedLiveQuery } from 
 import { RealtimeProvider } from "@neon/realtime-react";
 import { useAuth } from "@workos-inc/authkit-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { BASE } from "./api";
+import { apiFetch } from "./api";
 
 // Live data comes from Neon Realtime: the browser holds one WebSocket to
 // Neon's Live SQL API, but can only subscribe to queries the backend has
@@ -36,7 +36,7 @@ export function RealtimeGate({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       const token = await getAccessToken();
-      const res = await fetch(`${BASE}/live/config`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await apiFetch("/live/config", { headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) throw new Error(`GET /live/config failed: ${res.status}`);
       const config = (await res.json()) as { url: string };
       if (!cancelled) setUrl(config.url);
@@ -70,7 +70,7 @@ export function useSealedView<Row>(view: string): SealedView<Row> {
 
   const refreshQuery = useCallback(async () => {
     const token = await getAccessToken();
-    const res = await fetch(`${BASE}/live/${view}`, {
+    const res = await apiFetch(`/live/${view}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     });

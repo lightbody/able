@@ -6,15 +6,33 @@
 // With PR_NUMBER, it's for that pull request's Preview, whose settings are
 // those in `previews`: a Preview inherits none of Production's.
 
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { routes, type DeployEnv, type Settings } from "./routes.ts";
 
-function settings(env: DeployEnv, pr?: string): Settings {
+/**
+ * The number Cloudflare keeps a limiter's counts under. It's for the whole
+ * account, so it comes from the app, the limiter and the pull request:
+ * limiters with the same one would share their counts.
+ */
+function namespaceId(...parts: string[]): string {
+  return String(1 + (createHash("sha256").update(parts.join("/")).digest().readUInt32BE() >>> 1));
+}
+
+function settings(env: DeployEnv, pr?: string) {
   const all: Settings[] = routes.map((route) => route.settings(env, pr));
   const r2_buckets = all.flatMap((one) => one.r2_buckets ?? []);
+  const ratelimits = Object.entries(Object.assign({}, ...all.map((one) => one.limits)) as Record<string, number>).map(
+    ([name, limit]) => ({
+      name,
+      namespace_id: namespaceId(env.APP_HANDLE ?? "", pr ? `pr-${pr}` : "production", name),
+      simple: { limit, period: 60 },
+    }),
+  );
   return {
-    vars: Object.assign({}, ...all.map((one) => one.vars)),
+    vars: Object.assign({}, ...all.map((one) => one.vars)) as Record<string, string>,
     ...(r2_buckets.length > 0 ? { r2_buckets } : {}),
+    ...(ratelimits.length > 0 ? { ratelimits } : {}),
   };
 }
 
