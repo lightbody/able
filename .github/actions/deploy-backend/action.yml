@@ -67,6 +67,21 @@ runs:
         # wait for it before testing a Preview.
         echo "APP_VERSION=$GITHUB_SHA" >> "$RUNNER_TEMP/backend.env"
 
+    # The backend turns away requests that didn't come through the Worker,
+    # which sends the same secret (backend/src/edge.ts). Both deploys work it
+    # out from FLY_API_TOKEN.
+    - name: The Worker's secret
+      shell: bash
+      env:
+        FLY_API_TOKEN: ${{ inputs.fly-api-token }}
+        APP: ${{ inputs.app }}
+      run: |
+        secret="$(node .github/scripts/edge-secret.mjs "$APP")"
+        echo "::add-mask::$secret"
+        flyctl secrets set --app "$APP" --stage EDGE_SECRET="$secret"
+        # Pages that were open before the move still call this app directly.
+        if [ "${MOVING_FROM_PAGES:-}" = on ]; then echo "EDGE_ALLOW_DIRECT=on" >> "$RUNNER_TEMP/backend.env"; fi
+
     # able:begin auth
     - name: Sign-in settings (WorkOS)
       shell: bash

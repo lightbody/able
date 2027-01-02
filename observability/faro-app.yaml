@@ -10,8 +10,9 @@
 # token for a task"). The collector URL it yields goes in
 # .github/deploy.env as GRAFANA_FARO_URL.
 #
-# corsOrigins: the Production Origin and every Preview's frontend. Keep it in
-# step with PROD_FRONTEND_ORIGIN (and the Custom Domain, once there is one).
+# corsOrigins: the Production Origin and every Preview, which are all under
+# CLOUDFLARE_WORKERS_SUBDOMAIN. Keep it in step with PROD_FRONTEND_ORIGIN
+# (and the Custom Domain, once there is one).
 apiVersion: faro.ext.grafana.app/v1alpha1
 kind: FaroApp
 metadata:
@@ -21,5 +22,5 @@ spec:
   appType: web
   runtime: web-js
   corsOrigins:
-    - url: https://myapp-frontend.pages.dev
-    - url: https://*.myapp-frontend.pages.dev
+    - url: https://myapp.example.workers.dev
+    - url: https://*.example.workers.dev

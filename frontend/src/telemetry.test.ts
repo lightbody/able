@@ -3,7 +3,6 @@ import backendPrivacy from "../../backend/src/privacy.ts?raw"; // able:only back
 import privacy from "./privacy.ts?raw"; // able:only backend
 import { initTelemetry } from "./telemetry";
 
-vi.hoisted(() => vi.stubEnv("VITE_API_URL", "https://api.example")); // able:only backend
 const initializeFaro = vi.hoisted(() => vi.fn());
 const getWebInstrumentations = vi.hoisted(() => vi.fn(() => []));
 vi.mock("@grafana/faro-web-sdk", () => ({
@@ -29,7 +28,7 @@ it("scrubs secrets in URLs from every item Faro sends", async () => {
   const { beforeSend } = initializeFaro.mock.calls[0][0];
   const sent = beforeSend({
     type: "event",
-    payload: { attributes: { "http.url": "https://api.example/x?token=s3cret" } },
+    payload: { attributes: { "http.url": "https://app.example/api/x?token=s3cret" } },
     meta: { page: { url: "https://app.example/?code=s3cret&state=s3cret" } },
   });
   expect(sent.meta.page.url).toBe("https://app.example/?code=:redacted&state=:redacted");

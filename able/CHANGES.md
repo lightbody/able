@@ -1,7 +1,7 @@
 # Changes to Able's core
 
 Notes for apps made from Able, newest first. The core is everything no
-Module owns: the frontend on Cloudflare Pages, Previews, the workflows'
+Module owns: the frontend on Cloudflare Workers, Previews, the workflows'
 shared parts and the agent's guidance files. Each Module keeps its own
 notes in `able/modules/<name>/CHANGES.md`.
 
@@ -16,9 +16,194 @@ the app's owner:
   dashboard setting, a value in `.github/deploy.env`), or "nothing"
 
 Name a service in full the first time an entry mentions it (Cloudflare
-Pages, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
+Workers, Cloudflare R2, Fly.io, Neon, WorkOS, Grafana Cloud), and say
 whose dashboard a setting is in. The owner reads these through the
 agent, which tends to keep a note's own words.
+
+## 2027-01-01: One Cloudflare Worker in front of the app, instead of Cloudflare Pages
+
+Cloudflare Workers now serves the page, in place of Cloudflare Pages. The
+same Worker sends `/api/…` to the backend and `/telemetry/…` to the
+telemetry proxy, if the app has those Modules, so the browser only ever
+talks to the app's own address. A backend refuses requests that come
+straight to its `fly.dev` address. Previews are the Worker's own, at
+`https://pr-<n>-<App Handle>.<account>.workers.dev`.
+
+- **Why:** everything passes through Cloudflare before it reaches the
+  backend, which is where abuse and floods are best stopped. Pages can't
+  use Cloudflare's rate limiter, and a Worker can: limits there come in a
+  later change, which needs this one. Every app should want it. For a static site
+  it changes little today, but later changes assume it.
+- **Touches:** `frontend/worker/` (new), `frontend/package.json` (Wrangler,
+  at an exact version), `frontend/src/api.ts`, `frontend/public/_redirects`
+  (deleted), every workflow that deploys, tests or tears down a Preview,
+  `.github/scripts/` (`worker-previews.js` in place of
+  `cleanup-cf-pages.js`), `.github/deploy.env`, `SECRETS.md`, `AGENTS.md`.
+- **Needs from you:** about 20 minutes of dashboard steps in Cloudflare
+  and GitHub, and in WorkOS and Grafana Cloud if the app uses them, plus a
+  second, small pull request a day or so later. The steps are below. An
+  app with a Custom Domain keeps its address, and people stay signed in.
+  An app on its `pages.dev` address gets a new one, and people sign in
+  again.
+
+### If your domain's DNS isn't on Cloudflare
+
+Cloudflare puts a domain in front of a Worker only when it runs that
+domain's DNS. Check first: nameservers (`NS` records) ending in
+`.ns.cloudflare.com` mean it does. If it doesn't, the owner chooses:
+
+1. **Move the DNS to Cloudflare** (recommended). It's free, and the domain
+   stays registered where it is. `able/modules/custom-domain/SETUP.md`,
+   "Step 1", has the steps and what to check, email records above all.
+2. **Stay on Cloudflare Pages. This is unsupported.** Tell the owner that
+   plainly before they choose. The app keeps working as it is, but gets no
+   limits at the edge, every later change assumes the Worker and has to be
+   adapted by hand, and over time the gap may become too much to close.
+   If they choose it, skip this whole change and the other Modules' notes
+   of the same day, and record it in `ABLE.md`:
+   `- **Unsupported:** still on Cloudflare Pages since <date>, because the domain's DNS isn't on Cloudflare`.
+
+### Look for these in your own code first
+
+- **Callers of the `fly.dev` address** other than the page: webhooks,
+  sign-in callbacks, a phone app, another service. They get a 403 once the
+  move is finished. Change each to `<PROD_FRONTEND_ORIGIN>/api/…` between
+  the two pull requests.
+- **`VITE_API_URL` or `E2E_API_URL`:** both are gone. The page uses `/api`
+  (`frontend/src/api.ts`), and so do browser tests, on the address they test.
+- **Your own Cloudflare Pages Functions** (`frontend/functions/`): each
+  becomes an entry in `frontend/worker/routes.ts`.
+- **`frontend/public/_redirects`:** delete the line `/* /index.html 200`.
+  Workers refuses it, and does the same job itself. Your other redirects, and
+  a `_headers` file, work as before.
+- **`frontend/public/404.html`:** if the app has one, unknown addresses still
+  get it with status 404, as on Pages (`config.ts` looks for the file).
+  One difference: Pages sent it with `Cache-Control: no-store`, and Workers
+  sends `public, max-age=0, must-revalidate`, so browsers check again each
+  time instead of never keeping it.
+- **Uploads over 100 MB:** Cloudflare's free plan refuses them.
+
+### Moving a live app
+
+Everything can be undone until step 7. `<Handle>` is the App Handle and
+`$A` is `CLOUDFLARE_ACCOUNT_ID`.
+
+**What the owner does in dashboards, and when,** so it takes as few
+sittings as possible. The steps below have the details.
+
+- **First:** Claude's Cloudflare token gets **Workers → Admin**. Your agent
+  then creates the empty Worker.
+- **Then, in one sitting, before the pull request opens:** the CI Token gets
+  **Editor** on that Worker; two addresses in WorkOS (`auth`); the Grafana role (`observability`),
+  which goes back as soon as your agent has updated the app there.
+- **At the merge:** with a Custom Domain, **DNS → Edit** for step 5,
+  straight back to **Read** after it.
+- **A day or so later:** merge the second pull request. For an app that was
+  on `pages.dev`, with `auth`, set the new default addresses in WorkOS (step
+  6). Only then, step 7's clean-up.
+
+1. **Permissions, before the pull request opens.** In this order, and
+   the values don't change, so there's nothing to paste again.
+   - Claude's token (Cloudflare → **My Profile → API Tokens** →
+     `<Handle>-claude-code` → **⋯ → Edit**): add **Workers → Admin**, for
+     this task.
+   - Your agent then finds or registers the account's `workers.dev`
+     subdomain, and creates the app's Worker, empty: `PLAYBOOK.md` in
+     Able's repo, "Step 5", has the calls, and the check that no other
+     Worker has the name.
+   - The CI Token (**Manage account → Account API tokens** →
+     `<Handle>-ci` → **⋯ → Edit**): under **Workers**, limit it to
+     **Specified Workers** → `<Handle>`, and tick **Editor** under
+     **Individual Workers**. Keep **Cloudflare Pages → Edit** for now. CI
+     can then deploy this one Worker and no other.
+   - With `observability`: widen Claude's Grafana service account too, as
+     that Module's note of the same day says.
+2. **Addresses.**
+   - In `.github/deploy.env`, set `CLOUDFLARE_WORKERS_SUBDOMAIN`, delete
+     `CLOUDFLARE_PAGES_PROJECT`, leave `PROD_FRONTEND_ORIGIN` as it is,
+     and add the line `MOVING_FROM_PAGES=on`. While that's there, the
+     backend also accepts calls that come straight to it, so pages people
+     already have open keep working, and the Worker answers at its
+     `workers.dev` address whatever the domain does.
+   - Add the new addresses where the app's Modules need them: the notes
+     of the same day in `auth`, `postgres` and `observability`. Keep
+     the old ones.
+3. **Open the pull request.** Its Preview is already on the Worker, so
+   check it well. Other open pull requests need `main` merged into them
+   afterwards, or their Previews fail.
+4. **Merge.** The Worker goes live beside Pages, which still serves the
+   app's address. Check everything at
+   `https://<Handle>.<account>.workers.dev`, signed in too.
+5. **Move the Custom Domain,** if the app has one. Cloudflare won't
+   attach a domain that still has the DNS record Pages made, so that one
+   record has to go first. Done in one script, the two changes are about a
+   second apart. Able's tests, one of them on a live app's real domain, had
+   no failed requests. Old and new pages mixed for a minute or two, when a
+   page could come up blank until it's reloaded, so pick a quiet time. Leave the domain on the Pages project for now: that's the
+   way back.
+
+   First the owner changes Claude's token (**My Profile → API Tokens** →
+   `<Handle>-claude-code` → **⋯ → Edit**): in the Zone policy for the
+   domain's zone, **DNS** from **Read** to **Edit**. It can then change
+   every record in that zone, so it's for this step only. Then run this,
+   for each domain the app has:
+
+   ```bash
+   set -euo pipefail
+   DOMAIN="<domain>" ZONE="<its zone, such as example.com>" WORKER="<Handle>" A="<CLOUDFLARE_ACCOUNT_ID>"
+   CF=https://api.cloudflare.com/client/v4
+   cf() { curl -sS "$@" -H "Authorization: Bearer x" -H "Content-Type: application/json"; }
+   Z=$(cf "$CF/zones?name=$ZONE" | jq -er '.result[0].id')
+   # Exactly one record, and it's the one Pages made. Otherwise, stop.
+   OLD=$(cf "$CF/zones/$Z/dns_records?name=$DOMAIN" | jq -ec '.result
+     | map(select(.type | IN("A", "AAAA", "CNAME")))
+     | if length == 1 and .[0].type == "CNAME" and (.[0].content | endswith(".pages.dev")) then .[0] else empty end') \
+     || { echo "Nothing changed: $DOMAIN doesn't have just a Pages record."; exit 1; }
+   echo "$OLD" | jq '{type, name, content, proxied, ttl}' | tee "old-record-$DOMAIN.json"   # for the way back
+   cf -X DELETE "$CF/zones/$Z/dns_records/$(jq -r .id <<< "$OLD")" | jq -e .success
+   if ! cf -X PUT "$CF/accounts/$A/workers/domains" \
+     -d "{\"hostname\":\"$DOMAIN\",\"service\":\"$WORKER\",\"environment\":\"production\"}" | jq -e '.success or (.errors | halt_error)'; then
+     echo "Not moved: putting the Pages record back."
+     cf -X POST "$CF/zones/$Z/dns_records" -d "@old-record-$DOMAIN.json" | jq -e .success
+     exit 1
+   fi
+   ```
+
+   Check the domain serves the Worker: with `backend`,
+   `https://<domain>/api/health` shows the commit. Later deploys leave the
+   domain attached.
+
+   **To go back,** while `MOVING_FROM_PAGES` is still on (after step 6, undo
+   that step first, or the old page's API calls are refused), find the
+   domain's `id` with
+   `GET $CF/accounts/$A/workers/domains?hostname=<domain>`, `DELETE
+   $CF/accounts/$A/workers/domains/<id>`, and `POST` the domain's own
+   `old-record-<domain>.json` as the script does. In
+   the test that took about a minute, with errors until Pages answered
+   again. Once you're happy, delete those files, and the owner puts
+   **DNS** back to **Read**.
+6. **Finish, a day or so later,** in a second pull request: delete the
+   `MOVING_FROM_PAGES` line, and for an app on `pages.dev`, set
+   `PROD_FRONTEND_ORIGIN` to `https://<Handle>.<account>.workers.dev` too.
+   Once it's merged, calls straight to `fly.dev` get a 403, and a page
+   still open from before the move needs a reload.
+   With `postgres`, Neon Realtime's allowed origins go back to
+   `PROD_FRONTEND_ORIGIN` alone (that Module's note of the same day).
+   **To undo this step,** put the line back and deploy, the backend
+   included.
+   For an app that was on `pages.dev`, with `auth`, the owner adds the
+   new address in WorkOS under **Redirects → Sign-out URIs**, and makes it
+   the default there and under **Redirect URIs**. Do that before step 7
+   removes the old one, or signing out ends on an error page.
+   Then redirect the old address to the new one, with a last deploy to
+   Pages: a folder holding only a `_redirects` file with
+   `/* https://<Handle>.<account>.workers.dev/:splat 302`, deployed with
+   `npx wrangler pages deploy <folder> --project-name <project> --branch main`.
+7. **Clean up.** Delete the Pages project (**Settings → Delete project**),
+   unless it's redirecting, and the old addresses added for it elsewhere.
+   Then take **Cloudflare Pages → Edit** off both tokens, and change
+   Claude's **Workers** from **Admin** to **Metadata Read**: that's its new
+   Baseline (`SECRETS.md`).
 
 ## 2027-01-01: Backends get a rate limit
 

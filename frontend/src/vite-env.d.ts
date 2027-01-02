@@ -1,7 +1,6 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_API_URL?: string; // able:only backend
   readonly VITE_WORKOS_CLIENT_ID?: string; // able:only auth
   /** "<APP_HANDLE>" (Production) or "<APP_HANDLE>-pr<n>", on everything a deploy reports. */
   readonly VITE_DEPLOY_ENVIRONMENT?: string;

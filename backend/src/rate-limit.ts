@@ -13,6 +13,7 @@
 
 import rateLimit, { normalizeIP } from "@fastify/rate-limit";
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { clientIp } from "./edge.js";
 import { AppError } from "./errors.js";
 import { appMetrics } from "./observability.js"; // able:only observability
 
@@ -35,12 +36,6 @@ export interface RateLimitOptions {
   userId?: (req: FastifyRequest) => Promise<string>;
 }
 
-/** The client's address. Behind Fly's proxy, req.ip is the proxy's own. */
-function clientIp(req: FastifyRequest): string {
-  const fly = req.headers["fly-client-ip"];
-  return normalizeIP(typeof fly === "string" ? fly : req.ip);
-}
-
 /**
  * Covers only routes registered after the plugin has loaded, so server.ts
  * registers the routes in a plugin of their own, after this one.
@@ -61,7 +56,7 @@ export function registerRateLimit(app: FastifyInstance, { max = REQUESTS_PER_MIN
       // Only a verified id counts: an unchecked one could be changed on
       // every request, or be somebody else's.
       const user = await userId?.(req).catch(() => undefined);
-      return user ? `user:${user}` : `ip:${clientIp(req)}`;
+      return user ? `user:${user}` : `ip:${normalizeIP(clientIp(req))}`;
     },
     errorResponseBuilder: () => AppError.rateLimited(),
     onExceeded: (req) => appMetrics.rateLimited.add(1, { route: req.routeOptions.url ?? "unknown" }), // able:only observability

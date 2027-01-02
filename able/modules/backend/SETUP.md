@@ -185,24 +185,32 @@ The push to `main` also runs `backend.yml`, which tests and then deploys to
 Fly. A failure at a Fly step usually means `FLY_API_TOKEN` was pasted into
 the wrong secret or is for the wrong org.
 
-- `curl https://<FLY_BACKEND_APP>.fly.dev/health` returns `{"status":"ok"}`.
-- A CORS preflight from `PROD_FRONTEND_ORIGIN` returns 204 with
-  `access-control-allow-origin: <origin>`.
-- Without `auth`: `curl https://<FLY_BACKEND_APP>.fly.dev/hello` returns
+- `curl <PROD_FRONTEND_ORIGIN>/api/health` returns `"status":"ok"` and the
+  commit, as `version`. The commit is only in answers that came through
+  the Worker, so this proves the Worker and the backend share the secret.
+- `curl https://<FLY_BACKEND_APP>.fly.dev/hello` returns 403
+  `{"error":"forbidden"}`: nobody can go round the Worker.
+- Without `auth`: `curl <PROD_FRONTEND_ORIGIN>/api/hello` returns
   `{"message":"Hello from the API!"}`. (With `auth` it needs a token, and
   that Module's section checks it.)
 
+If `/api/health` has no `version`, and other paths answer 403, the two
+were deployed with different values of `FLY_API_TOKEN`: re-run both
+workflows. A 502
+`upstream_error` means the backend isn't up.
+
 **What the user sees** (without `auth`; with it, that Module's section
 covers this): the page at `PROD_FRONTEND_ORIGIN` shows "Hello from the
-API!" under the title. If it says "Couldn't reach the API", check the CORS
-preflight above first.
+API!" under the title. If it says "Couldn't reach the API", check
+`/api/health` above first.
 
 ## Step 10: Check a Preview
 
 `preview.yml` deploys the PR's own backend, `<FLY_BACKEND_APP>-pr-<n>`, and
-comments its URL on the PR. Run the step 9 checks against
-`https://<FLY_BACKEND_APP>-pr-<n>.fly.dev`. A Preview's backend accepts any
-origin, so its CORS preflight answers `*`. Closing the PR destroys the app.
+comments on the PR. The Preview's Worker sends `/api` to it. Run the step 9
+checks with the Preview's address in place of `PROD_FRONTEND_ORIGIN`, and
+`<FLY_BACKEND_APP>-pr-<n>` in place of `<FLY_BACKEND_APP>`. Closing the PR
+destroys the app.
 
 ## Adding it to a live app
 
@@ -221,5 +229,6 @@ then Step 10 on the pull request's Preview, and Step 9 once it's merged.
 
 - Allowlist: `api.fly.io` and `api.machines.dev` (the Claude Code Token's
   APIs), and `fly.io` (docs).
-- Wildcard, added by the user: `*.fly.dev`, for the Production backend
-  (step 9) and each Preview's, `<app>-pr-<n>.fly.dev` (step 10).
+- Exact host: `<FLY_BACKEND_APP>.fly.dev`, for step 9's check that the
+  backend refuses requests that go round the Worker. Everything else
+  goes through the Worker's address, so no `*.fly.dev` is needed.

@@ -22,10 +22,8 @@ as the app's data or logs, could be sent. If you want that limit, use
 Production addresses and the services' docs, plus wildcards you add
 yourself so Claude can reach Previews:
 
-- `*.<Pages Subdomain>` (Preview frontends)
-<!-- able:begin backend -->
-- `*.fly.dev` (Production and Preview backends)
-<!-- able:end -->
+- `*.<account>.workers.dev` (every Preview, and Production until it has a
+  domain of its own)
 <!-- able:begin postgres -->
 - `*.<region>.aws.neon.tech` (each Neon branch's database)
 <!-- able:end -->
@@ -59,8 +57,8 @@ Manage them at `https://github.com/<owner>/<repo>/settings/secrets/actions`.
 | Secret | What it is | Minimum scope | Why it needs that |
 |---|---|---|---|
 | `NEON_API_KEY` | Neon API key | **project-scoped** to this app's project | creates and deletes Preview branches, enables Realtime on them, reads their credentials | <!-- able:only postgres -->
-| `FLY_API_TOKEN` | Fly **organization** token (starts with `FlyV1 `) | this app's own Fly org (`FLY_ORG`) | creates and destroys a Fly app per Preview. An app-scoped deploy token can't create apps. Because of that, each app gets **its own Fly org**: a linked org billed to your main org if Fly approves it (it reviews these manually), otherwise an org with its own billing. Sharing an org lets this token touch your other apps. | <!-- able:only backend -->
-| `CLOUDFLARE_API_TOKEN` | Cloudflare **account API token** (starts with `cfat_`), since CI acts for the account rather than one person | `Account` → `Cloudflare Pages` → `Edit`, for one account | uploads deployments and deletes Preview deployments. Cloudflare can't narrow this to a single project. |
+| `FLY_API_TOKEN` | Fly **organization** token (starts with `FlyV1 `) | this app's own Fly org (`FLY_ORG`) | creates and destroys a Fly app per Preview. An app-scoped deploy token can't create apps. Because of that, each app gets **its own Fly org**: a linked org billed to your main org if Fly approves it (it reviews these manually), otherwise an org with its own billing. Sharing an org lets this token touch your other apps. Each deploy also works out from it, one way, the secret its Worker sends with every `/api` request and its backend checks, so the backend can't be used except through the Worker. | <!-- able:only backend -->
+| `CLOUDFLARE_API_TOKEN` | Cloudflare **account API token** (starts with `cfat_`), since CI acts for the account rather than one person | `Workers` → `Editor`, limited to **this app's Worker** (`myapp`) | deploys the Worker, and creates and deletes its Previews. It can't reach the account's other Workers, or create or delete one. |
 | `R2_UPLOAD_SECRET` | the **Secret Access Key** of an **R2 API token** named `myapp-ci-r2`, made on R2's own **Manage API tokens** page. Its Access Key ID isn't secret: it's `TELEMETRY_R2_ACCESS_KEY_ID` in `.github/deploy.env` | **Object Read & Write** on the one bucket `TELEMETRY_BUCKET` | `frontend.yml` uploads each deploy's source map indexes, which the telemetry proxy reads to map browser errors back to the source. Cloudflare limits a token to one bucket only through R2's S3-compatible API, so it can't be part of `CLOUDFLARE_API_TOKEN`. Without it, deploys still run, with a warning, and browser errors are fingerprinted as `unmapped`. | <!-- able:only observability -->
 | `WORKOS_API_KEY` | WorkOS **API key** (`sk_live_…`) from the WorkOS Production environment, named `<App Handle>-ci` | WorkOS has no narrower key: it can manage every user in that environment | browser tests make a Test User per worker with it, sign it in, and delete it after the run. Nothing else uses it: the app itself never holds it. | <!-- able:only auth -->
 | `GRAFANA_OTLP_TOKEN` | Grafana Cloud access policy token | write-only: `metrics:write`, `logs:write`, `traces:write` (preset; Grafana doesn't let you pick) | `deploy-backend` turns it into the backend's OTLP `Authorization` header (Basic `GRAFANA_OTLP_INSTANCE_ID:token`), stored as the Fly secret `OTEL_EXPORTER_OTLP_HEADERS`, for Production and every Preview. It can't read anything back. Without it, deploys still run, with telemetry off and a warning. | <!-- able:only backend,observability -->
@@ -137,8 +135,8 @@ is named `myapp-claude-code`.
 |---|---|---|---|---|
 | Neon | `console.neon.tech` | API key, **Project-scoped** to this app's project | full access to that one project. Neon has no finer-grained or read-only keys. | inspect and manage branches (including Preview branches), Realtime settings, and connection details for HTTPS SQL | <!-- able:only postgres -->
 | Fly | `api.fly.io` and `api.machines.dev` (the same token in both, saved without any `FlyV1 ` prefix) | **Org Deploy Token** for this app's own Fly org (`FLY_ORG`) | deploy and manage apps in that org only. Fly personal access tokens no longer work. | inspect and restart Production and every Preview app | <!-- able:only backend -->
-| Cloudflare | `api.cloudflare.com` | User API token | **Account** policy for your account: `Cloudflare Pages` → `Edit`, `Account Settings` → `Read`, `Account Analytics` → `Read` | inspect and retry Pages deployments and build logs, read account analytics. Cloudflare can't narrow a token to one project. |
-| Cloudflare, only if the Custom Domain's DNS is on Cloudflare in the same account | same token | same token | **Zone** policy for that zone only: `DNS` → `Read`, `Zone` → `Read` | inspect the domain's DNS records and zone | <!-- able:only custom-domain -->
+| Cloudflare | `api.cloudflare.com` | User API token | **Account** policy for your account: `Workers` → `Metadata Read` (on this app's Worker alone, where Cloudflare offers it), `Account Settings` → `Read`, `Account Analytics` → `Read` | inspect the Worker, its deployments, Previews and settings, and read account analytics. It can't read the Worker's code, deploy or change anything: CI does that. |
+| Cloudflare, for the Custom Domain | same token | same token | **Zone** policy for that zone only: `DNS` → `Read`, `Zone` → `Read` | inspect the domain's DNS records and zone | <!-- able:only custom-domain -->
 | GitHub | `api.githubcopilot.com` (GitHub's MCP server), saved as `Bearer` | **fine-grained personal access token**, only this repo (see "GitHub security alerts" below) | Repository permissions **Dependabot alerts** and **Code scanning alerts**, both Read-only. GitHub adds **Metadata**: Read-only. Nothing else. | read the repo's security alerts with `scripts/github-alerts` (the `dependencies` skill). Claude Code's own GitHub access can't: its GitHub App has no permission for alerts. |
 | WorkOS | `api.workos.com` | API key from the WorkOS Production environment, named `myapp-claude-code`, with a short expiry (such as 1 hour) unless the user chose otherwise | full access: WorkOS keys have no scopes, only an expiry. When it has expired (a 401), ask for a fresh one with a card. | set the JWT template, check users and sessions, and delete leftover `e2e+…@example.com` Test Users. Nothing else without the user's say-so: it can change every real user. It can't run a password sign-in, which needs the key in the request body, where the proxy can't put it. | <!-- able:only auth -->
 | Grafana | the Grafana Stack's host (from `GRAFANA_STACK_URL`, `<stack slug>.grafana.net`), saved as `Bearer` | token of the Grafana Stack's **service account** `myapp-claude-code` (**Administration → Users and access → Service accounts**) | basic role **Viewer**, nothing added. Viewer also brings `grafana-kowalski-app.sourcemaps:write` from Frontend Observability's own defaults (uploading source maps; harmless) | query logs, traces and metrics with `scripts/gcx` (the `observability` skill) | <!-- able:only observability -->
@@ -148,7 +146,9 @@ If setup needs a token to start wider than this, it narrows the token to
 the Baseline as soon as it's done with it, and in any case before it
 finishes.
 
-- Cloudflare starts with `DNS` → `Edit`, to create the Custom Domain's record. <!-- able:only custom-domain -->
+- Cloudflare starts with `Workers` → `Admin`, to create the app's Worker and
+  register the account's `workers.dev` subdomain if it has none.
+  Attaching the Custom Domain to the Worker needs it too. <!-- able:only custom-domain -->
 <!-- able:begin postgres -->
 - Neon starts as an **organization** key, to create the project.
 <!-- able:end -->
@@ -163,12 +163,11 @@ finishes.
 ### Widening a token for a task, then back to the baseline
 
 Claude's tokens stay at the Baseline between tasks. When a task needs
-more, for example creating or updating a Cloudflare Worker, Claude says so
+more, for example changing a setting in Cloudflare, Claude says so
 before starting, names the exact permission it needs, and guides you
 through adding only that. When the task is done, it guides you back to the
 Baseline and checks the narrowing worked. Widening is for one task, not a
-new Baseline: if the app comes to rely on something permanently (it now
-runs a Worker that Claude should be able to debug), decide that
+new Baseline: if the app comes to rely on something permanently, decide that
 deliberately and update the Baseline table above in the same change.
 
 Permission names for Cloudflare are on its list at
@@ -177,10 +176,10 @@ https://developers.cloudflare.com/fundamentals/api/reference/permissions/
 
 | Service | Widen | Back to the Baseline | Check |
 |---|---|---|---|
-| Cloudflare | https://dash.cloudflare.com/profile/api-tokens → the `myapp-claude-code` token → **⋯ → Edit**. Add the permission to the existing policy (for Workers: `Workers Scripts` → `Edit`, and `Workers Tail` → `Read` for live logs), or add a Zone policy for one specific zone. Save. The value doesn't change, so nothing to paste. Don't **Roll** it. | **⋯ → Edit** again, remove what was added so the token matches the Baseline table, and save. | Claude makes a read-only call that the removed permission allowed (for Workers, listing the account's Workers scripts) and expects it to fail with 403. Where no safe read exists, such as Edit narrowed back to Read, you confirm the token's summary shows only the Baseline. |
+| Cloudflare | https://dash.cloudflare.com/profile/api-tokens → the `myapp-claude-code` token → **⋯ → Edit**. Add the permission to the existing policy (to change the Worker: `Workers` → `Edit`; to create one or move its domain: `Workers` → `Admin`; for its live logs: `Workers Tail` → `Read`), or add a Zone policy for one specific zone. Save. The value doesn't change, so nothing to paste. Don't **Roll** it. | **⋯ → Edit** again, remove what was added so the token matches the Baseline table, and save. | Claude makes a read-only call that the removed permission allowed and expects it to fail with 403. For `Workers` back at `Metadata Read`, where reads stay allowed, it aims a write at something that doesn't exist (`DELETE /accounts/<id>/workers/scripts/myapp-not-a-worker`) and expects an authentication error, not "not found". Where neither is possible, you confirm the token's summary shows only the Baseline. |
 | Neon | Only for work outside this project, such as creating another project. Create an **Organization** key named `myapp-claude-code` (the organization's **Settings → API keys**, not the profile menu's), copy it, and paste it into the card Claude shows for `console.neon.tech`. | Create a **Project-scoped** key for this project with the same name, paste it into a new card, then revoke the Organization key on the same page. | Claude checks this project is still readable, and that listing all projects now fails ("not allowed outside the project"). | <!-- able:only postgres -->
 | Fly | Rarely needed: the Baseline already covers every app in this app's org. Anything outside the org belongs to another app's Agent Environment. | — | — | <!-- able:only backend -->
-| Grafana | The Grafana Stack → **Administration → Users and access → Service accounts** → `myapp-claude-code` → **Role** picker. Keep the basic role **Viewer** and add only the one role the task needs: **Frontend Observability → Editor** to create or update the Faro app (basic **Editor** is refused), **Data sources → Writer** to create or edit a data source. Tap **Update**: Grafana doesn't save a role change until you do. The token doesn't change, so nothing to paste. | Remove the added role in the same picker and tap **Update**. **Also** remove `myapp-claude-code` from the **Permissions** tab of anything it created while widened (a data source, say): Grafana gives the creator admin on what it creates, and dropping the role doesn't take that away. | Grafana's reads stay allowed at Viewer, so the check is a *write* that can't change anything: aim it at something that doesn't exist (e.g. `PUT /api/datasources/uid/<a uid that doesn't exist>`) and expect 403. For the Faro app, the one allowed real update: `scripts/gcx frontend apps update <slug-id> -f observability/faro-app.yaml` (the slug-id is `.[0].metadata.name` from `scripts/gcx frontend apps get myapp-frontend -o json`, e.g. `myapp-frontend-6445`), the whole, unchanged spec, so it changes nothing even if allowed; it must fail with `missing grafana-kowalski-app.apps:write`. `GET /api/access-control/user/permissions` should list no `…:write`/`…:create`/`…:delete` beyond the Baseline's. Never test with any other real update: a data source update, for one, replaces its whole config. | <!-- able:only observability -->
+| Grafana | The Grafana Stack → **Administration → Users and access → Service accounts** → `myapp-claude-code` → **Role** picker. Keep the basic role **Viewer** and add only the one role the task needs: **Frontend Observability → Editor** to create or update the Faro app (basic **Editor** is refused), **Data sources → Writer** to create or edit a data source. Tap **Update**: Grafana doesn't save a role change until you do. The token doesn't change, so nothing to paste. | Remove the added role in the same picker and tap **Update**. **Also** remove `myapp-claude-code` from the **Permissions** tab of anything it created while widened (a data source, say): Grafana gives the creator admin on what it creates, and dropping the role doesn't take that away. | Grafana's reads stay allowed at Viewer, so the check is a *write* that can't change anything. A role change can take a minute to apply, so if the write is still allowed, wait and try once more: aim it at something that doesn't exist (e.g. `PUT /api/datasources/uid/<a uid that doesn't exist>`) and expect 403. For the Faro app, the one allowed real update: `scripts/gcx frontend apps update <slug-id> -f observability/faro-app.yaml` (the slug-id is `.[0].metadata.name` from `scripts/gcx frontend apps get myapp-frontend -o json`, e.g. `myapp-frontend-6445`), the whole, unchanged spec, so it changes nothing even if allowed; it must fail with `missing grafana-kowalski-app.apps:write`. `GET /api/access-control/user/permissions` should list no `…:write`/`…:create`/`…:delete` beyond the Baseline's. Never test with any other real update: a data source update, for one, replaces its whole config. | <!-- able:only observability -->
 
 ### Adding a service
 
@@ -302,13 +301,14 @@ and copy only one thing at a time.
      pick this app's org → that org's **Tokens** (not an app's Tokens,
      and not the account menu's Access Tokens) → create an **Org Deploy
      Token**. Copy the whole value, including `FlyV1 `.
+     Unlike the others, **this one interrupts the app**: see step 3.
 <!-- able:end -->
    - **Cloudflare:** https://dash.cloudflare.com → the account → **Manage
      account → Account API tokens** (account tokens, not My Profile's user
      tokens; never the Global API Key). Either **⋯ → Roll** on the
      existing `myapp-ci` token (same permissions, new value), or
-     **Create Token** with only **Account → Cloudflare Pages → Edit**. It
-     starts with `cfat_`.
+     **Create Token** with only **Workers → Editor**, limited under
+     **Specified Workers** to `myapp`. It starts with `cfat_`.
 <!-- able:begin observability -->
    - **R2 (`R2_UPLOAD_SECRET`):** https://dash.cloudflare.com → the
      account → **R2 Object Storage → Manage API tokens** → **Create
@@ -333,6 +333,11 @@ and copy only one thing at a time.
    Cloudflare.
 <!-- able:begin backend -->
    For any other token, **Backend**.
+   For Fly, both, at the same time: the secret that the Worker and the
+   backend share is worked out from that token, so API calls fail with a
+   403 from when the first finishes until the second does, a minute or two.
+   Then re-run them on each open pull request, or its Preview keeps the
+   old value until the next push.
 <!-- able:end -->
    A green deploy means the new token works.
 4. **Revoke the old token** in the service's dashboard. For Cloudflare:

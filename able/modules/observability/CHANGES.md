@@ -3,6 +3,26 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2027-01-01: The telemetry proxy is part of the Cloudflare Worker
+
+Part of the core's move to one Cloudflare Worker (`able/CHANGES.md`, same
+day). The proxy does the same work at the same path, but runs in the
+Worker instead of as a Cloudflare Pages Function.
+
+- **Why:** Cloudflare Pages is gone, and its Functions with it.
+- **Touches:** `frontend/worker/telemetry.ts` (moved from
+  `frontend/functions/telemetry/collect.ts`), `frontend/src/telemetry.ts`
+  (the backend is on the page's own address now, so traces join up with no
+  setting), `observability/fingerprint/write-wrangler-config.mjs` (deleted:
+  `frontend/worker/config.ts` does it), `observability/faro-app.yaml`.
+- **Needs from you:** Grafana Cloud's Frontend Observability app has to
+  accept the new addresses, or browsers' telemetry is refused. Your agent
+  adds `https://*.<account>.workers.dev` to `corsOrigins` in
+  `observability/faro-app.yaml` and updates the app with `scripts/gcx`.
+  For that, you widen its Grafana service account to **Frontend
+  Observability → Editor** and back again (`SECRETS.md`, "Widening a token
+  for a task"), before the pull request opens.
+
 ## 2027-01-01: A count of rate-limited requests
 
 With `backend`, the new metric `app.rate_limited` counts requests the

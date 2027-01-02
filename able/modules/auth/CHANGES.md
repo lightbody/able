@@ -3,6 +3,28 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2027-01-01: New addresses in WorkOS, for the Cloudflare Worker
+
+Part of the core's move to one Cloudflare Worker (`able/CHANGES.md`, same
+day).
+
+- **Why:** Previews, and Production until it has a Custom Domain, move from
+  `pages.dev` to `workers.dev`, and WorkOS signs people in only at
+  addresses it knows.
+- **Touches:** `e2e/support/sign-in.ts` (datasets load through `/api`).
+- **Needs from you:** in WorkOS (**Production** environment →
+  **Applications** → the app), add two addresses in two places: the
+  **Redirects** tab, under **Redirect URIs**, and the **Session** tab, under
+  **Manage**, which holds the CORS origins. Save each, with no trailing
+  slash, before the pull request opens: `https://<App Handle>.<account>.workers.dev` and
+  `https://pr-*-<App Handle>.<account>.workers.dev`. Keep the old ones,
+  and the default, as they are until the move is finished.
+  An app that was on `pages.dev` has one more address to add at the end,
+  under **Sign-out URIs** (the core's note, step 6).
+  Your agent then runs both checks in this Module's `SETUP.md`, "Step 7"
+  (**Verify**), for each address. Each place has its own check, and one
+  passing says nothing about the other.
+
 ## 2026-12-21: Signed-in users identified to PostHog
 
 With `analytics`, `<AuthGate>` tells PostHog who is signed in, by their

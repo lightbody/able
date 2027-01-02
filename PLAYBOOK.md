@@ -63,13 +63,13 @@ instruction you give must work with that.
 | Term | Meaning | Where it's used |
 |---|---|---|
 | **App Name** | The app's human-readable name, chosen by the user before the session (it names the Agent Environment) and confirmed in step 0, e.g. "Todoable". Spaces and capitals are fine. | the Agent Environment's name; the Fly org (step 4); the Neon project (step 5); the WorkOS project (step 7); the README and `AGENTS.md` titles and the page itself, in place of `My App` (step 8) |
-| **App Handle** | The app's technical name: lowercase letters, digits and hyphens, derived from the App Name, e.g. `todoable`. Wherever a service wants a name without spaces, it's this. | token names (`<App Handle>-claude-code`, `<App Handle>-ci`); the GitHub repo (made before the session; step 3); the Fly backend app (`<github-user>-<App Handle>-backend`) and the Pages project (`<App Handle>-frontend`) (step 5); the npm scope and other code names, in place of `myapp` (step 8) |
+| **App Handle** | The app's technical name: lowercase letters, digits and hyphens, derived from the App Name, e.g. `todoable`. Wherever a service wants a name without spaces, it's this. | token names (`<App Handle>-claude-code`, `<App Handle>-ci`); the GitHub repo (made before the session; step 3); the Fly backend app (`<github-user>-<App Handle>-backend`) and the Cloudflare Worker (`<App Handle>`) (step 5); the npm scope and other code names, in place of `myapp` (step 8) |
 | **App Environments** | The places the app itself runs: **Development**, **Preview** and **Production**, described below. | throughout |
 | **Development** | A developer's own copy of the app: `npm run dev` against a personal Neon branch (`dev/<you>`), as the README's "Local development" describes. | after setup |
-| **Preview** | The app deployed for one pull request: Neon branch `preview/pr-<n>`, Fly app `<FLY_BACKEND_APP>-pr-<n>`, and a Pages preview. Created when the PR opens, deleted when it closes. Previews take the place of a shared staging environment. | step 10 |
-| **Production** | The app deployed from `main`: the default Neon branch, `FLY_BACKEND_APP`, and the Pages production deployment at the **Production Origin**. | step 9 |
-| **Production Origin** | Production's frontend address, `PROD_FRONTEND_ORIGIN`: `https://<Pages Subdomain>` until step 11, then `https://<Custom Domain>`. | steps 5, 7, 9, 11 |
-| **Pages Subdomain** | The `<name>.pages.dev` host Cloudflare gives the Pages project, usually `<App Handle>-frontend.pages.dev`. Each Preview's frontend is a subdomain of it. | steps 5, 7, 10 |
+| **Preview** | The app deployed for one pull request: Neon branch `preview/pr-<n>`, Fly app `<FLY_BACKEND_APP>-pr-<n>`, and a Preview of the Cloudflare Worker, at `https://pr-<n>-<App Handle>.<Workers Subdomain>`. Created when the PR opens, deleted when it closes. Previews take the place of a shared staging environment. | step 10 |
+| **Production** | The app deployed from `main`: the default Neon branch, `FLY_BACKEND_APP`, and the Cloudflare Worker at the **Production Origin**, which serves the page and sends `/api` on to the backend. | step 9 |
+| **Production Origin** | Production's address, `PROD_FRONTEND_ORIGIN`: `https://<App Handle>.<Workers Subdomain>` until step 11, then `https://<Custom Domain>`. | steps 5, 7, 9, 11 |
+| **Workers Subdomain** | The Cloudflare account's own `<account>.workers.dev` host, `CLOUDFLARE_WORKERS_SUBDOMAIN`. Every Worker in the account gets an address under it, so the user's other apps share it. | steps 5, 7, 10 |
 | **Custom Domain** | An optional domain of the user's for Production, e.g. `todoable.example.com`: the `custom-domain` Module. Asked about in step 1, switched on in step 11. | steps 1, 4, 11 |
 | **Region Trio** | The Neon region, the Fly region next to it, and the Grafana Cloud region next to those (used only if the user creates a new Grafana Stack), chosen in step 1. Only the parts the app's Modules use apply. | steps 1, 2, 5, 8 |
 | **Agent Environment** | The Claude Code cloud environment for this app, named with the App Name and used for nothing else. This setup session and every later Claude Code session on the app run on it, and it holds the Claude Code Tokens. | "Before the session", step 0, step 4, and "Limited network access" |
@@ -98,7 +98,7 @@ Two words from the services mean something else, so always qualify them:
 ## Modules
 
 An app takes only the parts it needs. The core, which every app has, is a
-React frontend on Cloudflare Pages, with a Preview for every pull request.
+React frontend on Cloudflare Workers, with a Preview for every pull request.
 Everything beyond that is a **Module**:
 
 | Module | What the app gets | Service | Requires |
@@ -108,7 +108,7 @@ Everything beyond that is a **Module**:
 | `postgres` | a database, with live updates in the browser | Neon | `backend`, `auth` |
 | `observability` | traces, logs and metrics, which later sessions read to fix bugs | Grafana Cloud | |
 | `analytics` | product analytics: which features people use, from named events each Spec plans | PostHog | |
-| `custom-domain` | Production on the user's own domain | the domain's DNS, ideally on Cloudflare | |
+| `custom-domain` | Production on the user's own domain | the domain's DNS, which must be on Cloudflare | |
 | `software-factory` | agents that build issues labelled `ready`, review pull requests and, with `observability`, file bugs from telemetry, on one person's Claude plan | Claude Code scheduled tasks | |
 
 `postgres` requires `auth` so stored data is never reachable without
@@ -163,7 +163,7 @@ with `analytics`.
 | Saved via | `request_credential` cards, onto the Agent Environment | GitHub Actions secrets, pasted by the user (step 6) |
 | Neon | an **organization** key while it creates the project (step 4), then a **project-scoped** key (step 6) | **project-scoped** key for this app's project |
 | Fly | **org deploy token** for **this app's own org** (personal access tokens no longer work) | a second org deploy token for the same org (Previews create apps) |
-| Cloudflare | Pages Edit + Account Settings Read (+ Workers R2 Storage Edit with `observability`, + DNS Edit and Zone Read on the Custom Domain's zone) during setup; narrowed in step 12 to Pages Edit, Account Settings Read and Account Analytics Read (+ DNS Read and Zone Read) | Pages Edit only (+ a separate R2 token for one bucket with `observability`) |
+| Cloudflare | Workers Admin + Account Settings Read (+ Workers R2 Storage Edit with `observability`, + DNS Read and Zone Read on the Custom Domain's zone) during setup; narrowed in step 12 to Workers Metadata Read, Account Settings Read and Account Analytics Read (+ the same DNS Read and Zone Read) | Workers Editor on the app's one Worker, nothing else (+ a separate R2 token for one bucket with `observability`) |
 | Grafana | a service account `<App Handle>-claude-code` on the Grafana Stack: **Viewer** plus **Frontend Observability → Editor** while it creates the Faro app (step 4), narrowed to Viewer in step 5 | `GRAFANA_OTLP_TOKEN`, write-only telemetry ingest |
 
 **Least privilege as you go.** Ask for each token with the permissions the
@@ -231,8 +231,8 @@ Track these as you go. Every one for a Module the app has ends up in
 |---|---|---|
 | `APP_HANDLE` | core | the App Handle (step 8's rename sets it) |
 | `CLOUDFLARE_ACCOUNT_ID` | core | Cloudflare API (step 5) |
-| `CLOUDFLARE_PAGES_PROJECT` | core | `<App Handle>-frontend` |
-| `PROD_FRONTEND_ORIGIN` | core | the Production Origin: `https://<Pages Subdomain>`, returned when the Pages project is created |
+| `CLOUDFLARE_WORKERS_SUBDOMAIN` | core | the Workers Subdomain, `<account>.workers.dev`, from the Cloudflare API (step 5) |
+| `PROD_FRONTEND_ORIGIN` | core | the Production Origin: `https://<App Handle>.<Workers Subdomain>` (step 5) |
 | `FLY_ORG` | `backend` | Fly's org slug, as its GraphQL API lists it, for the org the user chose in step 4 (new, linked or reused; step 5) |
 | `FLY_BACKEND_APP` | `backend` | `<github-user>-<App Handle>-backend`, checked for availability |
 | `WORKOS_CLIENT_ID` | `auth` | pasted by the user in chat (step 7) |
@@ -565,8 +565,7 @@ traps on that page: the **Global API Key** further down is all-powerful
 and must not be used, and the ready-made templates (such as "Edit
 Cloudflare Workers") grant the wrong permissions. Use the Custom Domain
 answer from step 1, and don't ask again: include the zone permissions
-only if the app has `custom-domain` and the domain's DNS is on
-Cloudflare. Give
+only if the app has `custom-domain`. Give
 the user these steps, in your own words:
 
 1. Open **https://dash.cloudflare.com/profile/api-tokens** and sign in.
@@ -582,20 +581,22 @@ the user these steps, in your own words:
    **Read** and **Edit** checkboxes. Search the list, or open the
    category, to find each one.
    1. **Add new Account policy.** Scope: `Include` · their account.
-      Tick **Cloudflare Pages → Edit** and **Account Settings → Read**.
+      Tick **Workers → Admin** and **Account Settings → Read**. Admin is
+      what creates a Worker, and step 12 narrows it to read-only. Don't
+      use the older **Workers Scripts** row, which Cloudflare is replacing.
       Only if the app has `observability`, also tick **Workers R2
       Storage → Edit**: you create its source map bucket in step 5, and
       step 12 removes it. Nothing else.
-   2. Only if they chose a Custom Domain on Cloudflare DNS in step 1:
+   2. Only if they chose a Custom Domain in step 1:
       **Add new Zone policy.** Scope: `Include` · `Specific zone` · the
       domain's zone (for `todoable.example.com`, that's
-      `example.com`). Under **DNS & Zones**, tick **DNS → Edit** and
+      `example.com`). Under **DNS & Zones**, tick **DNS → Read** and
       **Zone → Read**. Nothing else. A specific zone is narrower than
       "All zones from an account", so prefer it.
    3. Close each policy editor so it shows as a summary card.
 5. Leave **Client IP Address Filtering** empty. Leave **TTL** empty, or
    set an end date if they prefer.
-6. Check the summary: one Account policy (Pages, Account Settings, and
+6. Check the summary: one Account policy (Workers, Account Settings, and
    Workers R2 Storage with `observability`) and,
    if added, one Zone policy for that zone (DNS, Zone). The summary may
    say "Write" where the checkbox said "Edit". Then tap **Create
@@ -633,22 +634,49 @@ token.
 
 ## Step 5: Provision (you)
 
-**Cloudflare: create the Pages project.**
+**Cloudflare: find the app's address.**
 
 ```bash
-curl -s https://api.cloudflare.com/client/v4/accounts -H "Authorization: Bearer x"   # CLOUDFLARE_ACCOUNT_ID
-curl -s -X POST "https://api.cloudflare.com/client/v4/accounts/$A/pages/projects" -H "Authorization: Bearer x" \
-  -H "Content-Type: application/json" -d '{"name":"<App Handle>-frontend","production_branch":"main"}'
+CF=https://api.cloudflare.com/client/v4/accounts
+curl -s $CF -H "Authorization: Bearer x"                        # CLOUDFLARE_ACCOUNT_ID, $A below
+curl -s $CF/$A/workers/subdomain -H "Authorization: Bearer x"   # .result.subdomain
+curl -s $CF/$A/workers/scripts -H "Authorization: Bearer x" | jq -r '.result[].id'   # the names in use
 ```
 
-Use the returned `result.subdomain`. If the name was taken, Cloudflare adds
-a suffix. `PROD_FRONTEND_ORIGIN` is `https://<subdomain>`.
+- **The Workers Subdomain** is `<result.subdomain>.workers.dev`. Use the
+  account's own if it has one, and never change it: every Worker in the
+  account would change address.
+- **If the account has none** (an error, or an empty answer), it's new to
+  Workers. Ask the user for a name, and recommend one: it's public, part
+  of each of their apps' addresses, so a name for them rather than for
+  this app. Then register it with
+  `PUT $CF/$A/workers/subdomain` and `{"subdomain":"<name>"}`. If it's
+  taken, ask for another. A new one can take a few minutes to work.
+- **The Worker is named after the App Handle.** If the account already
+  has a Worker with that name, stop: deploying would replace it. Agree on
+  another App Handle with the user.
+- **Create the Worker, empty.** Later steps limit the CI Token to this one
+  Worker, and Cloudflare can only do that once it exists. It serves
+  nothing until the first deploy.
 
-Record `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_PAGES_PROJECT` and
-`PROD_FRONTEND_ORIGIN` for `.github/deploy.env`.
+  ```bash
+  curl -s -X POST $CF/$A/workers/workers -H "Authorization: Bearer x" -H "Content-Type: application/json" \
+    -d '{"name":"<App Handle>","subdomain":{"enabled":false,"previews_enabled":true}}' | jq '.result.subdomain'
+  ```
 
-**Limited network only:** add `<subdomain>` to the allowlist now, as
-"Limited network access" at the end of this file describes.
+  The answer must say `"previews_enabled": true`. If it doesn't, Previews
+  get no address: send the same `subdomain` object with
+  `PATCH $CF/$A/workers/workers/<App Handle>`. If the Worker exists from
+  an earlier attempt at this step, check that and keep it.
+
+`PROD_FRONTEND_ORIGIN` is `https://<App Handle>.<Workers Subdomain>`.
+
+Record `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_WORKERS_SUBDOMAIN` (the whole
+host, ending in `.workers.dev`) and `PROD_FRONTEND_ORIGIN` for
+`.github/deploy.env`.
+
+**Limited network only:** have the user add `*.<Workers Subdomain>` now,
+as "Limited network access" at the end of this file describes.
 
 Then each chosen Module's "Step 5" section.
 
@@ -688,13 +716,15 @@ person, and Cloudflare recommends account tokens for CI/CD.
    not the Global API Key.)
 2. Tap **Create Token**, and start from a custom token (no template).
 3. **Token name:** `<App Handle>-ci`.
-4. Permissions: **Account → Cloudflare Pages → Edit**, and nothing
-   else. No Zone permissions.
+4. Permissions: under **Workers**, limit it to **Specified Workers** and
+   choose `<App Handle>`, the one you made in step 5. Then, under
+   **Individual Workers**, tick **Editor**, and nothing else. This is what
+   keeps CI away from the user's other apps. No Zone permissions.
 5. **Create Token** → **Copy**. The token starts with `cfat_`; if it
    doesn't, it was made on the user-token page, so make it again here.
 
-Then each chosen Module's "Step 6" section: one more token each for
-`backend` and `postgres`, and one or two for `observability`
+Then each chosen Module's "Step 6" section: one more secret for
+`backend`, one for `postgres`, and one or two for `observability`
 (`R2_UPLOAD_SECRET`, and `GRAFANA_OTLP_TOKEN` with `backend`).
 
 You can't read GitHub secrets. The first deploy in step 9 verifies them.
@@ -727,7 +757,7 @@ In the cloned repo:
    - **Renames the placeholders** in every file, including
      `package-lock.json`: `My App` → App Name and `myapp` → App Handle.
      This covers the package names, the token names in `SECRETS.md` and
-     `AGENTS.md`, and the Pages project.
+     `AGENTS.md`, and the Worker.
 
    - **Writes `ABLE.md`:** the app's record of the Able commit it was
      made from and the Modules it has. The `able` skill
@@ -769,17 +799,20 @@ In the cloned repo:
 
 ## Step 9: Production comes up
 
-The push to `main` runs `frontend.yml`, which deploys Pages production.
+The push to `main` runs `frontend.yml`, which deploys the Worker.
 **This is the first use of the CI Tokens.** A failure at a Cloudflare step
 usually means `CLOUDFLARE_API_TOKEN` was pasted into the wrong secret or
 has the wrong scope, so check the job log for which call failed.
 
 Watch the runs with the GitHub tools, read failed job logs, fix, and push.
-Check every 20 to 30 seconds rather than waiting a fixed time: the Pages
+Check every 20 to 30 seconds rather than waiting a fixed time: the Worker's
 deploy usually takes about a minute and a half, and a backend deploy about
 two and a half. Then verify:
 
-- The page at `PROD_FRONTEND_ORIGIN` serves the app's `<title>`.
+- The page at `PROD_FRONTEND_ORIGIN` serves the app's `<title>`. Check
+  with `curl` or a browser: Cloudflare refuses some libraries' default
+  user agents on `workers.dev` addresses (error 1010), which says nothing
+  about the app.
 
 Then each chosen Module's "Step 9" section, which adds its own checks.
 Last, the user looks at the page. Each Module's section says **what the
@@ -808,8 +841,9 @@ to its activity.
 - The PR exists only to prove Previews work: close it at the end of this
   step, without merging.
 
-`frontend.yml` deploys a Pages preview at
-`https://<branch-alias>.<Pages Subdomain>` and comments its URL on the PR.
+`frontend.yml` deploys a Preview of the Worker at
+`https://pr-<n>-<App Handle>.<Workers Subdomain>` and comments its URL on
+the PR.
 Check it serves the app's `<title>`.
 
 Then each chosen Module's "Step 10" section: it says what the Preview adds
@@ -903,24 +937,29 @@ switches the domain on. Without it, go to step 12.
 
 ## Step 12: Narrow the Cloudflare token, and wrap up
 
-Setup no longer needs the Cloudflare token's write access to R2 and DNS,
-and later debugging wants read access to analytics. Cloudflare edits a token
+From here on CI does the deploys, so Claude's Cloudflare token only needs
+to read, and later debugging wants read access to analytics. Cloudflare edits a token
 in place, so its value doesn't change and there's no card. Give the user
 these steps:
 
 1. Open **https://dash.cloudflare.com/profile/api-tokens**.
 2. On the `<App Handle>-claude-code` token, tap **⋯ → Edit**.
-3. In the **Account** policy, keep **Cloudflare Pages → Edit** and
-   **Account Settings → Read**, and add **Account Analytics → Read**.
+3. In the **Account** policy, change **Workers** from **Admin** to
+   **Metadata Read**, limited to this app's Worker if the page offers
+   that. It reads settings and logs, but not code. Keep **Account Settings → Read**, and add **Account
+   Analytics → Read**.
    If there's a **Workers R2 Storage** row (`observability`), remove it.
-4. If there's a **Zone** policy (`custom-domain`): change **DNS** from
-   **Edit** to **Read**, and keep **Zone → Read**.
+4. If there's a **Zone** policy (`custom-domain`), leave it as it is:
+   **DNS → Read** and **Zone → Read**.
 5. Go on to the summary and save the change. Don't **Roll** the token:
    that would change its value and need a new card.
 
 Check: `GET /client/v4/user/tokens/verify` is still `active`, and
-`GET /client/v4/accounts/<CLOUDFLARE_ACCOUNT_ID>/pages/projects/<CLOUDFLARE_PAGES_PROJECT>`
-still succeeds. With `observability`,
+`GET /client/v4/accounts/<CLOUDFLARE_ACCOUNT_ID>/workers/scripts` still
+lists the Worker. Then a write aimed at something that doesn't exist,
+`DELETE /client/v4/accounts/<CLOUDFLARE_ACCOUNT_ID>/workers/scripts/<App Handle>-not-a-worker`,
+must be refused with an authentication error: "not found" means Workers
+Admin is still on the token. With `observability`,
 `GET /client/v4/accounts/<CLOUDFLARE_ACCOUNT_ID>/r2/buckets` must now be
 refused (an authentication error, not a list): a successful list means R2
 Edit is still on the token.
@@ -951,12 +990,18 @@ Tell the user, briefly:
   Agent Environment's **Repositories** in its settings, so it's selected by
   default.
 - that Claude's tokens are now at their Baseline (the table in
-  `SECRETS.md`). When a later task needs more, such as working with
-  Cloudflare Workers, Claude will say so, guide them through widening only
+  `SECRETS.md`). When a later task needs more, such as changing a
+  setting in Cloudflare, Claude will say so, guide them through widening only
   what that task needs, and then back to the Baseline when it's done.
 - that deploys use only the `<App Handle>-ci` tokens in GitHub, and that
   `SECRETS.md` lists both kinds of token and how to rotate or revoke each.
   Revoking the Claude Code Tokens never affects deploys.
+- that Cloudflare's free plan covers the page with no limit, and, with
+  `backend` or `observability`, 100,000 API and telemetry requests a day
+  for the whole Cloudflare account. Past that, those fail until midnight
+  UTC. Its paid plan for Workers is $5 a month with 10 million requests,
+  which is good value and worth having once the app has real users. It
+  isn't needed now: mention it once, and don't ask them to choose.
 - whatever each chosen Module's "Done" section adds.
 - **Limited network only:** if any of the wildcard hosts are still
   missing (check with `get_environment`), strongly recommend adding them
@@ -1010,16 +1055,17 @@ why:
 In step 0 the Modules aren't chosen yet, so add the rows above
 then, and each Module's hosts right after step 1.
 
-**Wildcard hosts** (after step 1, once the App Handle and region are known).
-Have the user add these, and explain in a line each what they unblock:
+**Wildcard hosts.** Have the user add these, and explain in a line each
+what they unblock. Each Module's can go in after step 1, once the region
+is known; the first has to wait for step 5:
 
-- `*.<Pages Subdomain>`, usually `*.<App Handle>-frontend.pages.dev`: each Preview's frontend (step 10).
+- `*.<Workers Subdomain>`: Production (step 9) and each Preview (step 10).
 - each chosen Module's wildcard, if its setup file lists one under
   "Limited network access" (`backend` and `postgres` do).
 
 Steps: tap the **environment name** in the session's title bar, then
-**Edit**, then **Network access**. Under **Allowed domains**, add the
-three, one per line, filled in for this app, and save. (If the app shows
+**Edit**, then **Network access**. Under **Allowed domains**, add
+them, one per line, filled in for this app, and save. (If the app shows
 **Custom** rather than **Limited**, use that, and keep its box for the
 default package managers ticked.) Check with `get_environment` that all
 of them are listed before going on. If they'd rather not add them, say that
@@ -1028,9 +1074,8 @@ time), and that Previews can't be checked until their hosts are added.
 
 **Exact hosts as they appear.** Add each with `update_environment`:
 
-- **Step 5:** the Pages Subdomain (a wildcard doesn't match the bare
-  name). If it isn't `<App Handle>-frontend.pages.dev`, also ask the
-  user to change the Pages wildcard to `*.<subdomain>`.
+- **Step 5,** only if the user won't add the wildcard: the Production
+  Origin's host, `<App Handle>.<Workers Subdomain>`.
 - **Any step** where a Module's setup file says to add a host: the
   Grafana Stack's host in step 2 (`observability`), the Custom Domain in
   step 11 (`custom-domain`).

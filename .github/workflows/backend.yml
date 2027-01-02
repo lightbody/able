@@ -119,10 +119,18 @@ jobs:
       - name: Load deploy config
         run: grep -Ev '^\s*(#|$)' .github/deploy.env >> "$GITHUB_ENV"
 
+      - name: Choose where to test
+        run: |
+          base_url="$PROD_FRONTEND_ORIGIN"
+          # Until the domain has moved from Cloudflare Pages, the Worker is
+          # only at its workers.dev address.
+          if [ "${MOVING_FROM_PAGES:-}" = on ]; then base_url="https://$APP_HANDLE.$CLOUDFLARE_WORKERS_SUBDOMAIN"; fi
+          echo "BASE_URL=$base_url" >> "$GITHUB_ENV"
+
       - uses: ./.github/actions/browser-tests
         with:
-          base-url: ${{ env.PROD_FRONTEND_ORIGIN }}
-          wait-for: https://${{ env.FLY_BACKEND_APP }}.fly.dev/health
+          base-url: ${{ env.BASE_URL }}
+          wait-for: ${{ env.BASE_URL }}/api/health
           smoke: "true"
           workos-api-key: ${{ secrets.WORKOS_API_KEY }} # able:only auth
           smoke-user-email: ${{ secrets.SMOKE_USER_EMAIL }} # able:only auth

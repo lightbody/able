@@ -11,6 +11,7 @@ import { pino } from "pino";
 import { loadJwks } from "./auth.js"; // able:only auth
 import type { AppContext } from "./context.js"; // able:only auth
 import { initDb } from "./db.js"; // able:only postgres
+import { edgeOptions } from "./edge.js";
 import { errorLogMixin } from "./observability.js"; // able:only observability
 import { buildApp } from "./server.js";
 import { shutdownTelemetry, telemetryEnabled } from "./telemetry.js"; // able:only observability
@@ -59,6 +60,7 @@ async function main(): Promise<void> {
     allowedOrigin,
     {
       logger: log,
+      edge: edgeOptions(process.env),
       // Browser tests' datasets: deploy-backend turns this on for Previews only.
       e2eDatasets: process.env.E2E_DATASETS === "on", // able:only auth
     },

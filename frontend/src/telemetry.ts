@@ -3,7 +3,8 @@
 // fetch() traces.
 // able:begin backend
 // Their `traceparent` header joins each API call to the backend's own trace
-// in Tempo.
+// in Tempo. It's sent only to our own origin, where the API is, never to
+// another service.
 // able:end
 //
 // Off unless VITE_GRAFANA_FARO_URL is set at build time (frontend.yml passes
@@ -12,14 +13,13 @@
 // loaded as a separate chunk so an unconfigured build doesn't pay for it.
 //
 // Exceptions go to the telemetry proxy on our own origin
-// (functions/telemetry/collect.ts) instead: it maps their minified stacks
+// (worker/telemetry.ts) instead: it maps their minified stacks
 // back to the source and adds each one's fingerprint before forwarding them
 // to the same collector. Everything else goes to the collector directly.
 //
 // Every item carries the page's URL, so secrets in URLs are scrubbed from
 // all of them (privacy.ts) before either transport sees them.
 
-import { BASE } from "./api"; // able:only backend
 import { scrub } from "./privacy";
 
 // able:begin auth
@@ -27,12 +27,6 @@ type Faro = typeof import("@grafana/faro-web-sdk").faro;
 
 let faro: Faro | undefined;
 let pendingUserId: string | null | undefined;
-// able:end
-
-// able:begin backend
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 // able:end
 
 type TransportItem = import("@grafana/faro-web-sdk").TransportItem;
@@ -75,16 +69,7 @@ export async function initTelemetry(): Promise<void> {
       // Faro 2.16 and later also send a "faro.navigation" event, with both
       // URLs, for each page change unless told not to.
       ...sdk.getWebInstrumentations({ trackNavigation: false }),
-      new TracingInstrumentation({
-        instrumentationOptions: {
-          // able:begin backend
-          // Cross-origin, so only calls to our own backend get a traceparent
-          // header (never another service). The backend's CORS reflects
-          // requested headers, so the preflight allows it.
-          propagateTraceHeaderCorsUrls: [new RegExp(`^${escapeRegExp(BASE)}`)],
-          // able:end
-        },
-      }),
+      new TracingInstrumentation(),
     ],
   });
 

@@ -3,6 +3,18 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2027-01-01: The domain's DNS has to be on Cloudflare
+
+Part of the core's move to one Cloudflare Worker (`able/CHANGES.md`, same
+day), whose steps move the domain.
+
+- **Why:** Cloudflare puts a domain in front of a Worker only when it runs
+  the domain's DNS. It makes the DNS record and certificate itself.
+- **Touches:** `AGENTS.md` and `SECRETS.md` (the Zone permissions row).
+- **Needs from you:** nothing beyond the core's steps, if the DNS is on
+  Cloudflare. If it's elsewhere, read "If your domain's DNS isn't on
+  Cloudflare" in the core's note before taking any of this.
+
 ## 2026-12-30: The domain's token permissions are marked as this Module's
 
 **Why:** the lines about DNS and Zone permissions on Claude's Cloudflare

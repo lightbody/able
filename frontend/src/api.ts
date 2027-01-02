@@ -1,4 +1,3 @@
-// Where the backend lives: origin+/api in dev (Vite proxies that to the local
-// backend), or the explicit VITE_API_URL in production.
-export const BASE: string =
-  import.meta.env.VITE_API_URL !== undefined ? import.meta.env.VITE_API_URL : `${window.location.origin}/api`;
+// The backend, on the page's own origin: the Worker sends /api on to it
+// (worker/api.ts), as Vite does in Development.
+export const BASE = `${window.location.origin}/api`;
