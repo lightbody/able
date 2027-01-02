@@ -40,8 +40,8 @@ both the backend and the frontend.
 ## Deploy
 
 - `deploy.env`: `FLY_ORG`, `FLY_BACKEND_APP`.
-- CI Tokens: `FLY_API_TOKEN`, and `EDGE_SECRET`, from which each deploy's
-  Worker and backend work out the secret they share. Claude Code Token hosts: `api.fly.io`,
+- CI Tokens: `FLY_API_TOKEN`, from which each deploy's Worker and backend
+  also work out the secret they share. Claude Code Token hosts: `api.fly.io`,
   `api.machines.dev`.
 - `deploy-backend` creates the Fly app if it's missing, lets each other
   module stage its secrets and settings, then deploys.

@@ -95,7 +95,6 @@ jobs:
           app: ${{ env.FLY_BACKEND_APP }}
           allowed-origin: ${{ env.PROD_FRONTEND_ORIGIN }}
           fly-api-token: ${{ secrets.FLY_API_TOKEN }}
-          edge-secret: ${{ secrets.EDGE_SECRET }}
           neon-branch: ${{ env.NEON_PROD_BRANCH }} # able:only postgres
           neon-api-key: ${{ secrets.NEON_API_KEY }} # able:only postgres
           environment: ${{ env.APP_HANDLE }} # able:only observability

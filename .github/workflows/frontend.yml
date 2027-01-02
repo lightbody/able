@@ -196,7 +196,7 @@ jobs:
       # deploy-backend works out the same value.
       - name: Work out the Worker's secret
         env:
-          EDGE_SECRET: ${{ secrets.EDGE_SECRET }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: |
           secret="$(node .github/scripts/edge-secret.mjs "$FLY_BACKEND_APP${PR_NUMBER:+-pr-$PR_NUMBER}")"
           echo "::add-mask::$secret"

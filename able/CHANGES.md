@@ -94,8 +94,7 @@ sittings as possible. The steps below have the details.
 - **First:** Claude's Cloudflare token gets **Workers → Admin**. Your agent
   then creates the empty Worker.
 - **Then, in one sitting, before the pull request opens:** the CI Token gets
-  **Editor** on that Worker; the GitHub secret `EDGE_SECRET` (`backend`);
-  two addresses in WorkOS (`auth`); the Grafana role (`observability`),
+  **Editor** on that Worker; two addresses in WorkOS (`auth`); the Grafana role (`observability`),
   which goes back as soon as your agent has updated the app there.
 - **At the merge:** with a Custom Domain, **DNS → Edit** for step 5,
   straight back to **Read** after it.
@@ -116,8 +115,6 @@ sittings as possible. The steps below have the details.
      **Specified Workers** → `<Handle>`, and tick **Editor** under
      **Individual Workers**. Keep **Cloudflare Pages → Edit** for now. CI
      can then deploy this one Worker and no other.
-   - With `backend`: add the GitHub secret `EDGE_SECRET`, as that Module's
-     `SETUP.md`, "Step 6", says.
    - With `observability`: widen Claude's Grafana service account too, as
      that Module's note of the same day says.
 2. **Addresses.**

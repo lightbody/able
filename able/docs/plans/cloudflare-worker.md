@@ -61,9 +61,9 @@ and live queries, which still go straight from the browser to Neon.
 
 ### Closing the direct way in
 
-- A new CI Token, `EDGE_SECRET`: a long random value made at setup.
 - CI derives a different value for each deploy
-  (HMAC of the backend app's name),
+  (HMAC of the backend app's name, keyed with `FLY_API_TOKEN`,
+  so there's nothing for the owner to make up),
   so a Preview's value is no use against Production.
 - The Worker adds it as a header, replacing any the client sent.
   The backend compares it in constant time,
@@ -161,7 +161,7 @@ The change notes give these steps, in this order.
 Each can be undone until the last.
 
 1. **Permissions.** Create the empty Worker, and let the CI Token
-   edit that one, keeping Pages: Edit. Add `EDGE_SECRET`.
+   edit that one, keeping Pages: Edit.
 2. **Merge, with `MOVING_FROM_PAGES=on`** in `.github/deploy.env`.
    The Worker goes live beside Pages.
    The backend accepts both ways in, so open tabs keep working.

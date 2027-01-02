@@ -278,7 +278,7 @@ running any code. `frontend/worker/` is the code for everything else.
   webhook or another service uses `<PROD_FRONTEND_ORIGIN>/api/…` too.
 - **The backend refuses anything that didn't come through the Worker,**
   with a 403 `forbidden` (`backend/src/edge.ts`). The two share a secret,
-  which each deploy works out from the `EDGE_SECRET` CI Token. Don't
+  which each deploy works out from the `FLY_API_TOKEN` CI Token. Don't
   exempt a route. `/health` is the one exception, for Fly's own check, and
   tells a direct caller only that it's up.
 - **WebSockets and streamed answers pass through as they are,** and so do
@@ -309,7 +309,6 @@ running any code. `frontend/worker/` is the code for everything else.
 - The only GitHub secrets are a few API tokens, this app's narrowly scoped
   CI Tokens: `CLOUDFLARE_API_TOKEN`,
   `FLY_API_TOKEN`, <!-- able:only backend -->
-  `EDGE_SECRET` (made up by the owner: see "The Worker"), <!-- able:only backend -->
   `NEON_API_KEY`, <!-- able:only postgres -->
   `GRAFANA_OTLP_TOKEN`, <!-- able:only observability -->
   `R2_UPLOAD_SECRET` (the source map indexes' upload), <!-- able:only observability -->

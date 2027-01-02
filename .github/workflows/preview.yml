@@ -68,7 +68,6 @@ jobs:
           allowed-origin: ${{ env.PREVIEW_ORIGIN }}
           e2e-datasets: "true" # able:only auth
           fly-api-token: ${{ secrets.FLY_API_TOKEN }}
-          edge-secret: ${{ secrets.EDGE_SECRET }}
           neon-branch: ${{ env.NEON_BRANCH }} # able:only postgres
           neon-api-key: ${{ secrets.NEON_API_KEY }} # able:only postgres
           environment: ${{ env.APP_HANDLE }}-pr${{ github.event.pull_request.number }} # able:only observability

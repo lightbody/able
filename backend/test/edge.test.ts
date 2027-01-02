@@ -85,7 +85,7 @@ describe("edgeOptions", () => {
 describe("edge-secret.mjs", () => {
   const script = path.resolve(import.meta.dirname, "../../.github/scripts/edge-secret.mjs");
   const derive = (app: string, key: string) =>
-    execFileSync(process.execPath, [script, app], { env: { EDGE_SECRET: key }, encoding: "utf8", stdio: "pipe" }).trim();
+    execFileSync(process.execPath, [script, app], { env: { FLY_API_TOKEN: key }, encoding: "utf8", stdio: "pipe" }).trim();
 
   it("gives each app its own secret, the same every time", () => {
     const key = "k".repeat(32);

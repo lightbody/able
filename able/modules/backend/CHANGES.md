@@ -27,9 +27,10 @@ Fly.io now sees only Cloudflare's.
   through the Worker unchanged, and `fly-replay` works as before.
   `/health` now gives its commit only through the Worker, so a monitor that
   reads it uses `<PROD_FRONTEND_ORIGIN>/api/health`.
-- **Needs from you:** a new GitHub secret, `EDGE_SECRET`: a random value of
-  40 or more letters and digits that you make up (`SETUP.md`, "Step 6").
-  A deployed backend refuses to start without it.
+- **Needs from you:** nothing new. Each deploy works the secret out from the
+  `FLY_API_TOKEN` you already have, so replacing that token now means
+  running both the Frontend and Backend workflows again (`SECRETS.md`,
+  "Rotating a CI Token").
 
 ## 2027-01-01: A rate limit on every backend route
 

@@ -169,16 +169,6 @@ separate, so either can be revoked without breaking the other.
 5. Copy the **whole** value. In GitHub, paste it **as is**, including
    `FlyV1 ` at the start. Unlike the card, GitHub needs the prefix.
 
-**`EDGE_SECRET`**: how the backend knows a request came through the
-Cloudflare Worker, and not straight to its `fly.dev` address. No service
-issues it: the user makes it up, and nothing else ever needs to know it.
-1. Have them make a random password of **40 or more letters and digits**
-   in their password manager, or on a computer with
-   `openssl rand -hex 32`. Deploys refuse one under 32 characters.
-2. Paste it into the GitHub secret `EDGE_SECRET`. Never into chat.
-3. They don't need to keep a copy: a new one can replace it any time
-   (`SECRETS.md`, "Rotating a CI Token").
-
 ## Step 8: Code
 
 In `fly.backend.toml`, set `app = "<FLY_BACKEND_APP>"` and
@@ -205,7 +195,7 @@ the wrong secret or is for the wrong org.
   that Module's section checks it.)
 
 If `/api/health` has no `version`, and other paths answer 403, the two
-were deployed with different values of `EDGE_SECRET`: re-run both
+were deployed with different values of `FLY_API_TOKEN`: re-run both
 workflows. A 502
 `upstream_error` means the backend isn't up.
 

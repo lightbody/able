@@ -15,9 +15,6 @@ inputs:
     required: true
   fly-api-token:
     required: true
-  edge-secret:
-    description: The EDGE_SECRET CI Token, from which this app's own secret is worked out
-    required: true
   # able:begin auth
   e2e-datasets:
     description: >-
@@ -71,13 +68,13 @@ runs:
         echo "APP_VERSION=$GITHUB_SHA" >> "$RUNNER_TEMP/backend.env"
 
     # The backend turns away requests that didn't come through the Worker,
-    # which sends the same secret (backend/src/edge.ts).
+    # which sends the same secret (backend/src/edge.ts). Both deploys work it
+    # out from FLY_API_TOKEN.
     - name: The Worker's secret
       shell: bash
       env:
         FLY_API_TOKEN: ${{ inputs.fly-api-token }}
         APP: ${{ inputs.app }}
-        EDGE_SECRET: ${{ inputs.edge-secret }}
       run: |
         secret="$(node .github/scripts/edge-secret.mjs "$APP")"
         echo "::add-mask::$secret"

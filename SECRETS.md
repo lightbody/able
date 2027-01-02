@@ -57,9 +57,8 @@ Manage them at `https://github.com/<owner>/<repo>/settings/secrets/actions`.
 | Secret | What it is | Minimum scope | Why it needs that |
 |---|---|---|---|
 | `NEON_API_KEY` | Neon API key | **project-scoped** to this app's project | creates and deletes Preview branches, enables Realtime on them, reads their credentials | <!-- able:only postgres -->
-| `FLY_API_TOKEN` | Fly **organization** token (starts with `FlyV1 `) | this app's own Fly org (`FLY_ORG`) | creates and destroys a Fly app per Preview. An app-scoped deploy token can't create apps. Because of that, each app gets **its own Fly org**: a linked org billed to your main org if Fly approves it (it reviews these manually), otherwise an org with its own billing. Sharing an org lets this token touch your other apps. | <!-- able:only backend -->
+| `FLY_API_TOKEN` | Fly **organization** token (starts with `FlyV1 `) | this app's own Fly org (`FLY_ORG`) | creates and destroys a Fly app per Preview. An app-scoped deploy token can't create apps. Because of that, each app gets **its own Fly org**: a linked org billed to your main org if Fly approves it (it reviews these manually), otherwise an org with its own billing. Sharing an org lets this token touch your other apps. Each deploy also works out from it, one way, the secret its Worker sends with every `/api` request and its backend checks, so the backend can't be used except through the Worker. | <!-- able:only backend -->
 | `CLOUDFLARE_API_TOKEN` | Cloudflare **account API token** (starts with `cfat_`), since CI acts for the account rather than one person | `Workers` → `Editor`, limited to **this app's Worker** (`myapp`) | deploys the Worker, and creates and deletes its Previews. It can't reach the account's other Workers, or create or delete one. |
-| `EDGE_SECRET` | not a token: a random value of 40 or more letters and digits that the owner made up | none: it opens nothing but this app's backend | each deploy works out its own value from it, which the Worker sends with every `/api` request and the backend checks, so the backend can't be used except through the Worker. A Preview's value is no use against Production. | <!-- able:only backend -->
 | `R2_UPLOAD_SECRET` | the **Secret Access Key** of an **R2 API token** named `myapp-ci-r2`, made on R2's own **Manage API tokens** page. Its Access Key ID isn't secret: it's `TELEMETRY_R2_ACCESS_KEY_ID` in `.github/deploy.env` | **Object Read & Write** on the one bucket `TELEMETRY_BUCKET` | `frontend.yml` uploads each deploy's source map indexes, which the telemetry proxy reads to map browser errors back to the source. Cloudflare limits a token to one bucket only through R2's S3-compatible API, so it can't be part of `CLOUDFLARE_API_TOKEN`. Without it, deploys still run, with a warning, and browser errors are fingerprinted as `unmapped`. | <!-- able:only observability -->
 | `WORKOS_API_KEY` | WorkOS **API key** (`sk_live_…`) from the WorkOS Production environment, named `<App Handle>-ci` | WorkOS has no narrower key: it can manage every user in that environment | browser tests make a Test User per worker with it, sign it in, and delete it after the run. Nothing else uses it: the app itself never holds it. | <!-- able:only auth -->
 | `GRAFANA_OTLP_TOKEN` | Grafana Cloud access policy token | write-only: `metrics:write`, `logs:write`, `traces:write` (preset; Grafana doesn't let you pick) | `deploy-backend` turns it into the backend's OTLP `Authorization` header (Basic `GRAFANA_OTLP_INSTANCE_ID:token`), stored as the Fly secret `OTEL_EXPORTER_OTLP_HEADERS`, for Production and every Preview. It can't read anything back. Without it, deploys still run, with telemetry off and a warning. | <!-- able:only backend,observability -->
@@ -302,6 +301,7 @@ and copy only one thing at a time.
      pick this app's org → that org's **Tokens** (not an app's Tokens,
      and not the account menu's Access Tokens) → create an **Org Deploy
      Token**. Copy the whole value, including `FlyV1 `.
+     Unlike the others, **this one interrupts the app**: see step 3.
 <!-- able:end -->
    - **Cloudflare:** https://dash.cloudflare.com → the account → **Manage
      account → Account API tokens** (account tokens, not My Profile's user
@@ -309,11 +309,6 @@ and copy only one thing at a time.
      existing `myapp-ci` token (same permissions, new value), or
      **Create Token** with only **Workers → Editor**, limited under
      **Specified Workers** to `myapp`. It starts with `cfat_`.
-<!-- able:begin backend -->
-   - **`EDGE_SECRET`:** make up a new random value of 40 or more letters
-     and digits, in a password manager or with `openssl rand -hex 32`.
-     Unlike the others, **this one interrupts the app**: see step 3.
-<!-- able:end -->
 <!-- able:begin observability -->
    - **R2 (`R2_UPLOAD_SECRET`):** https://dash.cloudflare.com → the
      account → **R2 Object Storage → Manage API tokens** → **Create
@@ -338,8 +333,9 @@ and copy only one thing at a time.
    Cloudflare.
 <!-- able:begin backend -->
    For any other token, **Backend**.
-   For `EDGE_SECRET`, both, at the same time: API calls fail with a 403
-   from when the first finishes until the second does, a minute or two.
+   For Fly, both, at the same time: the secret that the Worker and the
+   backend share is worked out from that token, so API calls fail with a
+   403 from when the first finishes until the second does, a minute or two.
    Then re-run them on each open pull request, or its Preview keeps the
    old value until the next push.
 <!-- able:end -->

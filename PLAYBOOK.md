@@ -723,7 +723,7 @@ person, and Cloudflare recommends account tokens for CI/CD.
 5. **Create Token** → **Copy**. The token starts with `cfat_`; if it
    doesn't, it was made on the user-token page, so make it again here.
 
-Then each chosen Module's "Step 6" section: two more secrets for
+Then each chosen Module's "Step 6" section: one more secret for
 `backend`, one for `postgres`, and one or two for `observability`
 (`R2_UPLOAD_SECRET`, and `GRAFANA_OTLP_TOKEN` with `backend`).
 
