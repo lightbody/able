@@ -9,7 +9,8 @@ It's deleted in the last commit before the PR is ready for review.
 
 ## Goal
 
-- Cloudflare turns abuse away before it reaches Fly.io or Neon.
+- Cloudflare turns away API requests over a limit before they reach Fly.io.
+  Live data still goes straight from Neon to the browser.
 - Different routes get different limits, set in one short list.
 - A new route gets a sensible limit without anyone doing anything.
 - Someone who reaches a limit sees a clear message, and the app recovers.
@@ -61,7 +62,7 @@ export const ROUTE_LIMITS = [
 
 | | The Worker | The backend |
 |---|---|---|
-| Stops | floods, before they cost anything at Fly.io or Neon | one user going over, exactly |
+| Stops | floods of API calls, before they reach Fly.io | one user going over, exactly |
 | Knows the user by | a hash of their sign-in token | their verified user id |
 | Counts | in each Cloudflare location, approximately | on each machine, exactly |
 
@@ -116,6 +117,12 @@ export const ROUTE_LIMITS = [
 - **An attack from many places at once.**
   Each address and each Cloudflare location counts apart.
   Cloudflare's own protection against such attacks is always on.
+- **Opening many live connections to Neon.**
+  The browser's WebSocket goes straight to Neon, as now.
+  What's limited is asking the backend for a sealed query,
+  which every view needs again at least once a minute.
+  Within that minute, someone signed in could open
+  the same sealed query many times, and only Neon's own limits apply.
 - **Exact quotas**, such as 50 exports a day.
   Those need counts that are stored.
 
