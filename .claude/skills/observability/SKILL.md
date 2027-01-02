@@ -73,6 +73,7 @@ Loki and Prometheus, `resource.service.namespace="myapp"` (or a
 | | | `myapp-backend` | <!-- able:only backend -->
 | `deployment.environment.name` | `deployment_environment_name` / `resource.deployment.environment.name` | `myapp` (Production), `myapp-pr<n>` (a Preview) (a PR preview) |
 | `service.version` | `service_version` / `resource.service.version` | the deployed commit SHA |
+| `service.instance.id` | `service_instance_id` (Loki, as a filter after the selector) / `instance` (Prometheus) / `resource.service.instance.id` | the Fly.io machine's id | <!-- able:only backend -->
 | `user.id` (spans only) | `span.user.id` | the opaque WorkOS user id | <!-- able:only auth -->
 
 Discover before guessing: `scripts/gcx logs labels -d grafanacloud-logs`,
@@ -174,6 +175,13 @@ happened, take the `trace_id` from its log line's structured metadata
 OTLP metric names become Prometheus names: dots turn into `_`, and unit
 and `_total` suffixes are added. Confirm a name with
 `scripts/gcx metrics metadata -d grafanacloud-prom` before relying on it.
+
+<!-- able:begin backend -->
+Each running machine has its own series for every backend metric, told
+apart by `instance`. So add them up: `sum` the `rate()` or `increase()` of
+a counter (never `rate(sum(…))`). To compare machines, use
+`sum by (instance)`.
+<!-- able:end -->
 
 - **Output:** `-o agents` (the default for traces) and `-o json` suit you.
   Narrow with `--json <fields>` or `--jq`.

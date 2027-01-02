@@ -1,6 +1,10 @@
 // The evidence an unexpected error leaves: the exception on the request's
 // span, and the fingerprint on its span and log line.
 
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { context, type Span, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { InMemoryLogRecordExporter, LoggerProvider, SimpleLogRecordProcessor } from "@opentelemetry/sdk-logs";
@@ -144,6 +148,57 @@ describe("telemetry destinations", () => {
     expect(destinations({ ...grafana, OTEL_SECONDARY_ENDPOINT: "https://otlp.second.example/i" })).toHaveLength(1);
     expect(destinations({ OTEL_SECONDARY_HEADERS: "Authorization=Bearer%20x" })).toEqual([]);
   });
+});
+
+describe("the machine's id", () => {
+  /** What a backend process exports as metrics, as raw OTLP (strings in it are plain text). */
+  async function exportedMetrics(env: NodeJS.ProcessEnv): Promise<string> {
+    const bodies: Buffer[] = [];
+    const collector = createServer(async (req, res) => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(chunk as Buffer);
+      if (req.url === "/v1/metrics") bodies.push(Buffer.concat(chunks));
+      res.end();
+    });
+    await once(collector.listen(0, "127.0.0.1"), "listening");
+    try {
+      const script = `
+        const { metrics } = await import("@opentelemetry/api");
+        const { shutdownTelemetry } = await import("./src/telemetry.ts");
+        metrics.getMeter("test").createCounter("test.count").add(1);
+        await shutdownTelemetry();`;
+      const child = spawn(
+        process.execPath,
+        ["--import", "tsx", "--import", "./src/telemetry.ts", "--input-type=module", "-e", script],
+        {
+          cwd: new URL("..", import.meta.url),
+          env: {
+            PATH: process.env.PATH,
+            OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${(collector.address() as AddressInfo).port}`,
+            OTEL_SERVICE_NAME: "test-backend",
+            ...env,
+          },
+          stdio: ["ignore", "ignore", "inherit"],
+        },
+      );
+      const [code] = await once(child, "exit");
+      expect(code).toBe(0);
+    } finally {
+      collector.close();
+    }
+    const sent = Buffer.concat(bodies).toString("latin1");
+    expect(sent).toContain("test.count");
+    expect(sent).toContain("test-backend");
+    return sent;
+  }
+
+  it("is on every metric, so each machine has its own series", async () => {
+    expect(await exportedMetrics({ FLY_MACHINE_ID: "machine-a1" })).toMatch(/service\.instance\.id[^a-z]*machine-a1/);
+  }, 30_000);
+
+  it("is left out where there's none, rather than made up", async () => {
+    expect(await exportedMetrics({})).not.toContain("service.instance.id");
+  }, 30_000);
 });
 
 describe("secrets in URLs", () => {

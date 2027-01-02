@@ -456,6 +456,8 @@ Development export nothing.
   Production or `<APP_HANDLE>-pr<n>` for a Preview (e.g. `myapp-pr3`), so
   every deploy is identifiable on a shared stack; `service.version=<commit
   sha>`.
+  The backend adds `service.instance.id`, its Fly.io machine's id, which <!-- able:only backend -->
+  Grafana Cloud turns into the `instance` label on metrics. <!-- able:only backend -->
 <!-- able:begin auth -->
   Spans for signed-in requests carry `user.id` (the opaque WorkOS id).
 <!-- able:end -->
