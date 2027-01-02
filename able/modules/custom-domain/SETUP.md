@@ -71,9 +71,11 @@ what changes: the app moves to the domain, and Production's
      ("Limited network access", at the end of the playbook).
    - Find the zone with `GET /zones?name=<apex>`, then see what the name
      is used for today: `GET /zones/<zone id>/dns_records?name=<domain>`.
-     If it has a record, something is already there. Show the user what it
-     is, and go on only once they've said it can go and deleted it (**DNS
-     → Records** for the domain).
+     Look only at `A`, `AAAA` and `CNAME` records. If there's one,
+     something is already there: show the user what it is, and go on only
+     once they've said it can go and deleted it (**DNS → Records** for the
+     domain). Every other type stays, whatever it says: `MX` and `TXT`
+     records carry the domain's email, and don't get in the Worker's way.
    - `PUT /accounts/$A/workers/domains` with
      `{"hostname":"<domain>","service":"<App Handle>"}`. Cloudflare makes
      the DNS record and the certificate itself. It needs **Workers →

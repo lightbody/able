@@ -383,8 +383,11 @@ or Realtime secret therefore needs only a redeploy.
 
 One-time state outside the repo (set up when the app was created):
 
-- **Cloudflare** -- the account's `workers.dev` subdomain. Deploys create
-  the Worker, named after the app, and its Previews.
+- **Cloudflare** -- the account's `workers.dev` subdomain, and the app's
+  Worker, named after it. Deploys update the Worker and create its Previews,
+  but can't create the Worker itself: their token reaches only this one. If
+  it's ever deleted, make it again and point the token at the new one
+  (`SECRETS.md`, `CLOUDFLARE_API_TOKEN`).
 <!-- able:begin backend -->
 - **Fly** -- nothing. The deploy action creates apps on demand in `FLY_ORG`.
   The region is `primary_region` in `fly.backend.toml`.

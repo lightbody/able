@@ -19,6 +19,8 @@ day).
   slash, before the pull request opens: `https://<App Handle>.<account>.workers.dev` and
   `https://pr-*-<App Handle>.<account>.workers.dev`. Keep the old ones,
   and the default, as they are until the move is finished.
+  An app that was on `pages.dev` has one more address to add at the end,
+  under **Sign-out URIs** (the core's note, step 6).
   Your agent then runs both checks in this Module's `SETUP.md`, "Step 7"
   (**Verify**), for each address. Each place has its own check, and one
   passing says nothing about the other.

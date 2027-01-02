@@ -158,12 +158,12 @@ sittings as possible. The steps below have the details.
      | map(select(.type | IN("A", "AAAA", "CNAME")))
      | if length == 1 and .[0].type == "CNAME" and (.[0].content | endswith(".pages.dev")) then .[0] else empty end') \
      || { echo "Nothing changed: $DOMAIN doesn't have just a Pages record."; exit 1; }
-   echo "$OLD" | jq '{type, name, content, proxied, ttl}' | tee old-record.json   # for the way back
+   echo "$OLD" | jq '{type, name, content, proxied, ttl}' | tee "old-record-$DOMAIN.json"   # for the way back
    cf -X DELETE "$CF/zones/$Z/dns_records/$(jq -r .id <<< "$OLD")" | jq -e .success
    if ! cf -X PUT "$CF/accounts/$A/workers/domains" \
      -d "{\"hostname\":\"$DOMAIN\",\"service\":\"$WORKER\",\"environment\":\"production\"}" | jq -e '.success or (.errors | halt_error)'; then
      echo "Not moved: putting the Pages record back."
-     cf -X POST "$CF/zones/$Z/dns_records" -d @old-record.json | jq -e .success
+     cf -X POST "$CF/zones/$Z/dns_records" -d "@old-record-$DOMAIN.json" | jq -e .success
      exit 1
    fi
    ```
@@ -176,10 +176,11 @@ sittings as possible. The steps below have the details.
    that step first, or the old page's API calls are refused), find the
    domain's `id` with
    `GET $CF/accounts/$A/workers/domains?hostname=<domain>`, `DELETE
-   $CF/accounts/$A/workers/domains/<id>`, and `POST` `old-record.json` as
-   the script does. In the test that took about a minute, with errors
-   until Pages answered again. Once you're happy, delete
-   `old-record.json`, and the owner puts **DNS** back to **Read**.
+   $CF/accounts/$A/workers/domains/<id>`, and `POST` the domain's own
+   `old-record-<domain>.json` as the script does. In
+   the test that took about a minute, with errors until Pages answered
+   again. Once you're happy, delete those files, and the owner puts
+   **DNS** back to **Read**.
 6. **Finish, a day or so later,** in a second pull request: delete the
    `MOVING_FROM_PAGES` line, and for an app on `pages.dev`, set
    `PROD_FRONTEND_ORIGIN` to `https://<Handle>.<account>.workers.dev` too.
@@ -189,8 +190,11 @@ sittings as possible. The steps below have the details.
    `PROD_FRONTEND_ORIGIN` alone (that Module's note of the same day).
    **To undo this step,** put the line back and deploy, the backend
    included.
-   For an app that was on `pages.dev`, also make the new address the
-   default in WorkOS, and send the old one to it with a last deploy to
+   For an app that was on `pages.dev`, with `auth`, the owner adds the
+   new address in WorkOS under **Redirects → Sign-out URIs**, and makes it
+   the default there and under **Redirect URIs**. Do that before step 7
+   removes the old one, or signing out ends on an error page.
+   Then redirect the old address to the new one, with a last deploy to
    Pages: a folder holding only a `_redirects` file with
    `/* https://<Handle>.<account>.workers.dev/:splat 302`, deployed with
    `npx wrangler pages deploy <folder> --project-name <project> --branch main`.
