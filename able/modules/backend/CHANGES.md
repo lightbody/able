@@ -3,6 +3,27 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2027-01-02: A smaller backend image, and Node set up first
+
+The backend's Docker image no longer carries development packages: its
+`node_modules` goes from 488 MB to 192 MB. `deploy-backend` now sets up
+Node 24 before its first step that runs `node`.
+
+- **Why:** a smaller image is quicker to build, push and start, and
+  Production doesn't hold tools it never uses. Every app with a backend
+  should want it. Setting up Node matters only to an app that runs GitHub
+  Actions on its own machines: without Node on them, a Production deploy
+  would fail. GitHub's runners have it already.
+- **Touches:** `backend/Dockerfile` (one `npm prune --omit=dev` after the
+  build) and `.github/actions/deploy-backend/action.yml` (one
+  `setup-node` step, first).
+- **Check first:** that every package the backend imports when it runs is
+  in `dependencies`, not `devDependencies`, in the `package.json` of the
+  workspace that imports it. One that isn't is now missing from the
+  image, and the backend fails to start. If your app uses another Node
+  version, use that one in the new step.
+- **Needs from you:** nothing.
+
 ## 2027-01-02: Limits by route, at Cloudflare first
 
 Reads may be made 300 times a minute as before, other requests 120, and

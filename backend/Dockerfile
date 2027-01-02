@@ -14,6 +14,8 @@ RUN npm ci
 COPY shared ./shared
 COPY backend ./backend
 RUN npm run build --workspace=shared && npm run build --workspace=backend
+# The runtime image copies node_modules, so leave out what only builds need.
+RUN npm prune --omit=dev
 
 FROM node:24-slim AS runtime
 WORKDIR /app
