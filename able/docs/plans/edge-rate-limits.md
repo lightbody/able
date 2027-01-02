@@ -1,6 +1,6 @@
 # Plan: rate limits at the edge, by route
 
-Status: draft, awaiting approval
+Status: approved in chat, and built
 Issue: #163 (the last of three PRs: #164 and #165 came first)
 
 No code is written until this Plan is approved,
@@ -113,7 +113,7 @@ export const ROUTE_LIMITS = [
   towards the account's 100,000 a day, shared by all its Workers.
   Past that, the API fails until midnight UTC.
   The paid plan ($5 a month) ends that risk, and a firewall rule
-  lowers it (question 2).
+  may lower it.
 - **An attack from many places at once.**
   Each address and each Cloudflare location counts apart.
   Cloudflare's own protection against such attacks is always on.
@@ -154,19 +154,7 @@ export const ROUTE_LIMITS = [
   and how far past a limit a burst gets.
 - `able/check.sh` for the Module combinations it touches.
 
-## Open questions
+## Settled in review
 
-1. **Are these the right numbers?**
-   I recommend them as they are. 120 writes a minute is two a second
-   for a whole minute, which a person rarely reaches,
-   but an app that saves on every keystroke could.
-   The other option is 60, which I suggested earlier: it's stricter,
-   and more likely to catch normal use.
-2. **Should the docs suggest a Cloudflare firewall rule as well?**
-   I recommend an optional note, and not a setup step.
-   Cloudflare's free plan has one such rule for each domain.
-   It should stop a flood before the Worker runs, so before it counts
-   towards the 100,000. Cloudflare's docs imply that without saying so.
-   It can't cover `workers.dev` addresses as far as I can tell,
-   and every app on the domain would share it.
-   The other options are a setup step, or leaving it out.
+- The numbers stay as they are, with 120 writes a minute.
+- The firewall rule is an optional note in `AGENTS.md`, not a setup step.
