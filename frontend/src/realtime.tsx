@@ -35,8 +35,8 @@ export function RealtimeGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const token = await getAccessToken();
-      const res = await apiFetch("/live/config", { headers: { Authorization: `Bearer ${token}` } });
+      const headers = async () => ({ Authorization: `Bearer ${await getAccessToken()}` });
+      const res = await apiFetch("/live/config", { headers });
       if (!res.ok) throw new Error(`GET /live/config failed: ${res.status}`);
       const config = (await res.json()) as { url: string };
       if (!cancelled) setUrl(config.url);
@@ -69,11 +69,8 @@ export function useSealedView<Row>(view: string): SealedView<Row> {
   const [state, setState] = useState<{ sealedQuery?: SealedLiveQuery<Row>; error?: unknown }>({});
 
   const refreshQuery = useCallback(async () => {
-    const token = await getAccessToken();
-    const res = await apiFetch(`/live/${view}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const headers = async () => ({ Authorization: `Bearer ${await getAccessToken()}` });
+    const res = await apiFetch(`/live/${view}`, { method: "POST", headers });
     if (!res.ok) throw new Error(`POST /live/${view} failed: ${res.status}`);
     return (await res.json()) as SealedLiveQuery<Row>;
   }, [getAccessToken, view]);

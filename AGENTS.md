@@ -260,12 +260,15 @@ One with a valid token counts by its user instead. <!-- able:only auth -->
   verify, and stops one IP address making over 1,500 requests a minute.
   Cloudflare keeps those counts approximately, in each location apart: one
   connection is held close to the limit, but a caller using many at once
-  can get several times as much through. The backend stops those: it counts exactly, in
-  memory on each machine, so two machines allow up to twice the limit.
+  can get several times as much through. The backend stops those: it
+  counts exactly, in memory on each machine, so two machines allow up to
+  twice the limit.
 - **Call the backend with `apiFetch()`** (`frontend/src/api.ts`), never
   `fetch`. Over a limit it tells the user, and sends a `standard` request
   again once it may. A write throws a `RateLimitedError`: catch it, and
   keep what the user typed.
+  Give a read its sign-in token from a function, as `Hello.tsx` does: the <!-- able:only auth -->
+  wait can outlast a token. <!-- able:only auth -->
 - **Don't build exact or daily quotas on these counts:** those need counts
   that are stored.
 - **`/health` has no limit in the backend.** Don't exempt anything else.

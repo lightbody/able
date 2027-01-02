@@ -13,8 +13,11 @@ export function Hello() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const headers: Record<string, string> = {};
-      headers.Authorization = `Bearer ${await getAccessToken()}`; // able:only auth
+      const headers = async () => {
+        const values: Record<string, string> = {};
+        values.Authorization = `Bearer ${await getAccessToken()}`; // able:only auth
+        return values;
+      };
       const res = await apiFetch("/hello", { headers });
       if (!res.ok) throw new Error(`GET /hello failed: ${res.status}`);
       const body = (await res.json()) as { message: string };

@@ -8,6 +8,11 @@ import { recordRateLimited } from "./telemetry"; // able:only observability
 const BASE = `${window.location.origin}/api`;
 
 const RETRIES = 3;
+/** The longest wait, whatever's asked: more than the Worker's 65 seconds (worker/rate-limit.ts). */
+const MAX_WAIT_SECONDS = 90;
+
+/** fetch()'s options. Headers that can expire come from a function, called before each try. */
+export type ApiRequest = Omit<RequestInit, "headers"> & { headers?: HeadersInit | (() => Promise<HeadersInit>) };
 
 /** The backend, or the Worker in front of it, refused a request for now. The user has been told (RateLimitNotice). */
 export class RateLimitedError extends Error {}
@@ -58,15 +63,15 @@ const sleep = (ms: number, signal?: AbortSignal | null) =>
  * when it's still refused, it throws a RateLimitedError: a write is the
  * user's to send again.
  */
-export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export async function apiFetch(path: string, { headers, ...init }: ApiRequest = {}): Promise<Response> {
   const { name } = limitFor((init.method ?? "GET").toUpperCase(), path.split("?")[0]);
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(BASE + path, init);
+    const res = await fetch(BASE + path, { ...init, headers: typeof headers === "function" ? await headers() : headers });
     if (res.status !== 429) return res;
 
     recordRateLimited(res.headers.get("x-rate-limited-by") ?? name); // able:only observability
     const asked = Math.ceil(Number(res.headers.get("retry-after")));
-    const seconds = Math.min(Math.max(asked || 60, 1), 60);
+    const seconds = Math.min(Math.max(asked || 60, 1), MAX_WAIT_SECONDS);
     tellUser(seconds);
     if (name !== "standard" || attempt === RETRIES) throw new RateLimitedError(`${path}: rate limited`);
     // The extra keeps every tab from coming back at the same moment.

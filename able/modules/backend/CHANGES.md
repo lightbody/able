@@ -26,8 +26,9 @@ reads carry on by themselves.
   components that call the backend. `AGENTS.md` ("Rate limits"), and a
   check in the `review` skill.
 - **Your app's own code:** replace each `` fetch(`${BASE}/…`) `` with
-  `apiFetch("/…")`, and where it writes, catch `RateLimitedError` and keep
-  what the person typed. Put `<RateLimitNotice />` on every page that
+  `apiFetch("/…")`. Give a read its sign-in token from a function, as
+  `Hello.tsx` does: the wait can outlast a token. Where it writes, catch
+  `RateLimitedError` and keep what the person typed. Put `<RateLimitNotice />` on every page that
   calls the backend, or in the layout they share.
 - **Your app's own routes:** list any that cost more than most (an AI
   call, an export, an email) in `ROUTE_LIMITS` as `costly`, and move each

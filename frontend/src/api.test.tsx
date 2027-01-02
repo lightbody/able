@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { tooManyRequests } from "../worker/rate-limit";
 
 vi.stubGlobal("window", { location: { origin: "https://app.example" } });
 const { apiFetch, RateLimitedError } = await import("./api");
@@ -27,6 +28,27 @@ it("waits as long as it's asked to, then reads again", async () => {
   expect(await (await res).text()).toBe("ok");
   expect(fetched.mock.calls.map(([url]) => url)).toEqual(Array(2).fill("https://app.example/api/notes?page=2"));
   expect(notice()).not.toContain("Try again");
+});
+
+it("waits as long as the Worker asks, over a minute", async () => {
+  fetched.mockResolvedValueOnce(tooManyRequests("standard")).mockResolvedValueOnce(new Response("ok"));
+  const res = apiFetch("/notes");
+  await vi.advanceTimersByTimeAsync(65_000);
+  expect(fetched).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect((await res).status).toBe(200);
+});
+
+it("asks for its headers again before each try, since a token can expire in between", async () => {
+  fetched.mockResolvedValueOnce(refused("20")).mockResolvedValueOnce(new Response("ok"));
+  let token = 0;
+  const res = apiFetch("/notes", { headers: async () => ({ Authorization: `Bearer ${++token}` }) });
+  await vi.runAllTimersAsync();
+  await res;
+  expect(fetched.mock.calls.map(([, init]) => init?.headers)).toEqual([
+    { Authorization: "Bearer 1" },
+    { Authorization: "Bearer 2" },
+  ]);
 });
 
 it("gives up on a read after three more tries", async () => {
