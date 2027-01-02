@@ -64,6 +64,14 @@ describe("analytics", () => {
     });
   });
 
+  // With nothing stored, each page load has a new anonymous id: joining
+  // them all to the person would pass PostHog's limit on ids.
+  it("doesn't join each page load's anonymous id to the person", async () => {
+    enable();
+    await initAnalytics();
+    expect(ph.init.mock.calls[0][1].reuseAnonymousId).toBe(true);
+  });
+
   it("tags every event with the deploy's environment and version", async () => {
     enable({ VITE_DEPLOY_ENVIRONMENT: "myapp-pr7", VITE_APP_VERSION: "abc123" });
     await initAnalytics();

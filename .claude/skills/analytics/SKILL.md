@@ -33,9 +33,10 @@ collects more about people than the app needs.
 Every event carries `deployment_environment` (`<APP_HANDLE>` for
 Production, `<APP_HANDLE>-pr<n>` for a Preview, `development` locally)
 and `app_version` (the commit). A known person is identified by an
-opaque user id alone. Nothing is stored on the device, so each reload
-starts a new anonymous id until identifying joins it to the person: count
-people, not anonymous ids.
+opaque user id alone. Nothing is stored on the device, so each page
+load starts a new anonymous id, which is never joined to the person. What
+a page load sends before the person is identified, often its first
+pageview, stays anonymous: count identified people ("Reading it").
 
 ## Designing events
 
@@ -126,8 +127,11 @@ isn't connected or a call fails, say so rather than guessing at usage.
   may offer them through one `exec` tool. Always filter on
   `properties.deployment_environment = '<APP_HANDLE>'` for Production,
   and say the time range in the answer.
-- **People, not ids:** count `distinct person_id`, not `distinct_id`
-  (every reload is a new anonymous id until the person is identified).
+- **Identified people only:** to count people, count
+  `distinct person_id` where `properties.$is_identified = true`. Every
+  page load starts as a new anonymous visitor, never joined to the person,
+  so without that filter one person counts many times over, in pageviews
+  above all. Anonymous events count page loads, not people.
 - **A Preview's events** are only the testers' own: never draw usage
   conclusions from them.
 - **Only the app's own events count:** pageviews, `$pageleave` and the
@@ -146,6 +150,7 @@ FROM events
 WHERE properties.deployment_environment = 'myapp'
   AND timestamp > now() - INTERVAL 7 DAY
   AND event NOT LIKE '$%'
+  AND properties.$is_identified = true
 GROUP BY event ORDER BY people DESC
 ```
 

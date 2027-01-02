@@ -15,9 +15,11 @@
 //
 // Privacy:
 // - Nothing is stored on the device (persistence "memory"), so there's no
-//   cookie banner. A reload starts a new anonymous id, which identify()
-//   joins to the person again. (PostHog's cookieless_mode would turn off
-//   identify() and session replay.)
+//   cookie banner. Each page load starts a new anonymous id, which
+//   identify() leaves apart (reuseAnonymousId): joined, they'd pile up on
+//   the person until PostHog's limit on ids. So what a page load sends
+//   before identify() isn't linked to the person. (PostHog's
+//   cookieless_mode would turn off identify() and session replay.)
 // - A known user is identified by their opaque user id only.
 // - No location from the IP address ($geoip_disable), and the project
 //   discards IP addresses (its "Discard client IP data" setting, SETUP.md).
@@ -122,6 +124,9 @@ export async function initAnalytics(): Promise<void> {
   ph.init(key, {
     api_host: host,
     persistence: "memory",
+    // Despite the name, it only stops identify() joining this page load's
+    // anonymous id to the person.
+    reuseAnonymousId: true,
     person_profiles: "identified_only",
     // Pageviews on route changes, and the named events: nothing else.
     capture_pageview: "history_change",
