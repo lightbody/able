@@ -49,6 +49,11 @@ inputs:
 runs:
   using: composite
   steps:
+    # Steps below run node, and a self-hosted runner may not have it.
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+
     - uses: superfly/flyctl-actions/setup-flyctl@master
 
     - name: Ensure Fly app exists
