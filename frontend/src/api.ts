@@ -53,9 +53,9 @@ const sleep = (ms: number, signal?: AbortSignal | null) =>
   });
 
 /**
- * fetch() for a backend path, such as "/notes". Over a rate limit, a read or
- * a live query's renewal waits and tries again by itself. Anything else, and
- * a read that's still refused, throws a RateLimitedError: a write is the
+ * fetch() for a backend path, such as "/notes". Over the "standard" limit,
+ * which is for reads, it waits and tries again by itself. Over another, or
+ * when it's still refused, it throws a RateLimitedError: a write is the
  * user's to send again.
  */
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {

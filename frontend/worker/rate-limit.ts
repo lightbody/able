@@ -31,7 +31,7 @@ export function addressKey(request: Request): string {
   return [...left, ...Array<string>(missing).fill("0"), ...right].slice(0, 4).join(":");
 }
 
-/** The refusal. `limit` says which one, for telemetry. */
+/** The refusal. `limit` says which one. */
 export function tooManyRequests(limit: string): Response {
   return Response.json(
     { error: "rate_limited" },

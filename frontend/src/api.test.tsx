@@ -14,10 +14,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("fetch", fetched.mockReset());
 });
-afterEach(async () => {
-  await vi.runAllTimersAsync();
-  vi.useRealTimers();
-});
+afterEach(async () => void (await vi.runAllTimersAsync()));
 
 it("waits as long as it's asked to, then reads again", async () => {
   fetched.mockResolvedValueOnce(refused("20")).mockResolvedValueOnce(new Response("ok"));
