@@ -110,13 +110,16 @@ With a Custom Domain:
   **Cloudflare Pages → Edit** comes off both tokens.
 - **Once the domain is checked:** on Claude's token, **DNS** goes back to
   **Read** and **Workers** to **Metadata Read**, together.
-- **Last:** merge the second pull request, then step 7's clean-up.
+- **Last:** merge the second pull request, then step 7's clean-up. With
+  `observability`, if the `pages.dev` addresses were kept in step 2, that
+  includes the Grafana role again, to remove them.
 
 On a `pages.dev` address:
 
 - **After the second pull request:** with `auth`, the new default addresses
   in WorkOS (step 6). Once your agent has redirected the old address,
-  **Cloudflare Pages → Edit** comes off both tokens.
+  **Cloudflare Pages → Edit** comes off both tokens. In the same sitting,
+  with `observability`, the Grafana role again, for step 7's clean-up.
 
 **When each permission is last used,** so none stays longer than it has to:
 
@@ -126,7 +129,7 @@ On a `pages.dev` address:
 | Claude's **DNS → Edit** | moving the domain (step 5), or moving it back |
 | The CI Token's **Cloudflare Pages → Edit** | the last deploy from `main` before the merge (step 4) |
 | Claude's **Cloudflare Pages → Edit** | the redirect from `pages.dev` (step 6); never, with a Custom Domain |
-| Claude's **Frontend Observability → Editor**, in Grafana | updating the app there (step 2) |
+| Claude's **Frontend Observability → Editor**, in Grafana | updating the app there (step 2), or, if the `pages.dev` addresses were kept, removing them (step 7) |
 
 1. **Permissions, before the pull request opens.** In this order, and
    the values don't change, so there's nothing to paste again.
