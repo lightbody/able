@@ -139,9 +139,9 @@ sittings as possible. The steps below have the details.
 5. **Move the Custom Domain,** if the app has one. Cloudflare won't
    attach a domain that still has the DNS record Pages made, so that one
    record has to go first. Done in one script, the two changes are about a
-   second apart. Able's own test, on a spare subdomain, had no failed
-   requests, and old and new pages mixed for about a minute. Pick a quiet
-   time anyway. Leave the domain on the Pages project for now: that's the
+   second apart. Able's tests, one of them on a live app's real domain, had
+   no failed requests. Old and new pages mixed for a minute or two, when a
+   page could come up blank until it's reloaded, so pick a quiet time. Leave the domain on the Pages project for now: that's the
    way back.
 
    First the owner changes Claude's token (**My Profile → API Tokens** →
@@ -186,6 +186,9 @@ sittings as possible. The steps below have the details.
    `PROD_FRONTEND_ORIGIN` to `https://<Handle>.<account>.workers.dev` too.
    Once it's merged, calls straight to `fly.dev` get a 403, and a page
    still open from before the move needs a reload.
+   With `postgres`, Neon Realtime's allowed origins go back to
+   `PROD_FRONTEND_ORIGIN` alone (that Module's note of the same day).
+   **To undo this step,** put the line back and deploy.
    For an app that was on `pages.dev`, also make the new address the
    default in WorkOS, and send the old one to it with a last deploy to
    Pages: a folder holding only a `_redirects` file with
