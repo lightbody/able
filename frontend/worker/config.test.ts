@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { vi } from "vitest"; // able:only observability
+import { LIMITS } from "../../shared/src/rate-limits.ts"; // able:only backend
 import { workerConfig } from "./config.ts";
 
 const deploy = {
@@ -31,6 +32,19 @@ it("points Production and each Preview at their own backend", () => {
   const config = workerConfig({ ...deploy, PR_NUMBER: "12" });
   expect(config.vars?.BACKEND_ORIGIN).toBe("https://app-backend.fly.dev");
   expect(config.previews?.vars?.BACKEND_ORIGIN).toBe("https://app-backend-pr-12.fly.dev");
+});
+
+it("gives Production and each Preview limiters that count apart", () => {
+  const ids = (env: object) => {
+    const config = workerConfig({ ...deploy, ...env, PR_NUMBER: "12" });
+    return [config.ratelimits, config.previews?.ratelimits].flatMap((all) => all?.map((one) => one.namespace_id) ?? []);
+  };
+  const all = [...ids({}), ...ids({ APP_HANDLE: "other" })];
+  expect(new Set(all).size).toBe(all.length);
+  expect(ids({})).toEqual(ids({}));
+  for (const id of all) expect(id).toMatch(/^[1-9]\d*$/);
+  const write = workerConfig(deploy).ratelimits?.find(({ name }) => name === "API_LIMIT_WRITE");
+  expect(write?.simple).toEqual({ limit: LIMITS.write.max, period: 60 });
 });
 // able:end
 

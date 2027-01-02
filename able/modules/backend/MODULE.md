@@ -23,6 +23,8 @@ both the backend and the frontend.
 - `.github/actions/observability-stage/` (also listed by `observability`: it needs both)
 - `.github/scripts/edge-secret.mjs`
 - `frontend/src/api.ts`
+- `frontend/src/api.test.tsx`
+- `frontend/src/RateLimitNotice.tsx`
 - `frontend/worker/api.ts`
 - `frontend/worker/api.test.ts`
 - `frontend/src/Hello.tsx`

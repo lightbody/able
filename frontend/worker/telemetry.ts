@@ -16,7 +16,11 @@
 
 import type { SourcemapIndex } from "../../observability/fingerprint/index.js";
 import { processPayload } from "../../observability/fingerprint/proxy.js";
+import { addressKey, type Limiter, overLimit, tooManyRequests } from "./rate-limit.ts";
 import type { Route } from "./routes.ts";
+
+/** Reports a minute from one address. A page sends a few, even when it's failing. */
+const REPORTS_PER_MINUTE = 120;
 
 interface R2ObjectBody {
   json<T>(): Promise<T>;
@@ -28,6 +32,7 @@ interface TelemetryEnv {
   FARO_COLLECTOR_URL?: string;
   INDEX_PREFIX?: string;
   SOURCEMAP_INDEXES?: R2Bucket;
+  TELEMETRY_LIMIT?: Limiter;
 }
 
 /** Faro batches; exception reports are small. Anything bigger isn't Faro's. */
@@ -61,6 +66,7 @@ async function collect(request: Request, env: TelemetryEnv): Promise<Response> {
   // Only this site's own pages send here.
   const origin = new URL(request.url).origin;
   if (request.headers.get("Origin") !== origin) return new Response("forbidden", { status: 403 });
+  if (await overLimit(env.TELEMETRY_LIMIT, addressKey(request))) return tooManyRequests("telemetry");
 
   const declared = Number(request.headers.get("Content-Length") ?? "0");
   if (declared > MAX_BODY_BYTES) return new Response("too large", { status: 413 });
@@ -103,17 +109,18 @@ export const telemetry: Route = {
   settings: (env, pr) => {
     const { GRAFANA_FARO_URL = "", TELEMETRY_BUCKET: bucket, TELEMETRY_R2_ACCESS_KEY_ID: keyId } = env;
     const vars = { FARO_COLLECTOR_URL: GRAFANA_FARO_URL, INDEX_PREFIX: pr ? "preview" : "production" };
+    const limits = { TELEMETRY_LIMIT: REPORTS_PER_MINUTE };
     // The user sets the two together, after making the bucket and its token,
     // so one alone means the setup isn't finished, and binding a bucket that
     // may not exist could fail the deploy. Without it the proxy still
     // forwards exceptions, fingerprinted as unmapped.
-    if (bucket && keyId) return { vars, r2_buckets: [{ binding: "SOURCEMAP_INDEXES", bucket_name: bucket }] };
+    if (bucket && keyId) return { vars, limits, r2_buckets: [{ binding: "SOURCEMAP_INDEXES", bucket_name: bucket }] };
     if (bucket || keyId) {
       console.error(
         "::warning::Only one of TELEMETRY_BUCKET and TELEMETRY_R2_ACCESS_KEY_ID is set: they go together, so the bucket isn't bound.",
       );
     }
-    return { vars };
+    return { vars, limits };
   },
   handle: collect,
 };

@@ -235,23 +235,56 @@ that decrypts the capability and asserts the SQL and params, like the
 <!-- able:begin backend -->
 ## Rate limits
 
-Every backend route has a limit (`backend/src/rate-limit.ts`): 300
-requests a minute per IP address.
-A request with a valid token counts by its user instead. <!-- able:only auth -->
-Over it, a request gets a 429 `rate_limited` with `Retry-After`. Normal
-use never reaches it: it stops runaway loops and abuse.
+Every backend route has a limit, set in `shared/src/rate-limits.ts`. Over
+it, a request gets a 429 `rate_limited` with `Retry-After`. Normal use
+never reaches one: they stop runaway loops and abuse.
+
+| Limit | Routes | A minute |
+|---|---|---|
+| `standard` | reads | 300 |
+| `write` | every other POST, PUT, PATCH and DELETE | 120 |
+| `costly` | those listed as it, each counted apart | 10 |
+
+A request counts by IP address.
+One with a valid token counts by its user instead. <!-- able:only auth -->
 
 - **A new route is covered without doing anything,** as long as it's
   registered in `server.ts` with the others, inside the plugin that loads
   after the limit.
-- **A route that costs more** (an AI call, an export, an email) sets its
-  own, lower limit: `{ config: { rateLimit: { max: 10 } } }`. It's counted
-  apart from the shared one.
-- **Counts are in memory, per machine,** and forgotten when it stops. Don't
-  build exact or daily quotas on them: those need counts that are stored.
-- **`/health` has no limit.** Don't exempt anything else.
-
+- **A route that costs more** (an AI call, an export, an email) gets a line
+  in `ROUTE_LIMITS`: `{ method: "POST", path: "/export", limit: "costly" }`.
+  So does a route another service calls often, such as a webhook, with a
+  limit of its own added to `LIMITS`.
+- **Two places check.** The Worker refuses first, so most requests over a
+  limit never reach Fly.io. It counts by the whole token, which it can't
+  verify, and stops one IP address making over 1,500 requests a minute.
+  Cloudflare keeps those counts approximately, in each location apart: one
+  connection is held close to the limit, but a caller using many at once
+  can get several times as much through. The backend stops those: it
+  counts exactly, in memory on each machine, so two machines allow up to
+  twice the limit.
+- **Call the backend with `apiFetch()`** (`frontend/src/api.ts`), never
+  `fetch`. Over a limit it tells the user, and sends a `standard` request
+  again once it may. A write throws a `RateLimitedError`: catch it, and
+  keep what the user typed.
+  Give a read its sign-in token from a function, as `Hello.tsx` does: the <!-- able:only auth -->
+  wait can outlast a token. <!-- able:only auth -->
+- **Don't build exact or daily quotas on these counts:** those need counts
+  that are stored.
+- **`/health` has no limit in the backend.** Don't exempt anything else.
+- **What they don't stop:** a request the Worker refuses still counts
+  towards the 100,000 a day that Cloudflare's free plan gives an account.
+  Past that, `/api` fails until midnight UTC. Cloudflare's paid Workers
+  plan has no daily cap. If Production has its own domain, its zone can also have
+  one free rate limiting rule (in Cloudflare's dashboard, under the
+  domain's **Security** settings): for example, block an IP address for 10
+  seconds after 300 requests to paths starting `/api/` in 10 seconds. It
+  should refuse a flood before the Worker runs, though we haven't tested
+  that. It covers every app on the domain, and not `workers.dev`
+  addresses. It's optional: suggest it only when the owner asks about
+  floods or the daily limit.
 <!-- able:end -->
+
 ## The Worker
 
 One Cloudflare Worker, named after the App Handle, answers every request

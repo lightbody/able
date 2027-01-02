@@ -1,5 +1,6 @@
 // The rate limit: who it counts, what it refuses and what it leaves alone.
 
+import { LIMITS, ROUTE_LIMITS } from "@myapp/shared";
 import Fastify, { type FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { beforeAll } from "vitest"; // able:only auth
@@ -97,6 +98,34 @@ describe("rate limit", () => {
     const res = await app.inject({ url: "/nope", headers });
     expect(res.statusCode).toBe(429);
     expect(res.json()).toEqual({ error: "rate_limited" });
+    // One count with known paths, and each request counted once.
+    expect((await hello(headers)).statusCode).toBe(429);
+  });
+
+  it("counts reads and writes apart", async () => {
+    const headers = { "fly-client-ip": "203.0.113.1" };
+    expect((await hello(headers, MAX + 1)).statusCode).toBe(429);
+    expect((await app.inject({ method: "POST", url: "/nope", headers })).statusCode).toBe(404);
+  });
+
+  it("gives each route the limit it's listed with, and the rest their method's", async () => {
+    const own = Fastify();
+    registerRateLimit(own, { routes: [{ method: "POST", path: "/export/:id", limit: "costly" }] });
+    own.register(async (api) => {
+      for (const url of ["/export/:id", "/notes"]) api.post(url, async () => "ok");
+    });
+    const post = (url: string) => own.inject({ method: "POST", url, headers: { "fly-client-ip": "203.0.113.1" } });
+    for (let i = 0; i < LIMITS.costly.max; i++) expect((await post(`/export/${i}`)).statusCode).toBe(200);
+    expect((await post("/export/x")).statusCode).toBe(429);
+    for (let i = 0; i < LIMITS.write.max; i++) expect((await post("/notes")).statusCode).toBe(200);
+    expect((await post("/notes")).statusCode).toBe(429);
+    await own.close();
+  });
+
+  it("lists only routes that exist", () => {
+    for (const { method, path: url } of ROUTE_LIMITS) {
+      expect(app.hasRoute({ method, url }), `${method} ${url} in shared/src/rate-limits.ts`).toBe(true);
+    }
   });
 
   it("counts requests to unknown paths whose body can't be parsed", async () => {
@@ -109,8 +138,6 @@ describe("rate limit", () => {
       });
     for (let i = 0; i < MAX; i++) expect((await bad()).statusCode).toBe(400);
     expect((await bad()).statusCode).toBe(429);
-    // One count with valid requests, and each request counted once.
-    expect((await hello({ "fly-client-ip": "203.0.113.1" })).statusCode).toBe(429);
   });
 
   it("still remembers a caller after thousands of others", async () => {

@@ -3,6 +3,18 @@
 Notes for apps that have this Module, newest first. `able/CHANGES.md`
 says how to write an entry.
 
+## 2027-01-02: Live queries and the form cope with the rate limits
+
+Part of the `backend` Module's limits by route (its note of the same
+day). Renewing a live query counts as a read, and waits and tries again
+when it's refused. The greetings form keeps the draft when a write is.
+
+- **Why:** several views and tabs renew at least once a minute each, and
+  shouldn't use up the lower limit on writes.
+- **Touches:** `frontend/src/realtime.tsx`, `frontend/src/Greetings.tsx`,
+  and the `/live/:view` line in `shared/src/rate-limits.ts`.
+- **Needs from you:** nothing.
+
 ## 2027-01-01: Neon Realtime allows the Cloudflare Worker's address
 
 Part of the core's move to one Cloudflare Worker (`able/CHANGES.md`, same

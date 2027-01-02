@@ -15,6 +15,8 @@ export type DeployEnv = Record<string, string | undefined>;
 export interface Settings {
   vars?: Record<string, string>;
   r2_buckets?: Array<{ binding: string; bucket_name: string }>;
+  /** Rate limiters by binding, each with its requests a minute (rate-limit.ts). */
+  limits?: Record<string, number>;
 }
 
 export interface Route {

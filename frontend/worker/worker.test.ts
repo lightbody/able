@@ -75,6 +75,13 @@ beforeAll(async () => {
     ...Object.fromEntries(Object.entries(standIns).map(([name, at]) => [name, `http://127.0.0.1:${port}${at}`])),
     EDGE_SECRET: "the-secret", // able:only backend
   };
+  // able:begin backend
+  // Lower, so the tests reach them quickly.
+  for (const one of config.ratelimits ?? []) {
+    if (one.name === "API_LIMIT_WRITE") one.simple.limit = 20;
+    if (one.name === "API_LIMIT_ADDRESS") one.simple.limit = 150;
+  }
+  // able:end
   writeFileSync(path.join(dir, "wrangler.json"), JSON.stringify(config));
 
   const bin = path.join(path.dirname(require.resolve("wrangler/package.json")), "bin/wrangler.js");
@@ -167,5 +174,35 @@ it("forwards the page's error reports, and refuses anyone else's", async () => {
   expect(other.status).toBe(403);
   expect((await fetch(`${origin}/telemetry/collect`)).status).toBe(405);
   expect((await fetch(`${origin}/telemetry/other`)).status).toBe(404);
+});
+// able:end
+
+// able:begin backend
+/** Writes `times` at once, and returns the statuses. Twice a limit, plus one, goes over it even if a minute ends partway. */
+const write = (times: number, token: (i: number) => string) =>
+  Promise.all(
+    Array.from({ length: times }, (_, i) =>
+      fetch(`${origin}/api/notes`, { method: "POST", headers: { Authorization: token(i) } }),
+    ),
+  );
+
+it("refuses a caller over a route's limit before the backend hears of it, and nobody else", async () => {
+  const before = seen.length;
+  const answers = await write(41, () => "Bearer ann");
+  const refused = answers.filter((res) => res.status === 429);
+  expect(refused.length).toBeGreaterThan(0);
+  expect(seen.length - before).toBe(41 - refused.length);
+  expect(await refused[0].json()).toEqual({ error: "rate_limited" });
+  expect(refused[0].headers.get("Retry-After")).toBe("65");
+  expect(refused[0].headers.get("X-Rate-Limited-By")).toBe("write");
+
+  expect((await write(1, () => "Bearer bob"))[0].status).toBe(200);
+  expect((await fetch(`${origin}/api/notes`, { headers: { Authorization: "Bearer ann" } })).status).toBe(200);
+});
+
+// Last, as it uses up the address's limit for the tests after it.
+it("refuses a flood from one address, whatever tokens and addresses it makes up", async () => {
+  const answers = await write(301, (i) => `Bearer made-up-${i}`);
+  expect(answers.some((res) => res.headers.get("X-Rate-Limited-By") === "address")).toBe(true);
 });
 // able:end
