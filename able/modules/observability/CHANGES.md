@@ -22,6 +22,10 @@ Worker instead of as a Cloudflare Pages Function.
   For that, you widen its Grafana service account to **Frontend
   Observability → Editor** and back again (`SECRETS.md`, "Widening a token
   for a task"), before the pull request opens.
+  If Production is already on a Custom Domain and no other pull request is
+  open, drop the `pages.dev` addresses in the same update. Otherwise keep
+  them until the move is finished, or telemetry from them is refused, which
+  takes the same role a second time.
 
 ## 2027-01-01: A count of rate-limited requests
 
