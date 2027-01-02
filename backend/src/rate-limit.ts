@@ -24,9 +24,11 @@ import { AppError } from "./errors.js";
 import { appMetrics } from "./observability.js"; // able:only observability
 
 /**
- * Callers remembered at once. Past it, the least recent are forgotten, and
- * their counts with them, so it has to be hard to reach: this is more than
- * the 65,536 networks in an IPv6 /48. Full, it takes about 35 MB.
+ * Counts kept at once: one for each limit a caller has used. Past it, the
+ * least recent are forgotten, so it has to be hard to reach. One limit used
+ * from all 65,536 networks of an IPv6 /48 fits; two don't, and some of those
+ * would start again early. Full, it takes about 35 MB, and the machine has
+ * only 256 MB, so raise it only with more memory.
  */
 const MAX_CALLERS = 100_000;
 /** The same for each route with its own limit: smaller, as each keeps its own list (about 7 MB full). */

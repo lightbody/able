@@ -87,6 +87,8 @@ say so to the user: it may belong in Able's rules too.
 - A new route that costs more than most (an AI call, an export, an email)
   has a `costly` line in `shared/src/rate-limits.ts`,
   and the page calls the backend with `apiFetch()`, never `fetch`.
+- An `apiFetch()` call in an effect passes a `signal`
+  and aborts it on cleanup, as `Hello.tsx` does.
 <!-- able:begin auth -->
 - Every new route except `/health` calls `authenticate()` first,
   and uses the user id it returns, never one from the request.

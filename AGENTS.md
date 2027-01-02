@@ -266,7 +266,9 @@ One with a valid token counts by its user instead. <!-- able:only auth -->
 - **Call the backend with `apiFetch()`** (`frontend/src/api.ts`), never
   `fetch`. Over a limit it tells the user, and sends a `standard` request
   again once it may. A write throws a `RateLimitedError`: catch it, and
-  keep what the user typed.
+  keep what the user typed. In an effect, pass a `signal` and abort it on
+  cleanup, as `Hello.tsx` does, or the tries go on after the component has
+  gone.
   Give a read its sign-in token from a function, as `Hello.tsx` does: the <!-- able:only auth -->
   wait can outlast a token. <!-- able:only auth -->
 - **Don't build exact or daily quotas on these counts:** those need counts
